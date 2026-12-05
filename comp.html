@@ -28,7 +28,7 @@ header canvas{position:absolute;inset:0;width:100%;height:100%}
 .bt{font-size:19px;letter-spacing:2px}.bs{font-size:10px;letter-spacing:1.6px;color:#9fb3d6}
 .hr{margin-left:auto;display:flex;gap:12px;align-items:center}
 .chip{display:flex;gap:8px;align-items:center;padding:8px 14px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff25;font-size:12px;letter-spacing:.8px;cursor:pointer;transition:.25s}
-.chip:hover{background:#ffffff26;transform:translateY(-2px)}
+.chip:hover{background:#ffffff26;transform:translateY(-2px)}.user-avatar{width:27px;height:27px;border-radius:50%;object-fit:cover;border:1px solid #ffffff55;background:#334155}.user-name{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}.on .dot{background:var(--ok);animation:pulse 2s infinite}
 #burger{display:none;background:none;border:0;color:#fff;font-size:24px}
 /* layout */
@@ -115,7 +115,7 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .comment-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
 .comment-tools input[type=file]{max-width:100%;font-size:12px}
 .comment-images{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.comment-images img{width:110px;height:90px;object-fit:cover;border-radius:9px;border:1px solid var(--bd);cursor:pointer}
+.comment-images img{width:110px;height:90px;object-fit:cover;border-radius:9px;border:1px solid var(--bd);cursor:pointer}.attachment-delete{color:#b91c1c;border-color:#fecaca;background:#fff7f7}
 .role-select{min-width:100px;max-width:130px}
 .task-list{display:grid;gap:12px}
 .task-card{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--blue);border-radius:14px;padding:15px;box-shadow:var(--sh)}
@@ -160,7 +160,7 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 <button id="burger">☰</button>
 <img src="https://i0.wp.com/gcci.gy/wp-content/uploads/2025/01/logo-MODEC-1-Faneeza-Karim.png?ssl=1" alt="MODEC"><div class="hl"></div>
 <div><div class="bt">REGULATORY COMPLIANCE MONITOR</div><div class="bs">FPSO GATO DO MATO • PRE-OPS • COMPLIANCE MONITORING SYSTEM</div></div>
-<div class="hr"><div class="chip" id="usr">👤 <span id="un">—</span></div><div class="chip" id="sy"><span class="dot"></span><span id="st">CONNECTING</span></div></div></div></header>
+<div class="hr"><div class="chip" id="usr" title="Microsoft account • Change role"><img id="userAvatar" class="user-avatar" alt="Profile photo"><span id="un" class="user-name">—</span></div><div class="chip" id="sy"><span class="dot"></span><span id="st">CONNECTING</span></div></div></div></header>
 <div class="app"><aside id="sb"></aside><main id="mn"></main></div>
 <div id="toasts"></div>
 
@@ -189,9 +189,22 @@ const ym=(y,m)=>y+'-'+String(m+1).padStart(2,'0'),lab=([y,m])=>MN[m]+'-'+String(
 const CW=['CW1 01-Oct → 31-Dec-26','CW2 01-Mar → 28-Apr-27','CW3 04-May → 28-May-27','CW4 03-Jun → 28-Jun-27','CW5 04-Jul → 14-Nov-27'];
 const ST=['NV','NA','CO','NC'],AP=[['','—'],['Y','Applicable'],['N','Not applicable']];
 const ROLES=['ELE','EGR','MEC','PRD','SYS','HSEQ','LAB'];
+const ENTRA_PROFILE_KEY='gdm_microsoft_profile';
+const readEntraProfile=()=>{try{return JSON.parse(sessionStorage.getItem(ENTRA_PROFILE_KEY)||'null')}catch{return null}};
+const entraProfile=readEntraProfile();
+let S={mods:{},monthly:{}};
+const cachedUser=(()=>{try{return JSON.parse(localStorage.getItem('rcUser')||'null')}catch{return null}})();
+let user=entraProfile?{
+  id:entraProfile.id,
+  name:entraProfile.displayName||'Microsoft user',
+  email:entraProfile.email||'',
+  photo:entraProfile.photo||'',
+  tenantId:entraProfile.tenantId||'',
+  role:cachedUser?.id===entraProfile.id?cachedUser.role||'':''
+}:null;
 const isAdmin=()=>!!user&&user.name.trim().toLowerCase()==='felippe braga'&&user.role==='ADMIN';
 const isFullView=()=>!user||isAdmin()||user.role==='HSEQ';
-let S={mods:{},monthly:{}},user=JSON.parse(localStorage.getItem('rcUser')||'null'),view='dash',F={},chart;
+let view='dash',F={},chart;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const when=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 const toast=m=>{const e=document.createElement('div');e.className='ts';e.textContent=m;$('#toasts').append(e);setTimeout(()=>{e.style.transition='.4s';e.style.opacity=0;setTimeout(()=>e.remove(),400)},2800)};
@@ -274,50 +287,59 @@ const initializeSupabase=async()=>{
     })
     .subscribe(status=>setConnection(status==='SUBSCRIBED'));
 };
-initializeSupabase();
+// Supabase initialization is started by startApp() after Entra profile validation.
 const snapshot=()=>{const n=new Date(),t=totals();w('monthly/'+ym(n.getFullYear(),n.getMonth()),{co:t.CO,base:t.base,by:user.name,at:Date.now()})};
 /* ---------- user ---------- */
-function setUser(){$('#un').textContent=user?user.name:'—'}
+function setUser(){
+  $('#un').textContent=user?user.name:'—';
+  const avatar=$('#userAvatar');
+  if(avatar){
+    avatar.src=user?.photo||'';
+    avatar.style.display=user?.photo?'block':'none';
+    avatar.alt=user?`${user.name} profile photo`:'Profile photo';
+  }
+}
+function redirectToMicrosoft(action='login'){
+  const authUrl=new URL('./auth.html',window.location.href);
+  authUrl.searchParams.set('return_to',window.location.href);
+  if(action==='logout')authUrl.searchParams.set('action','logout');
+  window.location.replace(authUrl.href);
+}
 function askUser(){
+  if(!user){redirectToMicrosoft();return}
   if(document.querySelector('.ob'))return;
   const o=document.createElement('div');o.className='ob';o.id='user-onboard';
-  o.innerHTML=`<form class="md" id="user-onboard-form" autocomplete="on">
-    <img src="https://www.modec.com/common_img/cmn_logo01.png" alt="MODEC">
-    <h2>Welcome 👋</h2>
-    <p style="color:#64748b">Identify yourself to access your assigned compliance tasks.</p>
-    <input class="in" id="f1" name="full-name" type="text" placeholder="Full name" aria-label="Full name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(user?.name||'')}" required>
+  o.innerHTML=`<form class="md" id="user-onboard-form" autocomplete="off">
+    <img class="user-avatar" style="width:64px;height:64px;margin-bottom:12px" src="${esc(user.photo||'')}" alt="Microsoft profile photo">
+    <h2>Welcome, ${esc(user.name)} 👋</h2>
+    <p style="color:#64748b">${esc(user.email||'Microsoft Entra account')}<br>Select your role / department to access assigned compliance tasks.</p>
     <select class="sel" id="f2" name="role" aria-label="Role / Department" required>
       <option value="">Select role / department</option>
-      ${ROLES.map(r=>`<option value="${r}" ${user?.role===r?'selected':''}>${r}</option>`).join('')}
-      ${user?.role==='ADMIN'?'<option value="ADMIN" selected>ADMIN</option>':''}
+      ${ROLES.map(r=>`<option value="${r}" ${user.role===r?'selected':''}>${r}</option>`).join('')}
+      ${user.name.trim().toLowerCase()==='felippe braga'?`<option value="ADMIN" ${user.role==='ADMIN'?'selected':''}>ADMIN</option>`:''}
     </select>
-    <button class="btn" style="width:100%;margin-top:10px" id="go" type="submit">ENTER</button>
+    <button class="btn" style="width:100%;margin-top:10px" id="go" type="submit">SAVE ROLE</button>
+    <button class="btn g" style="width:100%;margin-top:10px" id="signout" type="button">SIGN OUT</button>
   </form>`;
   document.body.append(o);
-  const form=o.querySelector('#user-onboard-form'),nameInput=o.querySelector('#f1'),roleInput=o.querySelector('#f2'),submit=o.querySelector('#go');
-  const syncAdminOption=()=>{
-    const allowed=nameInput.value.trim().toLowerCase()==='felippe braga';
-    let opt=roleInput.querySelector('option[value="ADMIN"]');
-    if(allowed&&!opt){opt=document.createElement('option');opt.value='ADMIN';opt.textContent='ADMIN';roleInput.append(opt)}
-    if(!allowed&&opt){if(roleInput.value==='ADMIN')roleInput.value='';opt.remove()}
-  };
-  nameInput.addEventListener('input',syncAdminOption);syncAdminOption();
-  const go=e=>{
-    e.preventDefault();const n=nameInput.value.trim(),r=roleInput.value;
-    if(n.length<2){nameInput.setCustomValidity('Please enter at least 2 characters.');nameInput.reportValidity();nameInput.focus();return}
+  const form=o.querySelector('#user-onboard-form'),roleInput=o.querySelector('#f2'),submit=o.querySelector('#go');
+  o.querySelector('#signout').onclick=()=>redirectToMicrosoft('logout');
+  const go=async e=>{
+    e.preventDefault();const r=roleInput.value;
     if(!r){roleInput.setCustomValidity('Select your role / department.');roleInput.reportValidity();roleInput.focus();return}
-    if(r==='ADMIN'&&n.toLowerCase()!=='felippe braga'){roleInput.value='';toast('ADMIN is reserved for Felippe Braga');return}
-    nameInput.setCustomValidity('');roleInput.setCustomValidity('');
-    const id=user?.id||'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-    user={id,name:n,role:r};localStorage.setItem('rcUser',JSON.stringify(user));
-    w('users/'+id,{name:user.name,role:user.role,seen:Date.now()});setUser();
-    submit.disabled=true;submit.textContent='SAVING...';o.style.transition='.25s';o.style.opacity=0;
-    setTimeout(()=>{o.remove();view=isFullView()?'dash':'tasks';render(true)},250);toast('Welcome, '+n);
+    if(r==='ADMIN'&&user.name.trim().toLowerCase()!=='felippe braga'){roleInput.value='';toast('ADMIN is reserved for Felippe Braga');return}
+    roleInput.setCustomValidity('');
+    user={...user,role:r};localStorage.setItem('rcUser',JSON.stringify(user));
+    submit.disabled=true;submit.textContent='SAVING...';
+    const ok=await w('users/'+user.id,{name:user.name,email:user.email,role:user.role,tenantId:user.tenantId,seen:Date.now()});
+    if(!ok){submit.disabled=false;submit.textContent='SAVE ROLE';return}
+    setUser();o.style.transition='.25s';o.style.opacity=0;
+    setTimeout(()=>{o.remove();view=isFullView()?'dash':'tasks';render(true)},250);
+    toast('Role saved');
   };
   form.addEventListener('submit',go);
-  nameInput.addEventListener('input',()=>nameInput.setCustomValidity(''));
   roleInput.addEventListener('change',()=>roleInput.setCustomValidity(''));
-  requestAnimationFrame(()=>nameInput.focus());
+  requestAnimationFrame(()=>roleInput.focus());
 }
 $('#usr').onclick=askUser;
 /* ---------- sidebar ---------- */
@@ -389,18 +411,41 @@ $('#mn').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e
 /* comments */
 function modal(h){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md"><button class="x">✕</button>${h}</div>`;document.body.append(o);const cl=()=>{o.style.opacity=0;setTimeout(()=>{o.remove();render()},250)};o.querySelector('.x').onclick=cl;o.onmousedown=e=>e.target===o&&cl();return[o,cl]}
 function comments(i,id=view){
- const d=D.rows[i],list=()=>Object.values(((S.mods[id]?.rows||{})[i]||{}).cm||{}).sort((a,b)=>a.at-b.at);
+ const d=D.rows[i],commentMap=()=>((S.mods[id]?.rows||{})[i]||{}).cm||{};
+ const list=()=>Object.entries(commentMap()).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
  const[o]=modal(`<h2>💬 Comments</h2><div class="sub">${esc(d[2].slice(0,180))}${d[2].length>180?'…':''}</div><div id="cl"></div>
  <textarea class="ed" id="ct" placeholder="Write a comment…" aria-label="Write a comment"></textarea>
  <div class="comment-tools"><label class="btn g" for="comment-files">📎 Attach images</label><input id="comment-files" type="file" accept="image/*" multiple><span id="file-note" class="meta">Maximum 5 images, 5 MB each</span></div>
  <div style="margin-top:12px"><button class="btn" id="cs">POST AS ${esc(user.name.toUpperCase())}</button></div>`);
- const paint=()=>o.querySelector('#cl').innerHTML=list().map(c=>`<div class="cm"><b>${esc(c.u)}</b><small>${when(c.at)}</small><div style="white-space:pre-wrap">${esc(c.x||'')}</div>${c.images?.length?`<div class="comment-images">${c.images.map(im=>`<a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>`).join('')}</div>`:''}</div>`).join('')||'<p style="color:#64748b">No comments yet.</p>';
+ const canRemove=(c)=>isAdmin()||c.uid===user.id||(!c.uid&&c.u===user.name);
+ const paint=()=>o.querySelector('#cl').innerHTML=list().map(([key,c])=>`<div class="cm"><b>${esc(c.u)}</b><small>${when(c.at)}</small><div style="white-space:pre-wrap">${esc(c.x||'')}</div>${c.images?.length?`<div class="comment-images">${c.images.map((im,j)=>`<span class="attachment-item" style="display:inline-flex;flex-direction:column;gap:4px;align-items:flex-start"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>${canRemove(c)?`<button type="button" class="cb attachment-delete" data-delete-attachment data-comment="${esc(key)}" data-image="${j}" style="font-size:10px;padding:4px 8px">Remove</button>`:''}</span>`).join('')}</div>`:''}</div>`).join('')||'<p style="color:#64748b">No comments yet.</p>';
  paint();
  const filesInput=o.querySelector('#comment-files'),note=o.querySelector('#file-note'),textArea=o.querySelector('#ct'),post=o.querySelector('#cs');
  filesInput.addEventListener('change',()=>{const files=[...filesInput.files];if(files.length>5){filesInput.value='';note.textContent='Select up to 5 images';return}if(files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){filesInput.value='';note.textContent='Images must be valid and up to 5 MB each';return}note.textContent=files.length?files.length+' image(s) selected':'Maximum 5 images, 5 MB each'});
+ o.querySelector('#cl').addEventListener('click',async e=>{
+   const button=e.target.closest('[data-delete-attachment]');if(!button)return;
+   const key=button.dataset.comment,index=Number(button.dataset.image),current=commentMap()[key];
+   if(!current||!canRemove(current))return toast('You cannot remove this attachment');
+   const image=current.images?.[index];if(!image?.path)return toast('Attachment path is unavailable');
+   if(!confirm('Remove this attachment permanently?'))return;
+   button.disabled=true;button.textContent='Removing…';
+   const updated={...current,images:current.images.filter((_,j)=>j!==index)};
+   const path=`mods/${id}/rows/${i}/cm/${key}`;
+   const previous=current;
+   ((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});S.mods[id].rows[i].cm[key]=updated;
+   const saved=await w(path,updated);
+   if(!saved){S.mods[id].rows[i].cm[key]=previous;button.disabled=false;button.textContent='Remove';return}
+   const{error}=await supabase.storage.from('rc-attachments').remove([image.path]);
+   if(error){
+     S.mods[id].rows[i].cm[key]=previous;await w(path,previous);
+     toast('Could not delete file from Storage: '+error.message);paint();return;
+   }
+   paint();toast('Attachment removed');
+ });
  post.onclick=async()=>{
    const x=textArea.value.trim(),files=[...filesInput.files];if(!x&&!files.length){toast('Write a comment or attach an image');textArea.focus();return}
    post.disabled=true;post.textContent='UPLOADING...';
+   const uploaded=[];
    try{
      const images=[];
      for(const file of files){
@@ -408,6 +453,7 @@ function comments(i,id=view){
        const path=`${id}/${i}/${crypto.randomUUID()}.${ext}`;
        const{error}=await supabase.storage.from('rc-attachments').upload(path,file,{upsert:false,contentType:file.type});
        if(error)throw error;
+       uploaded.push(path);
        const{data}=supabase.storage.from('rc-attachments').getPublicUrl(path);
        images.push({url:data.publicUrl,path,name:file.name});
      }
@@ -415,7 +461,10 @@ function comments(i,id=view){
      const r=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});r[i]=r[i]||{};r[i].cm={...(r[i].cm||{}),[k]:c};
      const ok=await w(`mods/${id}/rows/${i}/cm/${k}`,c);if(!ok)throw new Error('Could not save comment in database');
      textArea.value='';filesInput.value='';note.textContent='Maximum 5 images, 5 MB each';paint();render();toast('Comment added');
-   }catch(error){console.error('Comment/attachment error:',error);toast('Attachment/comment error: '+(error.message||'check Storage configuration'))}
+   }catch(error){
+     if(uploaded.length)await supabase.storage.from('rc-attachments').remove(uploaded);
+     console.error('Comment/attachment error:',error);toast('Attachment/comment error: '+(error.message||'check Storage configuration'))
+   }
    finally{post.disabled=false;post.textContent='POST AS '+user.name.toUpperCase()}
  };
 }
@@ -478,8 +527,23 @@ document.addEventListener('focusout',e=>{if(!e.target.matches('input,textarea,se
 /* header canvas */
 (()=>{const c=$('#cv'),x=c.getContext('2d');let P=[];const rs=()=>{c.width=c.offsetWidth;c.height=c.offsetHeight;P=Array.from({length:40},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}))};rs();addEventListener('resize',rs);
 (function f(){x.clearRect(0,0,c.width,c.height);P.forEach((p,i)=>{p.x=(p.x+p.vx+c.width)%c.width;p.y=(p.y+p.vy+c.height)%c.height;x.fillStyle='#60a5fa88';x.beginPath();x.arc(p.x,p.y,1.6,0,7);x.fill();for(let j=i+1;j<P.length;j++){const d=Math.hypot(p.x-P[j].x,p.y-P[j].y);if(d<110){x.strokeStyle=`rgba(96,165,250,${.25-d/500})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(P[j].x,P[j].y);x.stroke()}}});requestAnimationFrame(f)})()})();
-F.dash={};setUser();if(user&&!ROLES.includes(user.role)&&user.role!=='ADMIN'){user.role='';localStorage.setItem('rcUser',JSON.stringify(user))}
-if(user&&!isFullView())view='tasks';render(true);if(!user||!user.role)askUser();
+F.dash={};
+async function startApp(){
+  if(!entraProfile){redirectToMicrosoft();return}
+  await initializeSupabase();
+  if(!user.role){
+    const savedRole=S.users?.[user.id]?.role;
+    if(savedRole)user.role=savedRole;
+  }
+  if(user.role&&!ROLES.includes(user.role)&&user.role!=='ADMIN')user.role='';
+  if(user.role==='ADMIN'&&user.name.trim().toLowerCase()!=='felippe braga')user.role='';
+  localStorage.setItem('rcUser',JSON.stringify(user));
+  setUser();
+  if(user&&!isFullView())view='tasks';
+  render(true);
+  if(!user.role)askUser();
+}
+startApp();
 </script>
 </body>
 </html>
