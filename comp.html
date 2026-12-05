@@ -102,10 +102,57 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .cm{padding:12px;border-radius:12px;background:var(--ss);border:1px solid var(--bd);margin-bottom:10px;animation:up .4s var(--ease)}.cm b{color:var(--blue2)}.cm small{color:var(--muted);margin-left:8px}
 .ob{position:fixed;inset:0;z-index:300;background:radial-gradient(circle at 30% 20%,#1d4ed8,#0b0f19 70%);display:flex;align-items:center;justify-content:center;padding:20px}
 .ob .md{max-width:460px;text-align:center}.ob img{height:44px;margin-bottom:16px}
-.ob input{width:100%;margin:8px 0}
+.ob input{width:100%;margin:8px 0;pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:text;position:relative;z-index:1}.ob .md{pointer-events:auto}.ob form{display:block}
 #toasts{position:fixed;right:20px;bottom:20px;z-index:400;display:flex;flex-direction:column;gap:10px}
 .ts{background:var(--black2);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:var(--sh2);animation:slide .4s var(--ease);border-left:4px solid var(--ok)}
 @media(max-width:900px){aside{position:fixed;left:0;z-index:60;transform:translateX(-100%)}aside.open{transform:none}#burger{display:block}main{padding:18px 14px}.bs{display:none}}
+
+/* Comments, attachments and responsive layout */
+.ob input,.ob select,.ov input,.ov textarea,.ov select{pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+.ob input,.ob select{display:block;width:100%;min-height:46px;margin:10px 0;padding:12px 14px}
+.ov .md{width:min(960px,100%);max-height:92dvh;padding:clamp(14px,3vw,26px)}
+.ov textarea.ed{display:block;width:100%;min-width:0;min-height:120px;padding:12px;resize:vertical;touch-action:pan-y}
+.comment-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.comment-tools input[type=file]{max-width:100%;font-size:12px}
+.comment-images{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.comment-images img{width:110px;height:90px;object-fit:cover;border-radius:9px;border:1px solid var(--bd);cursor:pointer}
+.role-select{min-width:100px;max-width:130px}
+.task-list{display:grid;gap:12px}
+.task-card{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--blue);border-radius:14px;padding:15px;box-shadow:var(--sh)}
+.task-card .task-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.task-card .task-meta{font-size:11px;color:var(--muted);margin-bottom:8px}
+.task-card .task-desc{font-size:13px;line-height:1.5;margin:8px 0}
+.task-card textarea{width:100%;min-height:72px;min-width:0}
+.task-card .task-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+@media(max-width:900px){
+  header{height:auto;min-height:64px;padding:10px 12px}
+  .hc{gap:9px}.hc img{height:27px}.bt{font-size:12px;letter-spacing:1px;line-height:1.25}
+  .hr{gap:5px}.chip{padding:7px 9px;font-size:10px}
+  .app{min-height:calc(100dvh - 64px)}
+  aside{top:64px;height:calc(100dvh - 64px);width:min(300px,86vw)}
+  main{padding:14px 10px 36px}
+  .kp{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .k{padding:12px}.k div{font-size:24px}
+  .card{padding:14px;border-radius:14px}
+  .bar>*{width:100%;min-width:0!important}
+  .tw{overflow:visible;max-height:none;border:0;box-shadow:none;background:transparent}
+  table{min-width:0;width:100%;display:block;font-size:12px}
+  table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  table tbody{display:grid;gap:12px}
+  table tr{display:block;border:1px solid var(--bd);border-radius:13px;overflow:hidden;box-shadow:var(--sh);background:#fff}
+  table td{display:grid;grid-template-columns:minmax(92px,32%) minmax(0,1fr);gap:8px;padding:10px;border-bottom:1px solid var(--bd);overflow-wrap:anywhere}
+  table td:before{content:attr(data-label);font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--muted);text-transform:uppercase}
+  table td:last-child{border-bottom:0}
+  .nr,.rq{min-width:0}
+  .ed{min-width:0;min-height:74px}
+  .st,.sel,.role-select{max-width:100%;width:100%;min-height:40px}
+  .cb{justify-self:start}
+  .pg{position:sticky;bottom:0;background:#fff;padding:10px;border-radius:12px;box-shadow:var(--sh)}
+  .ov{padding:8px;align-items:flex-end}
+  .ov .md{border-radius:18px 18px 10px 10px;max-height:94dvh;overflow:auto}
+  .comment-images img{width:calc(33.33% - 6px);height:95px}
+}
+@media(min-width:901px) and (max-width:1200px){main{padding:20px 16px}aside{width:245px}}
 </style>
 </head>
 <body>
@@ -141,6 +188,9 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const ym=(y,m)=>y+'-'+String(m+1).padStart(2,'0'),lab=([y,m])=>MN[m]+'-'+String(y).slice(2);
 const CW=['CW1 01-Oct → 31-Dec-26','CW2 01-Mar → 28-Apr-27','CW3 04-May → 28-May-27','CW4 03-Jun → 28-Jun-27','CW5 04-Jul → 14-Nov-27'];
 const ST=['NV','NA','CO','NC'],AP=[['','—'],['Y','Applicable'],['N','Not applicable']];
+const ROLES=['ELE','EGR','MEC','PRD','SYS','HSEQ','LAB'];
+const isAdmin=()=>!!user&&user.name.trim().toLowerCase()==='felippe braga'&&user.role==='ADMIN';
+const isFullView=()=>!user||isAdmin()||user.role==='HSEQ';
 let S={mods:{},monthly:{}},user=JSON.parse(localStorage.getItem('rcUser')||'null'),view='dash',F={},chart;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const when=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
@@ -228,18 +278,66 @@ initializeSupabase();
 const snapshot=()=>{const n=new Date(),t=totals();w('monthly/'+ym(n.getFullYear(),n.getMonth()),{co:t.CO,base:t.base,by:user.name,at:Date.now()})};
 /* ---------- user ---------- */
 function setUser(){$('#un').textContent=user?user.name:'—'}
-function askUser(){const o=document.createElement('div');o.className='ob';o.innerHTML=`<div class="md"><img src="https://www.modec.com/common_img/cmn_logo01.png"><h2>Welcome 👋</h2><p style="color:#64748b">Identify yourself to start. Your name is recorded on every status change and comment.</p><input class="in" id="f1" placeholder="Full name" value="${esc(user?.name)}"><input class="in" id="f2" placeholder="Role / Department (optional)" value="${esc(user?.role)}"><button class="btn" style="width:100%;margin-top:10px" id="go">ENTER</button></div>`;
-document.body.append(o);$('#f1').focus();const go=()=>{const n=$('#f1').value.trim();if(n.length<2)return $('#f1').style.borderColor='#ef4444';const id=user?.id||'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);user={id,name:n,role:$('#f2').value.trim()};localStorage.setItem('rcUser',JSON.stringify(user));w('users/'+id,{name:user.name,role:user.role,seen:Date.now()});setUser();o.style.transition='.4s';o.style.opacity=0;setTimeout(()=>{o.remove();render(true)},400);toast('Welcome, '+n)};
-$('#go').onclick=go;o.onkeydown=e=>e.key==='Enter'&&go()}
+function askUser(){
+  if(document.querySelector('.ob'))return;
+  const o=document.createElement('div');o.className='ob';o.id='user-onboard';
+  o.innerHTML=`<form class="md" id="user-onboard-form" autocomplete="on">
+    <img src="https://www.modec.com/common_img/cmn_logo01.png" alt="MODEC">
+    <h2>Welcome 👋</h2>
+    <p style="color:#64748b">Identify yourself to access your assigned compliance tasks.</p>
+    <input class="in" id="f1" name="full-name" type="text" placeholder="Full name" aria-label="Full name" autocomplete="name" autocapitalize="words" spellcheck="false" value="${esc(user?.name||'')}" required>
+    <select class="sel" id="f2" name="role" aria-label="Role / Department" required>
+      <option value="">Select role / department</option>
+      ${ROLES.map(r=>`<option value="${r}" ${user?.role===r?'selected':''}>${r}</option>`).join('')}
+      ${user?.role==='ADMIN'?'<option value="ADMIN" selected>ADMIN</option>':''}
+    </select>
+    <button class="btn" style="width:100%;margin-top:10px" id="go" type="submit">ENTER</button>
+  </form>`;
+  document.body.append(o);
+  const form=o.querySelector('#user-onboard-form'),nameInput=o.querySelector('#f1'),roleInput=o.querySelector('#f2'),submit=o.querySelector('#go');
+  const syncAdminOption=()=>{
+    const allowed=nameInput.value.trim().toLowerCase()==='felippe braga';
+    let opt=roleInput.querySelector('option[value="ADMIN"]');
+    if(allowed&&!opt){opt=document.createElement('option');opt.value='ADMIN';opt.textContent='ADMIN';roleInput.append(opt)}
+    if(!allowed&&opt){if(roleInput.value==='ADMIN')roleInput.value='';opt.remove()}
+  };
+  nameInput.addEventListener('input',syncAdminOption);syncAdminOption();
+  const go=e=>{
+    e.preventDefault();const n=nameInput.value.trim(),r=roleInput.value;
+    if(n.length<2){nameInput.setCustomValidity('Please enter at least 2 characters.');nameInput.reportValidity();nameInput.focus();return}
+    if(!r){roleInput.setCustomValidity('Select your role / department.');roleInput.reportValidity();roleInput.focus();return}
+    if(r==='ADMIN'&&n.toLowerCase()!=='felippe braga'){roleInput.value='';toast('ADMIN is reserved for Felippe Braga');return}
+    nameInput.setCustomValidity('');roleInput.setCustomValidity('');
+    const id=user?.id||'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    user={id,name:n,role:r};localStorage.setItem('rcUser',JSON.stringify(user));
+    w('users/'+id,{name:user.name,role:user.role,seen:Date.now()});setUser();
+    submit.disabled=true;submit.textContent='SAVING...';o.style.transition='.25s';o.style.opacity=0;
+    setTimeout(()=>{o.remove();view=isFullView()?'dash':'tasks';render(true)},250);toast('Welcome, '+n);
+  };
+  form.addEventListener('submit',go);
+  nameInput.addEventListener('input',()=>nameInput.setCustomValidity(''));
+  roleInput.addEventListener('change',()=>roleInput.setCustomValidity(''));
+  requestAnimationFrame(()=>nameInput.focus());
+}
 $('#usr').onclick=askUser;
 /* ---------- sidebar ---------- */
 const open={doc:1,mod:1,dv:1};
-function sidebar(){let h=`<button class="nv ${view==='dash'?'act':''}" data-v="dash">📊 <span class="n" style="font-size:13px">DASHBOARD</span></button>`;
-G.forEach(g=>{h+=`<div class="grp ${open[g.k]?'':'closed'}" data-g="${g.k}"><button class="nv gh" data-t="${g.k}">${g.ic} ${g.n}<span class="ar">▾</span></button><div class="gb"><div>`;
-g.m.forEach((n,i)=>{const id=g.k+i,s=stat(id);h+=`<button class="nv ${view===id?'act':''}" data-v="${id}" title="${esc(n)}"><span class="n">${esc(n)}</span>${s.n?`<span class="bdg g">${s.pct}%</span>`:''}</button>`});h+='</div></div></div>'});
-const a=$('#sb');a.innerHTML=h;a.onclick=e=>{const b=e.target.closest('.nv');if(!b)return;if(b.dataset.t){open[b.dataset.t]=!open[b.dataset.t];b.parentElement.classList.toggle('closed');return}go(b.dataset.v);a.classList.remove('open')}}
+function sidebar(){
+  let h='';
+  if(isFullView()){
+    h=`<button class="nv ${view==='dash'?'act':''}" data-v="dash">📊 <span class="n" style="font-size:13px">DASHBOARD</span></button>`;
+    G.forEach(g=>{h+=`<div class="grp ${open[g.k]?'':'closed'}" data-g="${g.k}"><button class="nv gh" data-t="${g.k}">${g.ic} ${g.n}<span class="ar">▾</span></button><div class="gb"><div>`;
+      g.m.forEach((n,i)=>{const id=g.k+i,st=stat(id);h+=`<button class="nv ${view===id?'act':''}" data-v="${id}" title="${esc(n)}"><span class="n">${esc(n)}</span>${st.n?`<span class="bdg g">${st.pct}%</span>`:''}</button>`});
+      h+='</div></div></div>';
+    });
+  }else{
+    const count=assignedTasks().length;
+    h=`<button class="nv act" data-v="tasks">📋 <span class="n" style="font-size:13px">MY TASKS</span><span class="bdg">${count}</span></button>`;
+  }
+  const a=$('#sb');a.innerHTML=h;a.onclick=e=>{const b=e.target.closest('.nv');if(!b)return;if(b.dataset.t){open[b.dataset.t]=!open[b.dataset.t];b.parentElement.classList.toggle('closed');return}go(b.dataset.v);a.classList.remove('open')};
+}
 $('#burger').onclick=()=>$('#sb').classList.toggle('open');
-const go=v=>{view=v;F[v]=F[v]||{q:'',src:'',std:'',st:'',ap:'',page:0};render(true)};
+const go=v=>{if(!isFullView()&&v!=='tasks'){toast('This area is not assigned to your role');return}view=v;F[v]=F[v]||{q:'',src:'',std:'',st:'',ap:'',page:0};render(true)};
 /* ---------- dashboard ---------- */
 function tile(id,i,pos){const s=stat(id),m=M[id],c=100.5-100.5*s.pct/100;
 return`<button class="t ${s.n?'has':''}" data-v="${id}" style="--i:${i};--p:${s.pct}%;${pos?`grid-column:${pos[1]}/span ${pos[3]};grid-row:${pos[2]}/span ${pos[4]}`:''}"><div><b>${esc(m.n)}</b><em>${s.n?`${s.CO}/${s.base} CO • ${s.n} lines`:'＋ add regulations'}</em></div><svg class="rg" viewBox="0 0 40 40"><circle class="b" cx="20" cy="20" r="16"/><circle class="f" cx="20" cy="20" r="16" style="stroke-dashoffset:${c}"/><text x="20" y="24">${s.pct}%</text></svg></button>`}
@@ -258,12 +356,18 @@ const s0=3,n=MONTHS.length-s0,plan=MONTHS.map((_,i)=>{const x=Math.min(1,Math.ma
 chart&&chart.destroy();chart=new Chart(c,{type:'line',data:{labels:MONTHS.map(lab),datasets:[{label:'Actual (CO accumulated)',data:act,borderColor:'#10b981',backgroundColor:'#10b98133',fill:true,tension:.4,borderWidth:3,pointRadius:4},{label:'Planned (indicative)',data:plan,borderColor:'#2563eb',borderDash:[6,5],tension:.4,pointRadius:0,borderWidth:2}]},options:{maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,title:{display:true,text:'Lines CO'}}}}})}
 /* ---------- module page ---------- */
 function filt(id){const f=F[id],r=S.mods[id]?.rows||{},q=f.q.toLowerCase();return rowsOf(id).filter(i=>{const d=D.rows[i],x=r[i]||{};if(f.src&&D.src[D.std[d[0]][0]]!==f.src)return;if(f.std!==''&&+f.std!==d[0])return;if(f.st&&(x.st||'NV')!==f.st)return;if(f.ap&&(x.ap||'')!==(f.ap==='-'?'':f.ap))return;if(q&&!(d[1]+' '+d[2]+' '+(x.t||'')).toLowerCase().includes(q))return;return 1})}
-function row(id,i,k){const d=D.rows[i],x=(S.mods[id].rows||{})[i]||{},st=x.st||'NV',cm=Object.values(x.cm||{}).sort((a,b)=>a.at-b.at),l=cm[cm.length-1];
-return`<tr data-i="${i}" style="--i:${k}"><td>${i+1}</td><td>${esc(D.src[D.std[d[0]][0]].split(' - ').pop())}</td><td><b>${esc(D.std[d[0]][1])}</b></td><td class="rq">${esc(d[1])}</td><td class="nr">${esc(d[2])}</td>
-<td><textarea class="ed" data-f="t" placeholder="Task description…">${esc(x.t)}</textarea></td>
-<td><select class="st st-${st}" data-f="st">${ST.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select><div class="meta">${x.by?esc(x.by)+' • '+when(x.at):''}</div></td>
-<td><button class="cb" data-c="${i}">💬 ${cm.length}</button>${l?`<div class="meta"><b>${esc(l.u)}</b> • ${when(l.at)}<br>${esc(l.x.slice(0,60))}</div>`:''}</td>
-<td><select class="sel" data-f="ap">${AP.map(a=>`<option value="${a[0]}" ${a[0]===(x.ap||'')?'selected':''}>${a[1]}</option>`).join('')}</select></td></tr>`}
+function row(id,i,k){
+ const d=D.rows[i],x=(S.mods[id].rows||{})[i]||{},st=x.st||'NV',cm=Object.values(x.cm||{}).sort((a,b)=>a.at-b.at),l=cm[cm.length-1],admin=isAdmin();
+ return`<tr data-i="${i}" data-mid="${id}" style="--i:${k}">
+ <td data-label="#">${i+1}</td><td data-label="Source">${esc(D.src[D.std[d[0]][0]].split(' - ').pop())}</td>
+ <td data-label="Standard"><b>${esc(D.std[d[0]][1])}</b></td><td data-label="Requirement" class="rq">${esc(d[1])}</td>
+ <td data-label="NR Requirement" class="nr">${esc(d[2])}</td>
+ <td data-label="Task description"><textarea class="ed" data-f="t" placeholder="Task description…">${esc(x.t)}</textarea></td>
+ ${admin?`<td data-label="Assigned role"><select class="sel role-select" data-f="role"><option value="">Unassigned</option>${ROLES.map(r=>`<option value="${r}" ${x.role===r?'selected':''}>${r}</option>`).join('')}</select></td>`:''}
+ <td data-label="Status"><select class="st st-${st}" data-f="st">${ST.map(v=>`<option ${v===st?'selected':''}>${v}</option>`).join('')}</select><div class="meta">${x.by?esc(x.by)+' • '+when(x.at):''}</div></td>
+ <td data-label="Comments"><button class="cb" data-c="${i}" data-mid="${id}">💬 ${cm.length}</button>${l?`<div class="meta"><b>${esc(l.u)}</b> • ${when(l.at)}<br>${esc((l.x||'').slice(0,60))}</div>`:''}</td>
+ <td data-label="Applicability"><select class="sel" data-f="ap">${AP.map(a=>`<option value="${a[0]}" ${a[0]===(x.ap||'')?'selected':''}>${a[1]}</option>`).join('')}</select></td></tr>`;
+}
 function modPage(id){const m=M[id],ix=rowsOf(id),f=F[id];
 if(!ix.length)return`<div class="view"><h1>${esc(m.n)}</h1><div class="sub">No regulations in this module yet.</div><div class="empty"><div class="ic">📋</div><h2>Empty module</h2><p>Choose the Source and the Standards (NRs) that apply to this module.</p><button class="btn" data-add="${id}">＋ ADD REGULATIONS</button></div></div>`;
 const sd=[...new Set(ix.map(i=>D.rows[i][0]))],ss=[...new Set(sd.map(s=>D.src[D.std[s][0]]))],s=stat(id);
@@ -274,20 +378,47 @@ return`<div class="view"><h1>${esc(m.n)}</h1><div class="sub">${s.n} lines • $
 <select class="sel" id="fa"><option value="">All applicability</option><option value="Y" ${f.ap==='Y'?'selected':''}>Applicable</option><option value="N" ${f.ap==='N'?'selected':''}>Not applicable</option><option value="-" ${f.ap==='-'?'selected':''}>Undefined</option></select>
 <button class="btn" data-add="${id}" style="margin-left:auto">＋ ADD / EDIT REGULATIONS</button></div><div id="tb"></div></div>`}
 function table(){const id=view,f=F[id],ix=filt(id),pages=Math.max(1,Math.ceil(ix.length/50));f.page=Math.min(f.page,pages-1);
-$('#tb').innerHTML=`<div class="tw"><table><thead><tr><th>#</th><th>SOURCE</th><th>STANDARD</th><th>REQUIREMENT</th><th>NR REQUIREMENT</th><th>TASK DESCRIPTION</th><th>STATUS</th><th>COMMENTS</th><th>APPLICABILITY</th></tr></thead><tbody>${ix.slice(f.page*50,f.page*50+50).map((i,k)=>row(id,i,k)).join('')||'<tr><td colspan=9 style="text-align:center;padding:40px">No results</td></tr>'}</tbody></table></div>
+$('#tb').innerHTML=`<div class="tw"><table><thead><tr><th>#</th><th>SOURCE</th><th>STANDARD</th><th>REQUIREMENT</th><th>NR REQUIREMENT</th><th>TASK DESCRIPTION</th>${isAdmin()?`<th>ASSIGNED ROLE</th>`:``}<th>STATUS</th><th>COMMENTS</th><th>APPLICABILITY</th></tr></thead><tbody>${ix.slice(f.page*50,f.page*50+50).map((i,k)=>row(id,i,k)).join('')||'<tr><td colspan="${isAdmin()?10:9}" style="text-align:center;padding:40px">No results</td></tr>'}</tbody></table></div>
 <div class="pg"><button class="btn g" id="pp">◀</button><span>Page ${f.page+1} / ${pages} • ${ix.length} lines</span><button class="btn g" id="pn">▶</button></div>`;
 $('#pp').onclick=()=>{f.page=Math.max(0,f.page-1);table()};$('#pn').onclick=()=>{f.page=Math.min(pages-1,f.page+1);table()}}
 function bindMod(){const f=F[view],on=(s,k,ev='input')=>{const e=$(s);e&&e.addEventListener(ev,()=>{f[k]=e.value;f.page=0;table()})};on('#fq','q');on('#fs','src','change');on('#fd','std','change');on('#ft','st','change');on('#fa','ap','change');table()}
 /* edits */
 const save=(id,i,o)=>{const p=`mods/${id}/rows/${i}/`,u={by:user.name,at:Date.now()},r=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});r[i]={...(r[i]||{}),...o,...u};const x={};Object.entries({...o,...u}).forEach(([k,v])=>x[p+k]=v);w('',x)};
-$('#mn').addEventListener('change',e=>{const t=e.target,tr=t.closest('tr');if(!tr||!t.dataset.f)return;const i=+tr.dataset.i,k=t.dataset.f;save(view,i,{[k]:t.value});if(k==='st'){t.className='st st-'+t.value;snapshot();sidebar()}toast(k==='st'?'Status → '+t.value:'Saved')});
-$('#mn').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-c]'),t=e.target.closest('.t');if(a)wizard(a.dataset.add);else if(c)comments(+c.dataset.c);else if(t)go(t.dataset.v)});
+$('#mn').addEventListener('change',e=>{const t=e.target,tr=t.closest('tr,[data-task-card]');if(!tr||!t.dataset.f)return;const i=+tr.dataset.i,k=t.dataset.f,id=tr.dataset.mid||view;save(id,i,{[k]:t.value});if(k==='st'){t.className='st st-'+t.value;snapshot();sidebar();if(view==='tasks')render(true)}if(k==='role'){sidebar();if(!isFullView())render(true)}toast(k==='st'?'Status → '+t.value:k==='role'?'Assigned to '+(t.value||'nobody'):'Saved')});
+$('#mn').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-c]'),t=e.target.closest('.t');if(a)wizard(a.dataset.add);else if(c)comments(+c.dataset.c,c.dataset.mid||view);else if(t)go(t.dataset.v)});
 /* comments */
 function modal(h){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md"><button class="x">✕</button>${h}</div>`;document.body.append(o);const cl=()=>{o.style.opacity=0;setTimeout(()=>{o.remove();render()},250)};o.querySelector('.x').onclick=cl;o.onmousedown=e=>e.target===o&&cl();return[o,cl]}
-function comments(i){const id=view,d=D.rows[i],list=()=>Object.values(((S.mods[id]?.rows||{})[i]||{}).cm||{}).sort((a,b)=>a.at-b.at);
-const[o]=modal(`<h2>💬 Comments</h2><div class="sub">${esc(d[2].slice(0,140))}…</div><div id="cl"></div><textarea class="ed" id="ct" placeholder="Write a comment…"></textarea><div style="margin-top:10px"><button class="btn" id="cs">POST AS ${esc(user.name.toUpperCase())}</button></div>`);
-const paint=()=>o.querySelector('#cl').innerHTML=list().map(c=>`<div class="cm"><b>${esc(c.u)}</b><small>${when(c.at)}</small><div>${esc(c.x)}</div></div>`).join('')||'<p style="color:#64748b">No comments yet.</p>';paint();
-o.querySelector('#cs').onclick=()=>{const x=o.querySelector('#ct').value.trim();if(!x)return;const k=crypto.randomUUID(),c={u:user.name,uid:user.id,x,at:Date.now()};const r=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});r[i]=r[i]||{};r[i].cm={...(r[i].cm||{}),[k]:c};w(`mods/${id}/rows/${i}/cm/${k}`,c);o.querySelector('#ct').value='';paint();render();toast('Comment added')}}
+function comments(i,id=view){
+ const d=D.rows[i],list=()=>Object.values(((S.mods[id]?.rows||{})[i]||{}).cm||{}).sort((a,b)=>a.at-b.at);
+ const[o]=modal(`<h2>💬 Comments</h2><div class="sub">${esc(d[2].slice(0,180))}${d[2].length>180?'…':''}</div><div id="cl"></div>
+ <textarea class="ed" id="ct" placeholder="Write a comment…" aria-label="Write a comment"></textarea>
+ <div class="comment-tools"><label class="btn g" for="comment-files">📎 Attach images</label><input id="comment-files" type="file" accept="image/*" multiple><span id="file-note" class="meta">Maximum 5 images, 5 MB each</span></div>
+ <div style="margin-top:12px"><button class="btn" id="cs">POST AS ${esc(user.name.toUpperCase())}</button></div>`);
+ const paint=()=>o.querySelector('#cl').innerHTML=list().map(c=>`<div class="cm"><b>${esc(c.u)}</b><small>${when(c.at)}</small><div style="white-space:pre-wrap">${esc(c.x||'')}</div>${c.images?.length?`<div class="comment-images">${c.images.map(im=>`<a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>`).join('')}</div>`:''}</div>`).join('')||'<p style="color:#64748b">No comments yet.</p>';
+ paint();
+ const filesInput=o.querySelector('#comment-files'),note=o.querySelector('#file-note'),textArea=o.querySelector('#ct'),post=o.querySelector('#cs');
+ filesInput.addEventListener('change',()=>{const files=[...filesInput.files];if(files.length>5){filesInput.value='';note.textContent='Select up to 5 images';return}if(files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){filesInput.value='';note.textContent='Images must be valid and up to 5 MB each';return}note.textContent=files.length?files.length+' image(s) selected':'Maximum 5 images, 5 MB each'});
+ post.onclick=async()=>{
+   const x=textArea.value.trim(),files=[...filesInput.files];if(!x&&!files.length){toast('Write a comment or attach an image');textArea.focus();return}
+   post.disabled=true;post.textContent='UPLOADING...';
+   try{
+     const images=[];
+     for(const file of files){
+       const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
+       const path=`${id}/${i}/${crypto.randomUUID()}.${ext}`;
+       const{error}=await supabase.storage.from('rc-attachments').upload(path,file,{upsert:false,contentType:file.type});
+       if(error)throw error;
+       const{data}=supabase.storage.from('rc-attachments').getPublicUrl(path);
+       images.push({url:data.publicUrl,path,name:file.name});
+     }
+     const k=crypto.randomUUID(),c={u:user.name,uid:user.id,x,images,at:Date.now()};
+     const r=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});r[i]=r[i]||{};r[i].cm={...(r[i].cm||{}),[k]:c};
+     const ok=await w(`mods/${id}/rows/${i}/cm/${k}`,c);if(!ok)throw new Error('Could not save comment in database');
+     textArea.value='';filesInput.value='';note.textContent='Maximum 5 images, 5 MB each';paint();render();toast('Comment added');
+   }catch(error){console.error('Comment/attachment error:',error);toast('Attachment/comment error: '+(error.message||'check Storage configuration'))}
+   finally{post.disabled=false;post.textContent='POST AS '+user.name.toUpperCase()}
+ };
+}
 /* wizard: source -> standards */
 function wizard(id){let src=null;const sel=new Set(Object.keys(S.mods[id]?.std||{}).filter(k=>S.mods[id].std[k]).map(Number));
 const[o,cl]=modal('');const box=o.querySelector('.md');
@@ -299,6 +430,38 @@ box.querySelector('#wq').oninput=paint;box.querySelector('#wl').onchange=e=>{con
 box.querySelector('#bk').onclick=step1;box.querySelector('#sa').onclick=()=>{const all=L.every(i=>sel.has(i));L.forEach(i=>all?sel.delete(i):sel.add(i));paint()};
 box.querySelector('#ok').onclick=()=>{const u={};L.forEach(i=>u[`mods/${id}/std/${i}`]=sel.has(i)?true:null);w('',u);const m=(S.mods[id]=S.mods[id]||{});m.std=m.std||{};L.forEach(i=>sel.has(i)?m.std[i]=true:delete m.std[i]);cl();F[id]={q:'',src:'',std:'',st:'',ap:'',page:0};render(true);toast('Regulations updated')}};
 step1()}
+/* ---------- role-based task inbox ---------- */
+function assignedTasks(){
+ if(!user||isFullView())return [];
+ const out=[];
+ Object.keys(M).forEach(id=>rowsOf(id).forEach(i=>{const x=S.mods[id]?.rows?.[i]||{};if(x.role===user.role)out.push({id,i,x})}));
+ return out.sort((a,b)=>String(M[a.id].n).localeCompare(String(M[b.id].n))||a.i-b.i);
+}
+function taskCard(t){
+ const{id,i,x}=t,d=D.rows[i],st=x.st||'NV',cm=Object.values(x.cm||{}).length;
+ return `<article class="task-card" data-task-card data-mid="${id}" data-i="${i}">
+ <div class="task-head"><b>${esc(M[id].n)}</b><select class="st st-${st}" data-f="st" aria-label="Status">${ST.map(v=>`<option ${v===st?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div class="task-meta">${esc(D.std[d[0]][1])} • ${esc(d[1]||'No reference')} • Line ${i+1}</div>
+ <div class="task-desc">${esc(d[2])}</div>
+ <label class="meta" for="task-text-${id}-${i}">Task description</label><textarea id="task-text-${id}-${i}" class="ed" data-f="t" placeholder="Describe the action required…">${esc(x.t||'')}</textarea>
+ <div class="task-actions"><button class="cb" data-c="${i}" data-mid="${id}">💬 Comments (${cm})</button><span class="meta">${x.by?`Updated by ${esc(x.by)} • ${when(x.at)}`:'Not yet updated'}</span></div>
+ </article>`;
+}
+function tasksPage(){
+ const tasks=assignedTasks(),counts=ST.reduce((a,st)=>(a[st]=tasks.filter(t=>(t.x.st||'NV')===st).length,a),{});
+ return `<div class="view"><h1>My Tasks</h1><div class="sub">Assigned to ${esc(user.role)} • ${tasks.length} evaluation line(s)</div>
+ <div class="kp">${[['TOTAL',tasks.length,'#2563eb'],['NV',counts.NV,'#64748b'],['NC',counts.NC,'#ef4444'],['CO',counts.CO,'#10b981'],['NA',counts.NA,'#f59e0b']].map((v,i)=>`<div class="k" style="--i:${i};--c:${v[2]}"><small>${v[0]}</small><div>${v[1]}</div></div>`).join('')}</div>
+ <div class="bar"><input class="in" id="task-search" placeholder="🔎 Search tasks, requirements or modules…"><select class="sel" id="task-status"><option value="">All statuses</option>${ST.map(st=>`<option>${st}</option>`).join('')}</select></div>
+ <div id="task-results" class="task-list">${tasks.length?tasks.map(taskCard).join(''):'<div class="empty"><div class="ic">📋</div><h2>No tasks assigned</h2><p>There are currently no evaluation lines assigned to your role.</p></div>'}</div></div>`;
+}
+function bindTasks(){
+ const update=()=>{
+   const q=($('#task-search')?.value||'').toLowerCase(),st=$('#task-status')?.value||'';
+   const items=assignedTasks().filter(t=>{const d=D.rows[t.i],x=t.x,v=x.st||'NV';return(!st||v===st)&&(!q||(M[t.id].n+' '+D.std[d[0]][1]+' '+d[1]+' '+d[2]+' '+(x.t||'')).toLowerCase().includes(q))});
+   $('#task-results').innerHTML=items.map(taskCard).join('')||'<div class="empty"><h2>No matching tasks</h2></div>';
+ };
+ $('#task-search')?.addEventListener('input',update);$('#task-status')?.addEventListener('change',update);
+}
 /* ---------- render ---------- */
 let renderWaiting=false,renderTimer;
 function render(full){if(document.querySelector('.ob,.ov'))return;
@@ -306,6 +469,8 @@ const active=document.activeElement;
 if(!full&&active&&active.matches&&active.matches('input,textarea,select,[contenteditable="true"]')){renderWaiting=true;return}
 if(full)renderWaiting=false;
 sidebar();if(!user)return;
+if(!isFullView()){view='tasks';if(full||!$('#task-results')){$('#mn').innerHTML=tasksPage();bindTasks()}return}
+if(view==='tasks')view='dash';
 if(view==='dash'){if(full||!$('#mn').firstChild||!$('#mn').querySelector('.kp2')){$('#mn').innerHTML=dash();after()}return}
 if(!full&&active&&active.closest&&active.closest('table'))return;
 if(full||!$('#tb')||!$('#fq')){$('#mn').innerHTML=modPage(view);if($('#fq'))bindMod()}else table()}
@@ -313,7 +478,8 @@ document.addEventListener('focusout',e=>{if(!e.target.matches('input,textarea,se
 /* header canvas */
 (()=>{const c=$('#cv'),x=c.getContext('2d');let P=[];const rs=()=>{c.width=c.offsetWidth;c.height=c.offsetHeight;P=Array.from({length:40},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}))};rs();addEventListener('resize',rs);
 (function f(){x.clearRect(0,0,c.width,c.height);P.forEach((p,i)=>{p.x=(p.x+p.vx+c.width)%c.width;p.y=(p.y+p.vy+c.height)%c.height;x.fillStyle='#60a5fa88';x.beginPath();x.arc(p.x,p.y,1.6,0,7);x.fill();for(let j=i+1;j<P.length;j++){const d=Math.hypot(p.x-P[j].x,p.y-P[j].y);if(d<110){x.strokeStyle=`rgba(96,165,250,${.25-d/500})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(P[j].x,P[j].y);x.stroke()}}});requestAnimationFrame(f)})()})();
-F.dash={};setUser();render(true);if(!user)askUser();
+F.dash={};setUser();if(user&&!ROLES.includes(user.role)&&user.role!=='ADMIN'){user.role='';localStorage.setItem('rcUser',JSON.stringify(user))}
+if(user&&!isFullView())view='tasks';render(true);if(!user||!user.role)askUser();
 </script>
 </body>
 </html>
