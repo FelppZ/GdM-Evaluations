@@ -109,7 +109,8 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 
 
 /* Explicitly keep modal form controls interactive (desktop and touch devices) */
-.ov, .ov .md { pointer-events: auto !important; }
+.ov { pointer-events: auto !important; z-index: 1000 !important; }
+.ov .md { pointer-events: auto !important; position: relative !important; z-index: 1001 !important; }
 .ov .md input:not([type="file"]),
 .ov .md textarea,
 .ov .md select {
@@ -118,8 +119,8 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
   -webkit-user-select: text !important;
   touch-action: auto !important;
   cursor: text;
-  position: relative;
-  z-index: 2;
+  position: relative !important;
+  z-index: 1002 !important;
 }
 .ov .md input:disabled,
 .ov .md textarea:disabled,
@@ -443,6 +444,7 @@ function monthlyGoalsModal(){
      <button class="btn g" id="cancel-monthly-goals" type="button">CANCEL</button>
      <button class="btn" id="save-monthly-goals" type="button">SAVE TARGETS</button>
    </div>`);
+ requestAnimationFrame(()=>{const first=o.querySelector('[data-goal-month]');if(first){first.focus();first.select();}});
  o.querySelector('#cancel-monthly-goals').onclick=close;
  o.querySelector('#save-monthly-goals').onclick=async()=>{
    if(!isAdmin()){toast('Administrator access required');return}
@@ -479,7 +481,7 @@ function monthlyGoalsModal(){
  };
 }
 /* comments */
-function modal(h){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md"><button class="x">✕</button>${h}</div>`;document.body.append(o);
+function modal(h){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md"><button class="x">✕</button>${h}</div>`;o.style.pointerEvents='auto';o.style.zIndex='1000';document.body.append(o);
 o.querySelectorAll('input,textarea,select').forEach(el=>{
   el.disabled=false;
   el.readOnly=false;
@@ -487,6 +489,10 @@ o.querySelectorAll('input,textarea,select').forEach(el=>{
   el.removeAttribute('readonly');
   el.tabIndex=0;
   el.style.pointerEvents='auto';
+  el.style.position='relative';
+  el.style.zIndex='1002';
+  el.style.touchAction='auto';
+  el.style.cursor='text';
   el.style.userSelect='text';
   el.style.webkitUserSelect='text';
 });
@@ -502,6 +508,7 @@ function comments(i,id=view){
  const paint=()=>o.querySelector('#cl').innerHTML=list().map(([key,c])=>`<div class="cm"><b>${esc(c.u)}</b><small>${when(c.at)}</small><div style="white-space:pre-wrap">${esc(c.x||'')}</div>${c.images?.length?`<div class="comment-images">${c.images.map((im,j)=>`<span class="attachment-item" style="display:inline-flex;flex-direction:column;gap:4px;align-items:flex-start"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>${canRemove(c)?`<button type="button" class="cb attachment-delete" data-delete-attachment data-comment="${esc(key)}" data-image="${j}" style="font-size:10px;padding:4px 8px">Remove</button>`:''}</span>`).join('')}</div>`:''}</div>`).join('')||'<p style="color:#64748b">No comments yet.</p>';
  paint();
  const filesInput=o.querySelector('#comment-files'),note=o.querySelector('#file-note'),textArea=o.querySelector('#ct'),post=o.querySelector('#cs');
+ requestAnimationFrame(()=>{textArea.focus();});
  filesInput.addEventListener('change',()=>{const files=[...filesInput.files];if(files.length>5){filesInput.value='';note.textContent='Select up to 5 images';return}if(files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){filesInput.value='';note.textContent='Images must be valid and up to 5 MB each';return}note.textContent=files.length?files.length+' image(s) selected':'Maximum 5 images, 5 MB each'});
  o.querySelector('#cl').addEventListener('click',async e=>{
    const button=e.target.closest('[data-delete-attachment]');if(!button)return;
