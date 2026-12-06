@@ -126,6 +126,23 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .ov .md textarea:disabled,
 .ov .md select:disabled { opacity: 1; }
 
+
+/* Collapsible task groups and comment moderation */
+.task-group{padding:0;overflow:hidden}
+.task-group>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px;user-select:none}
+.task-group>summary::-webkit-details-marker{display:none}
+.task-group>summary:after{content:"＋";font-size:18px;font-weight:700;color:var(--blue);margin-left:4px}
+.task-group[open]>summary:after{content:"−"}
+.task-group>summary:hover{background:#eef4ff}
+.task-group-body{padding:0 14px 14px}
+.task-group-toggle{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.task-comment-entry{position:relative}
+.task-comment-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.task-comment-actions button,.task-attachment-remove{font-size:10px;padding:4px 8px;border:1px solid #fecaca;border-radius:7px;background:#fff7f7;color:#b91c1c;cursor:pointer}
+.task-comment-actions button:disabled,.task-attachment-remove:disabled{opacity:.55;cursor:wait}
+.task-comment-entry .task-attachment{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:top;margin:5px 7px 0 0}
+@media(max-width:900px){.task-group>summary{padding:12px}.task-group-body{padding:0 10px 10px}}
+
 /* Comments, attachments and responsive layout */
 .ob input,.ob select,.ov input,.ov textarea,.ov select{pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:manipulation}
 .ob input,.ob select{display:block;width:100%;min-height:46px;margin:10px 0;padding:12px 14px}
@@ -590,10 +607,18 @@ function assignedTasks(){
  Object.keys(M).forEach(id=>rowsOf(id).forEach(i=>{const x=S.mods[id]?.rows?.[i]||{};if(x.role===user.role)out.push({id,i,x})}));
  return out.sort((a,b)=>String(M[a.id].n).localeCompare(String(M[b.id].n))||a.i-b.i);
 }
-function taskCommentsHtml(x){
+function canManageTaskComment(c){
+ return isAdmin() || c?.uid===user.id || (!c?.uid && c?.u===user.name);
+}
+function taskCommentsHtml(x,id,i){
  const comments=Object.entries(x.cm||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
  if(!comments.length)return '<div class="task-comment-note">No comments yet. Add an update or attach a photo below.</div>';
- return comments.map(([key,c])=>`<div class="task-comment-entry"><div class="task-comment-entry-head"><b>${esc(c.u||'User')}</b><span>${when(c.at)}</span></div>${c.x?`<p>${esc(c.x)}</p>`:''}${c.images?.length?`<div>${c.images.map(im=>`<a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>`).join('')}</div>`:''}</div>`).join('');
+ return comments.map(([key,c])=>`<div class="task-comment-entry" data-task-comment-entry="${esc(key)}">
+  <div class="task-comment-entry-head"><b>${esc(c.u||'User')}</b><span>${when(c.at)}</span></div>
+  ${c.x?`<p>${esc(c.x)}</p>`:''}
+  ${c.images?.length?`<div>${c.images.map((im,j)=>`<span class="task-attachment"><a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>${canManageTaskComment(c)?`<button class="task-attachment-remove" type="button" data-task-delete-attachment data-comment="${esc(key)}" data-image="${j}">REMOVE PHOTO</button>`:''}</span>`).join('')}</div>`:''}
+  ${canManageTaskComment(c)?`<div class="task-comment-actions"><button type="button" data-task-delete-comment data-comment="${esc(key)}">DELETE COMMENT</button></div>`:''}
+ </div>`).join('');
 }
 function taskCard(t){
  const{id,i,x}=t,d=D.rows[i],st=x.st||'NV',cm=Object.values(x.cm||{}).length;
@@ -604,7 +629,7 @@ function taskCard(t){
  ${x.t?`<div class="task-meta"><b>Task details:</b> ${esc(x.t)}</div>`:''}
  <div class="task-meta">${x.by?`Last updated by ${esc(x.by)} • ${when(x.at)}`:'Not yet updated'} • ${cm} comment(s)</div>
  <section class="task-comment-area"><div style="font-size:11px;font-weight:700;letter-spacing:.6px;margin-bottom:8px">💬 COMMENTS & EVIDENCE</div>
- <div class="task-comment-history">${taskCommentsHtml(x)}</div>
+ <div class="task-comment-history">${taskCommentsHtml(x,id,i)}</div>
  <div class="task-comment-compose"><textarea class="ed" data-task-comment placeholder="Write an update or explain the current status…" aria-label="Write a task comment"></textarea><button class="btn" type="button" data-task-post>POST UPDATE</button></div>
  <div class="task-comment-controls"><label class="btn g" for="task-files-${id}-${i}">📷 ADD PHOTOS</label><input id="task-files-${id}-${i}" type="file" data-task-files accept="image/*" multiple><span class="task-comment-note" data-task-file-note>Up to 5 images • 5 MB each</span></div>
  </section></article>`;
@@ -622,16 +647,42 @@ function tasksPage(){
  </div>
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px"><div><h1>My Tasks</h1><div class="sub" style="margin:4px 0 0">${tasks.length} assigned task(s) • ${notApplicable} not applicable</div></div></div>
  <div class="bar"><input class="in" id="task-search" placeholder="🔎 Search tasks, requirements or modules…"><select class="sel" id="task-status"><option value="">All statuses</option>${ST.map(st=>`<option>${st}</option>`).join('')}</select></div>
- <div id="task-results" class="task-groups">${grouped.length?grouped.map(([id,items])=>{const done=items.filter(t=>(t.x.st||'NV')==='CO').length,na=items.filter(t=>(t.x.st||'NV')==='NA').length,pend=items.length-done-na;return `<section class="task-group" data-task-group="${id}"><div class="task-group-head"><h2>${esc(M[id].n)}</h2><div class="task-group-counts"><span>${items.length} TOTAL</span><span class="pending">${pend} PENDING</span><span class="done">${done} COMPLETED</span>${na?`<span>${na} N/A</span>`:''}</div></div><div class="task-list">${items.map(taskCard).join('')}</div></section>`}).join(''):'<div class="empty"><div class="ic">📋</div><h2>No tasks assigned</h2><p>There are currently no evaluation lines assigned to your role.</p></div>'}</div></div>`;
+ <div class="task-group-toggle"><button class="btn g" type="button" id="task-expand-all">EXPAND ALL</button><button class="btn g" type="button" id="task-collapse-all">COLLAPSE ALL</button></div>
+ <div id="task-results" class="task-groups">${grouped.length?grouped.map(([id,items])=>{const done=items.filter(t=>(t.x.st||'NV')==='CO').length,na=items.filter(t=>(t.x.st||'NV')==='NA').length,pend=items.length-done-na;return `<details class="task-group" data-task-group="${id}"><summary><h2>${esc(M[id].n)}</h2><div class="task-group-counts"><span>${items.length} TOTAL</span><span class="pending">${pend} PENDING</span><span class="done">${done} COMPLETED</span>${na?`<span>${na} N/A</span>`:''}</div></summary><div class="task-group-body"><div class="task-list">${items.map(taskCard).join('')}</div></div></details>`}).join(''):'<div class="empty"><div class="ic">📋</div><h2>No tasks assigned</h2><p>There are currently no evaluation lines assigned to your role.</p></div>'}</div></div>`;
 }
 function bindTasks(){
  const update=()=>{
    const q=($('#task-search')?.value||'').toLowerCase(),st=$('#task-status')?.value||'';
    const items=assignedTasks().filter(t=>{const d=D.rows[t.i],x=t.x,v=x.st||'NV';return(!st||v===st)&&(!q||(M[t.id].n+' '+D.std[d[0]][1]+' '+d[1]+' '+d[2]+' '+(x.t||'')).toLowerCase().includes(q))});
    const groups=new Map();items.forEach(t=>{if(!groups.has(t.id))groups.set(t.id,[]);groups.get(t.id).push(t)});
-   $('#task-results').innerHTML=[...groups.entries()].sort((a,b)=>String(M[a[0]].n).localeCompare(String(M[b[0]].n))).map(([id,list])=>{const done=list.filter(t=>(t.x.st||'NV')==='CO').length,na=list.filter(t=>(t.x.st||'NV')==='NA').length,pend=list.length-done-na;return `<section class="task-group" data-task-group="${id}"><div class="task-group-head"><h2>${esc(M[id].n)}</h2><div class="task-group-counts"><span>${list.length} TOTAL</span><span class="pending">${pend} PENDING</span><span class="done">${done} COMPLETED</span>${na?`<span>${na} N/A</span>`:''}</div></div><div class="task-list">${list.map(taskCard).join('')}</div></section>`}).join('')||'<div class="empty"><h2>No matching tasks</h2></div>';
+   const expanded=new Set([...$('#task-results').querySelectorAll('details.task-group[open]')].map(el=>el.dataset.taskGroup));
+   $('#task-results').innerHTML=[...groups.entries()].sort((a,b)=>String(M[a[0]].n).localeCompare(String(M[b[0]].n))).map(([id,list])=>{const done=list.filter(t=>(t.x.st||'NV')==='CO').length,na=list.filter(t=>(t.x.st||'NV')==='NA').length,pend=list.length-done-na;return `<details class="task-group" data-task-group="${id}" ${expanded.has(String(id))?'open':''}><summary><h2>${esc(M[id].n)}</h2><div class="task-group-counts"><span>${list.length} TOTAL</span><span class="pending">${pend} PENDING</span><span class="done">${done} COMPLETED</span>${na?`<span>${na} N/A</span>`:''}</div></summary><div class="task-group-body"><div class="task-list">${list.map(taskCard).join('')}</div></div></details>`}).join('')||'<div class="empty"><h2>No matching tasks</h2></div>';
  };
  $('#task-search')?.addEventListener('input',update);$('#task-status')?.addEventListener('change',update);
+ $('#task-expand-all')?.addEventListener('click',()=>$('#task-results')?.querySelectorAll('details.task-group').forEach(g=>g.open=true));
+ $('#task-collapse-all')?.addEventListener('click',()=>$('#task-results')?.querySelectorAll('details.task-group').forEach(g=>g.open=false));
+}
+async function deleteTaskComment(card,key){
+ const id=card.dataset.mid,i=Number(card.dataset.i),row=S.mods[id]?.rows?.[i],comment=row?.cm?.[key];
+ if(!comment||!canManageTaskComment(comment))return toast('Only the author or ADMIN can delete this comment');
+ if(!confirm('Delete this comment and all its attached photos permanently?'))return;
+ const previous={...row.cm};const next={...row.cm};delete next[key];row.cm=next;
+ const saved=await w(`mods/${id}/rows/${i}/cm/${key}`,null);
+ if(!saved){row.cm=previous;return}
+ const paths=(comment.images||[]).map(im=>im.path).filter(Boolean);
+ if(paths.length){const{error}=await supabase.storage.from('rc-attachments').remove(paths);if(error){row.cm=previous;await w(`mods/${id}/rows/${i}/cm/${key}`,comment);toast('Comment restored; Storage deletion failed: '+error.message);render(true);return}}
+ render(true);toast('Comment and its attachments deleted');
+}
+async function deleteTaskAttachment(card,key,index){
+ const id=card.dataset.mid,i=Number(card.dataset.i),row=S.mods[id]?.rows?.[i],comment=row?.cm?.[key];
+ if(!comment||!canManageTaskComment(comment))return toast('Only the author or ADMIN can delete this attachment');
+ const image=comment.images?.[index];if(!image)return;
+ if(!confirm('Delete this photo permanently?'))return;
+ const previous=comment,updated={...comment,images:comment.images.filter((_,j)=>j!==index)};
+ row.cm[key]=updated;const saved=await w(`mods/${id}/rows/${i}/cm/${key}`,updated);
+ if(!saved){row.cm[key]=previous;return}
+ if(image.path){const{error}=await supabase.storage.from('rc-attachments').remove([image.path]);if(error){row.cm[key]=previous;await w(`mods/${id}/rows/${i}/cm/${key}`,previous);toast('Attachment restored; Storage deletion failed: '+error.message);render(true);return}}
+ render(true);toast('Attachment deleted');
 }
 async function postTaskComment(card){
  const id=card.dataset.mid,i=Number(card.dataset.i),textArea=card.querySelector('[data-task-comment]'),filesInput=card.querySelector('[data-task-files]'),note=card.querySelector('[data-task-file-note]'),button=card.querySelector('[data-task-post]');
@@ -648,7 +699,11 @@ async function postTaskComment(card){
  }catch(error){if(uploaded.length)await supabase.storage.from('rc-attachments').remove(uploaded);console.error('Task update error:',error);toast('Could not post update: '+(error.message||'check Storage configuration'));button.disabled=false;button.textContent='POST UPDATE';}
 }
 $('#mn').addEventListener('change',e=>{const input=e.target.closest('[data-task-files]');if(input){const card=input.closest('[data-task-card]'),files=[...input.files],note=card?.querySelector('[data-task-file-note]');if(files.length>5||files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){input.value='';if(note)note.textContent='Invalid selection • max 5 images, 5 MB each';toast('Select up to 5 valid images, maximum 5 MB each');}else if(note)note.textContent=files.length?`${files.length} image(s) selected`:'Up to 5 images • 5 MB each';return;}});
-$('#mn').addEventListener('click',e=>{const post=e.target.closest('[data-task-post]');if(post){const card=post.closest('[data-task-card]');if(card)postTaskComment(card);return;}});
+$('#mn').addEventListener('click',e=>{
+ const delComment=e.target.closest('[data-task-delete-comment]');if(delComment){const card=delComment.closest('[data-task-card]');if(card)deleteTaskComment(card,delComment.dataset.comment);return;}
+ const delImage=e.target.closest('[data-task-delete-attachment]');if(delImage){const card=delImage.closest('[data-task-card]');if(card)deleteTaskAttachment(card,delImage.dataset.comment,Number(delImage.dataset.image));return;}
+ const post=e.target.closest('[data-task-post]');if(post){const card=post.closest('[data-task-card]');if(card)postTaskComment(card);return;}
+});
 /* ---------- render ---------- */
 let renderWaiting=false,renderTimer;
 function render(full){if(document.querySelector('.ob,.ov'))return;
