@@ -534,7 +534,7 @@
     ) {
         const response = await fetch(
             "https://graph.microsoft.com/v1.0/me" +
-            "?$select=id,displayName,mail,userPrincipalName",
+            "?$select=id,displayName,mail,userPrincipalName,jobTitle,department",
             {
                 headers: {
                     Authorization:
@@ -634,6 +634,8 @@
             displayName,
             email,
             photo,
+            jobTitle: profile.jobTitle || "",
+            department: profile.department || "",
 
             tenantId:
                 account.tenantId || ""
