@@ -136,6 +136,20 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .comment-images{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .comment-images img{width:110px;height:90px;object-fit:cover;border-radius:9px;border:1px solid var(--bd);cursor:pointer}.attachment-delete{color:#b91c1c;border-color:#fecaca;background:#fff7f7}
 .role-select{min-width:100px;max-width:130px}
+
+.task-profile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding:20px;margin-bottom:18px;border-radius:18px;background:linear-gradient(120deg,#0b0f19,#172b4d);color:#fff;box-shadow:var(--sh2)}
+.task-profile-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #ffffff55;background:#334155}
+.task-profile-name{font-family:var(--fb);font-size:20px;line-height:1.2}.task-profile-email{font-size:12px;color:#cbd5e1;margin-top:5px;overflow-wrap:anywhere}
+.task-profile-role{display:inline-flex;align-items:center;margin-top:9px;padding:5px 10px;border-radius:99px;background:#ffffff18;border:1px solid #ffffff30;font-size:11px;letter-spacing:.7px}
+.task-profile-tenant{font-size:10px;color:#94a3b8;margin-top:6px}
+.task-profile-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}.task-profile-stat{min-width:105px;padding:12px 14px;border-radius:13px;background:#ffffff12;border:1px solid #ffffff20;text-align:center}.task-profile-stat b{display:block;font-size:25px}.task-profile-stat span{font-size:10px;color:#cbd5e1;letter-spacing:.8px}
+.task-progress{height:6px;background:#ffffff20;border-radius:99px;overflow:hidden;margin-top:12px;max-width:520px}.task-progress>span{display:block;height:100%;background:#34d399;border-radius:99px}
+.task-groups{display:grid;gap:18px}.task-group{border:1px solid var(--bd);border-radius:16px;background:#f8fafc;padding:14px}.task-group-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.task-group-head h2{font-size:14px;margin:0;letter-spacing:.5px}.task-group-counts{display:flex;gap:6px;flex-wrap:wrap}.task-group-counts span{font-size:10px;padding:4px 8px;border-radius:99px;background:#e2e8f0;color:#334155}.task-group-counts .done{background:#d1fae5;color:#047857}.task-group-counts .pending{background:#fef3c7;color:#92400e}
+.task-list{display:grid;gap:10px}.task-card{padding:14px;border-left-width:4px}.task-card.is-done{border-left-color:var(--ok)}.task-card.is-na{border-left-color:var(--gray)}
+.task-card .task-head{align-items:flex-start}.task-card .task-head strong{font-size:13px}.task-card .task-desc{margin:8px 0 10px}.task-comment-area{border-top:1px solid var(--bd);padding-top:10px;margin-top:10px}.task-comment-history{display:grid;gap:7px;max-height:220px;overflow:auto;margin-bottom:10px}.task-comment-entry{background:#f8fafc;border:1px solid var(--bd);border-radius:10px;padding:9px 10px;font-size:12px}.task-comment-entry-head{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px;margin-bottom:4px}.task-comment-entry p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.task-comment-entry img{width:74px;height:62px;object-fit:cover;border-radius:7px;margin:7px 6px 0 0;border:1px solid var(--bd)}
+.task-comment-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.task-comment-compose textarea{min-height:58px!important;height:58px;resize:vertical;padding:10px!important}.task-comment-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:7px}.task-comment-controls input[type=file]{max-width:100%;font-size:11px}.task-comment-controls .btn{padding:8px 12px;font-size:10px}.task-comment-note{font-size:10px;color:var(--muted)}
+@media(max-width:900px){.task-profile{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px}.task-profile-avatar{width:58px;height:58px}.task-profile-name{font-size:16px}.task-profile-stats{grid-column:1/-1;justify-content:stretch}.task-profile-stat{flex:1;min-width:0;padding:9px}.task-profile-stat b{font-size:21px}.task-comment-compose{grid-template-columns:1fr}.task-comment-compose>.btn{width:100%}.task-group{padding:10px}}
+
 .task-list{display:grid;gap:12px}
 .task-card{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--blue);border-radius:14px;padding:15px;box-shadow:var(--sh)}
 .task-card .task-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -218,6 +232,8 @@ let user=entraProfile?{
   name:entraProfile.displayName||'Microsoft user',
   email:entraProfile.email||'',
   photo:entraProfile.photo||'',
+  jobTitle:entraProfile.jobTitle||'',
+  department:entraProfile.department||'',
   tenantId:entraProfile.tenantId||'',
   role:cachedUser?.id===entraProfile.id?cachedUser.role||'':''
 }:null;
@@ -350,7 +366,7 @@ function askUser(){
     roleInput.setCustomValidity('');
     user={...user,role:r};localStorage.setItem('rcUser',JSON.stringify(user));
     submit.disabled=true;submit.textContent='SAVING...';
-    const ok=await w('users/'+user.id,{name:user.name,email:user.email,role:user.role,tenantId:user.tenantId,seen:Date.now()});
+    const ok=await w('users/'+user.id,{name:user.name,email:user.email,role:user.role,jobTitle:user.jobTitle||'',department:user.department||'',tenantId:user.tenantId,seen:Date.now()});
     if(!ok){submit.disabled=false;submit.textContent='SAVE ROLE';return}
     setUser();o.style.transition='.25s';o.style.opacity=0;
     setTimeout(()=>{o.remove();view=isFullView()?'dash':'tasks';render(true)},250);
@@ -574,31 +590,65 @@ function assignedTasks(){
  Object.keys(M).forEach(id=>rowsOf(id).forEach(i=>{const x=S.mods[id]?.rows?.[i]||{};if(x.role===user.role)out.push({id,i,x})}));
  return out.sort((a,b)=>String(M[a.id].n).localeCompare(String(M[b.id].n))||a.i-b.i);
 }
+function taskCommentsHtml(x){
+ const comments=Object.entries(x.cm||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+ if(!comments.length)return '<div class="task-comment-note">No comments yet. Add an update or attach a photo below.</div>';
+ return comments.map(([key,c])=>`<div class="task-comment-entry"><div class="task-comment-entry-head"><b>${esc(c.u||'User')}</b><span>${when(c.at)}</span></div>${c.x?`<p>${esc(c.x)}</p>`:''}${c.images?.length?`<div>${c.images.map(im=>`<a href="${esc(im.url)}" target="_blank" rel="noopener"><img src="${esc(im.url)}" alt="${esc(im.name||'Comment attachment')}" loading="lazy"></a>`).join('')}</div>`:''}</div>`).join('');
+}
 function taskCard(t){
  const{id,i,x}=t,d=D.rows[i],st=x.st||'NV',cm=Object.values(x.cm||{}).length;
- return `<article class="task-card" data-task-card data-mid="${id}" data-i="${i}">
- <div class="task-head"><b>${esc(M[id].n)}</b><select class="st st-${st}" data-f="st" aria-label="Status">${ST.map(v=>`<option ${v===st?'selected':''}>${v}</option>`).join('')}</select></div>
- <div class="task-meta">${esc(D.std[d[0]][1])} • ${esc(d[1]||'No reference')} • Line ${i+1}</div>
+ const stateClass=st==='CO'?'is-done':st==='NA'?'is-na':'';
+ return `<article class="task-card ${stateClass}" data-task-card data-mid="${id}" data-i="${i}">
+ <div class="task-head"><div><strong>${esc(d[1]||'Requirement '+(i+1))}</strong><div class="task-meta">${esc(D.std[d[0]][1])} • Line ${i+1}</div></div><select class="st st-${st}" data-f="st" aria-label="Task status">${ST.map(v=>`<option ${v===st?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="task-desc">${esc(d[2])}</div>
- <label class="meta" for="task-text-${id}-${i}">Task description</label><textarea id="task-text-${id}-${i}" class="ed" data-f="t" placeholder="Describe the action required…">${esc(x.t||'')}</textarea>
- <div class="task-actions"><button class="cb" data-c="${i}" data-mid="${id}">💬 Comments (${cm})</button><span class="meta">${x.by?`Updated by ${esc(x.by)} • ${when(x.at)}`:'Not yet updated'}</span></div>
- </article>`;
+ ${x.t?`<div class="task-meta"><b>Task details:</b> ${esc(x.t)}</div>`:''}
+ <div class="task-meta">${x.by?`Last updated by ${esc(x.by)} • ${when(x.at)}`:'Not yet updated'} • ${cm} comment(s)</div>
+ <section class="task-comment-area"><div style="font-size:11px;font-weight:700;letter-spacing:.6px;margin-bottom:8px">💬 COMMENTS & EVIDENCE</div>
+ <div class="task-comment-history">${taskCommentsHtml(x)}</div>
+ <div class="task-comment-compose"><textarea class="ed" data-task-comment placeholder="Write an update or explain the current status…" aria-label="Write a task comment"></textarea><button class="btn" type="button" data-task-post>POST UPDATE</button></div>
+ <div class="task-comment-controls"><label class="btn g" for="task-files-${id}-${i}">📷 ADD PHOTOS</label><input id="task-files-${id}-${i}" type="file" data-task-files accept="image/*" multiple><span class="task-comment-note" data-task-file-note>Up to 5 images • 5 MB each</span></div>
+ </section></article>`;
 }
 function tasksPage(){
- const tasks=assignedTasks(),counts=ST.reduce((a,st)=>(a[st]=tasks.filter(t=>(t.x.st||'NV')===st).length,a),{});
- return `<div class="view"><h1>My Tasks</h1><div class="sub">Assigned to ${esc(user.role)} • ${tasks.length} evaluation line(s)</div>
- <div class="kp">${[['TOTAL',tasks.length,'#2563eb'],['NV',counts.NV,'#64748b'],['NC',counts.NC,'#ef4444'],['CO',counts.CO,'#10b981'],['NA',counts.NA,'#f59e0b']].map((v,i)=>`<div class="k" style="--i:${i};--c:${v[2]}"><small>${v[0]}</small><div>${v[1]}</div></div>`).join('')}</div>
+ const tasks=assignedTasks(),completed=tasks.filter(t=>(t.x.st||'NV')==='CO').length,notApplicable=tasks.filter(t=>(t.x.st||'NV')==='NA').length,pending=tasks.length-completed-notApplicable,denom=completed+pending,pct=denom?Math.round(completed/denom*100):0;
+ const groups=new Map();tasks.forEach(t=>{if(!groups.has(t.id))groups.set(t.id,[]);groups.get(t.id).push(t)});
+ const grouped=[...groups.entries()].sort((a,b)=>String(M[a[0]].n).localeCompare(String(M[b[0]].n)));
+ const profileRole=user.jobTitle||user.department||user.role||'Role not available in Entra';
+ const profileExtra=user.jobTitle&&user.department?`<div class="task-profile-tenant">${esc(user.department)}</div>`:'';
+ return `<div class="view"><div class="task-profile">
+ <img class="task-profile-avatar" src="${esc(user.photo||'')}" alt="Microsoft profile photo" onerror="this.style.display='none'">
+ <div><div class="task-profile-name">${esc(user.name)}</div><div class="task-profile-email">${esc(user.email||'Email not available')}</div><div class="task-profile-role">${esc(profileRole)}</div>${profileExtra}<div class="task-profile-tenant">MICROSOFT ENTRA ID • ${esc(user.tenantId||'Corporate account')}</div><div class="task-progress"><span style="width:${pct}%"></span></div></div>
+ <div class="task-profile-stats"><div class="task-profile-stat"><b>${pending}</b><span>PENDING</span></div><div class="task-profile-stat"><b>${completed}</b><span>COMPLETED</span></div><div class="task-profile-stat"><b>${pct}%</b><span>COMPLETION</span></div></div>
+ </div>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px"><div><h1>My Tasks</h1><div class="sub" style="margin:4px 0 0">${tasks.length} assigned task(s) • ${notApplicable} not applicable</div></div></div>
  <div class="bar"><input class="in" id="task-search" placeholder="🔎 Search tasks, requirements or modules…"><select class="sel" id="task-status"><option value="">All statuses</option>${ST.map(st=>`<option>${st}</option>`).join('')}</select></div>
- <div id="task-results" class="task-list">${tasks.length?tasks.map(taskCard).join(''):'<div class="empty"><div class="ic">📋</div><h2>No tasks assigned</h2><p>There are currently no evaluation lines assigned to your role.</p></div>'}</div></div>`;
+ <div id="task-results" class="task-groups">${grouped.length?grouped.map(([id,items])=>{const done=items.filter(t=>(t.x.st||'NV')==='CO').length,na=items.filter(t=>(t.x.st||'NV')==='NA').length,pend=items.length-done-na;return `<section class="task-group" data-task-group="${id}"><div class="task-group-head"><h2>${esc(M[id].n)}</h2><div class="task-group-counts"><span>${items.length} TOTAL</span><span class="pending">${pend} PENDING</span><span class="done">${done} COMPLETED</span>${na?`<span>${na} N/A</span>`:''}</div></div><div class="task-list">${items.map(taskCard).join('')}</div></section>`}).join(''):'<div class="empty"><div class="ic">📋</div><h2>No tasks assigned</h2><p>There are currently no evaluation lines assigned to your role.</p></div>'}</div></div>`;
 }
 function bindTasks(){
  const update=()=>{
    const q=($('#task-search')?.value||'').toLowerCase(),st=$('#task-status')?.value||'';
    const items=assignedTasks().filter(t=>{const d=D.rows[t.i],x=t.x,v=x.st||'NV';return(!st||v===st)&&(!q||(M[t.id].n+' '+D.std[d[0]][1]+' '+d[1]+' '+d[2]+' '+(x.t||'')).toLowerCase().includes(q))});
-   $('#task-results').innerHTML=items.map(taskCard).join('')||'<div class="empty"><h2>No matching tasks</h2></div>';
+   const groups=new Map();items.forEach(t=>{if(!groups.has(t.id))groups.set(t.id,[]);groups.get(t.id).push(t)});
+   $('#task-results').innerHTML=[...groups.entries()].sort((a,b)=>String(M[a[0]].n).localeCompare(String(M[b[0]].n))).map(([id,list])=>{const done=list.filter(t=>(t.x.st||'NV')==='CO').length,na=list.filter(t=>(t.x.st||'NV')==='NA').length,pend=list.length-done-na;return `<section class="task-group" data-task-group="${id}"><div class="task-group-head"><h2>${esc(M[id].n)}</h2><div class="task-group-counts"><span>${list.length} TOTAL</span><span class="pending">${pend} PENDING</span><span class="done">${done} COMPLETED</span>${na?`<span>${na} N/A</span>`:''}</div></div><div class="task-list">${list.map(taskCard).join('')}</div></section>`}).join('')||'<div class="empty"><h2>No matching tasks</h2></div>';
  };
  $('#task-search')?.addEventListener('input',update);$('#task-status')?.addEventListener('change',update);
 }
+async function postTaskComment(card){
+ const id=card.dataset.mid,i=Number(card.dataset.i),textArea=card.querySelector('[data-task-comment]'),filesInput=card.querySelector('[data-task-files]'),note=card.querySelector('[data-task-file-note]'),button=card.querySelector('[data-task-post]');
+ const textValue=textArea.value.trim(),files=[...(filesInput?.files||[])];
+ if(!textValue&&!files.length){toast('Write an update or attach at least one photo');textArea.focus();return}
+ if(files.length>5||files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){toast('Select up to 5 valid images, maximum 5 MB each');return}
+ button.disabled=true;button.textContent='UPLOADING…';const uploaded=[];
+ try{
+  const images=[];
+  for(const file of files){const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg',path=`${id}/${i}/${crypto.randomUUID()}.${ext}`;const{error}=await supabase.storage.from('rc-attachments').upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;uploaded.push(path);const{data}=supabase.storage.from('rc-attachments').getPublicUrl(path);images.push({url:data.publicUrl,path,name:file.name})}
+  const key=crypto.randomUUID(),comment={u:user.name,uid:user.id,x:textValue,images,at:Date.now()};const rows=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});rows[i]=rows[i]||{};rows[i].cm={...(rows[i].cm||{}),[key]:comment};
+  const ok=await w(`mods/${id}/rows/${i}/cm/${key}`,comment);if(!ok)throw new Error('Could not save comment in database');
+  render(true);toast('Task update posted');
+ }catch(error){if(uploaded.length)await supabase.storage.from('rc-attachments').remove(uploaded);console.error('Task update error:',error);toast('Could not post update: '+(error.message||'check Storage configuration'));button.disabled=false;button.textContent='POST UPDATE';}
+}
+$('#mn').addEventListener('change',e=>{const input=e.target.closest('[data-task-files]');if(input){const card=input.closest('[data-task-card]'),files=[...input.files],note=card?.querySelector('[data-task-file-note]');if(files.length>5||files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){input.value='';if(note)note.textContent='Invalid selection • max 5 images, 5 MB each';toast('Select up to 5 valid images, maximum 5 MB each');}else if(note)note.textContent=files.length?`${files.length} image(s) selected`:'Up to 5 images • 5 MB each';return;}});
+$('#mn').addEventListener('click',e=>{const post=e.target.closest('[data-task-post]');if(post){const card=post.closest('[data-task-card]');if(card)postTaskComment(card);return;}});
 /* ---------- render ---------- */
 let renderWaiting=false,renderTimer;
 function render(full){if(document.querySelector('.ob,.ov'))return;
