@@ -284,7 +284,7 @@ const flatten=(base,obj,out=[])=>{
 };
 const setConnection=online=>{
   $('#sy').classList.toggle('on',!!online);
-  $('#st').textContent=online?'LIVE • SUPABASE':'OFFLINE';
+  $('#st').textContent=online?'LIVE':'OFFLINE';
 };
 const applyRemoteRow=row=>{
   if(!row?.path?.startsWith('rc/'))return;
