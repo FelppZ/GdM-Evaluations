@@ -204,6 +204,13 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 }
 @media(min-width:901px) and (max-width:1200px){main{padding:20px 16px}aside{width:245px}}
 
+/* Editable shared vessel key-plan */
+.kp2{box-sizing:border-box;grid-template-columns:repeat(var(--map-cols,9),minmax(90px,1fr));grid-template-rows:repeat(var(--map-rows,5),minmax(70px,1fr));width:var(--map-width,1200px);height:var(--map-height,520px);min-width:0;min-height:0;}
+.map-editor-list{display:grid;gap:9px;margin:14px 0;max-height:42vh;overflow:auto}
+.map-editor-row{display:grid;grid-template-columns:minmax(130px,1.5fr) repeat(4,minmax(58px,.55fr)) auto;gap:7px;align-items:center;padding:9px;border:1px solid var(--bd);border-radius:10px;background:#f8fafc}
+.map-editor-row small{font-size:10px;color:var(--muted)}.map-editor-row input{width:100%;min-width:0;padding:7px;border:1px solid var(--bd);border-radius:7px}
+.map-editor-help{font-size:11px;color:var(--muted);line-height:1.45}
+@media(max-width:700px){.map-editor-row{grid-template-columns:1fr 1fr 1fr}.map-editor-row>span{grid-column:1/-1}}
 /* Regulatory Guidelines - native in-page PDF viewer */
 .guidelines-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0}
 .guidelines-meta{font-size:12px;color:var(--muted)}
@@ -242,7 +249,10 @@ const G=[{k:'doc',n:'DOCS',ic:'📄',m:['DOC & TRAINING','FP & EMERGENCY MANAG.'
 {k:'dv',n:'MODULES',ic:'🏡',m:['7P-WORKSHOP_LAB','MOD 7S-AFT LAYDOWN','6S-CHEMICAL INJECTION','5SA-SEAWATER_TREATMENT','2SA-FGC TRAIN B','6S-MP GAS COMPRESSION','5S-GAS DEWP & COND.STAB','3S-LAYDOWN (FUTURE)','2SB-FGC TRAIN A','3S - FWD LAYDOWN','1SA-B-HP COMP TRAIN C','FLARE TOWER','1PA-FLARE KO DRUM','2P-OFF METERING TEG','3PA-AND B LP SEPARATION FUEL GA','4PA PROD WATER AND 4PB HP SEP','5PA RISER MANIF 5PB FLOWLINE','6P-POWER GENERATION AND HEAT','7C- E-HOUSE','','1PW - 4PW']}];
 const M={};G.forEach(g=>g.m.forEach((n,i)=>M[g.k+i]={id:g.k+i,g:g.k,n}));
 // key-plan layout [id,col,row,colspan,rowspan] (col 1 = accommodation, like the key plan image; FWD at right)
-const KP=[['mod4',1,2,1,4],['dv0',2,2,1,1],['dv18',2,3,1,1],['dv1',2,4,1,1],['dv17',3,2,1,2],['dv2',3,4,1,1],['dv5',3,5,1,1],['dv16',4,2,1,2],['dv3',4,4,1,1],['dv6',4,5,1,1],['dv15',5,2,1,2],['dv7',5,4,1,2],['dv14',6,2,1,2],['dv9',6,4,1,2],['dv13',7,2,1,2],['dv8',7,4,1,1],['dv4',7,5,1,1],['dv12',8,2,1,2],['dv10',8,4,1,2],['dv11',9,2,1,2],['dv20',4,1,4,1]];
+const DEFAULT_MAP_ITEMS=[['mod4',1,2,1,4],['dv0',2,2,1,1],['dv18',2,3,1,1],['dv1',2,4,1,1],['dv17',3,2,1,2],['dv2',3,4,1,1],['dv5',3,5,1,1],['dv16',4,2,1,2],['dv3',4,4,1,1],['dv6',4,5,1,1],['dv15',5,2,1,2],['dv7',5,4,1,2],['dv14',6,2,1,2],['dv9',6,4,1,2],['dv13',7,2,1,2],['dv8',7,4,1,1],['dv4',7,5,1,1],['dv12',8,2,1,2],['dv10',8,4,1,2],['dv11',9,2,1,2],['dv20',4,1,4,1]];
+const defaultMapLayout=()=>({width:1200,height:520,cols:9,rows:5,items:DEFAULT_MAP_ITEMS.map(([id,col,row,cs,rs])=>({id,col,row,cs,rs}))});
+const mapLayout=()=>S.mapLayout||defaultMapLayout();
+function syncMapModules(){const items=mapLayout().items||[];items.forEach(it=>{if(it.custom&&!M[it.id])M[it.id]={id:it.id,g:'custom',n:it.name||it.id}})};
 const MONTHS=[];for(let y=2026,m=6,i=0;i<17;i++){MONTHS.push([y,m]);if(++m>11){m=0;y++}}
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ym=(y,m)=>y+'-'+String(m+1).padStart(2,'0'),lab=([y,m])=>MN[m]+'-'+String(y).slice(2);
@@ -252,7 +262,7 @@ const ROLES=['ELE','EGR','MEC','PRD','SYS','HSEQ','LAB'];
 const ENTRA_PROFILE_KEY='gdm_microsoft_profile';
 const readEntraProfile=()=>{try{return JSON.parse(sessionStorage.getItem(ENTRA_PROFILE_KEY)||'null')}catch{return null}};
 const entraProfile=readEntraProfile();
-let S={mods:{},monthly:{},monthlyGoals:{},guidelines:{}};
+let S={mods:{},monthly:{},monthlyGoals:{},guidelines:{},mapLayout:defaultMapLayout()};
 const cachedUser=(()=>{try{return JSON.parse(localStorage.getItem('rcUser')||'null')}catch{return null}})();
 let user=entraProfile?{
   id:entraProfile.id,
@@ -331,8 +341,10 @@ const initializeSupabase=async()=>{
   try{
     const{data,error}=await supabase.from('rc_data').select('path,value');
     if(error)throw error;
-    S={mods:{},monthly:{},monthlyGoals:{},guidelines:{}};
+    S={mods:{},monthly:{},monthlyGoals:{},guidelines:{},mapLayout:defaultMapLayout()};
     (data||[]).forEach(applyRemoteRow);
+    if(!S.mapLayout?.items)S.mapLayout=defaultMapLayout();
+    syncMapModules();
     render(true);
     setConnection(true);
   }catch(error){
@@ -344,6 +356,7 @@ const initializeSupabase=async()=>{
       if(payload.eventType==='DELETE'){
         const old=payload.old;if(old?.path?.startsWith('rc/'))setNested(S,old.path.slice(3),null);
       }else applyRemoteRow(payload.new);
+      syncMapModules();
       render();
       if(view==='dash')drawChart();
     })
@@ -410,6 +423,7 @@ function sidebar(){
   let h='';
   if(isFullView()){
     h=`<button class="nv ${view==='dash'?'act':''}" data-v="dash">📊 <span class="n" style="font-size:13px">DASHBOARD</span></button>`;
+    h+=`<button class="nv ${view==='shipmap'?'act':''}" data-v="shipmap">🛳️ <span class="n" style="font-size:13px">VESSEL MAP</span></button>`;
     h+=`<button class="nv ${view==='guidelines'?'act':''}" data-v="guidelines">📘 <span class="n" style="font-size:13px">REGULATORY GUIDELINES</span></button>`;
     G.forEach(g=>{
       const visible=g.m.map((n,i)=>({n,i})).filter(x=>x.n);
@@ -418,15 +432,20 @@ function sidebar(){
       visible.forEach(({n,i})=>{const id=g.k+i,st=stat(id);h+=`<button class="nv ${view===id?'act':''}" data-v="${id}" title="${esc(n)}"><span class="n">${esc(n)}</span>${st.n?`<span class="bdg g">${st.pct}%</span>`:''}</button>`});
       h+='</div></div></div>';
     });
+    const custom=(mapLayout().items||[]).filter(x=>x.custom&&M[x.id]);
+    if(custom.length){h+=`<div class="grp" data-g="custom"><button class="nv gh" data-t="custom">🧩 CUSTOM BLOCKS<span class="ar">▾</span></button><div class="gb"><div>`;custom.forEach(x=>{const st=stat(x.id);h+=`<button class="nv ${view===x.id?'act':''}" data-v="${x.id}"><span class="n">${esc(x.name||M[x.id].n)}</span>${st.n?`<span class="bdg g">${st.pct}%</span>`:''}</button>`});h+='</div></div></div>'}
   }else{
     const count=assignedTasks().length;
     h=`<button class="nv ${view==='tasks'?'act':''}" data-v="tasks">📋 <span class="n" style="font-size:13px">MY TASKS</span><span class="bdg">${count}</span></button>
+       <button class="nv ${view==='shipmap'?'act':''}" data-v="shipmap">🛳️ <span class="n" style="font-size:13px">VESSEL MAP</span></button>
        <button class="nv ${view==='guidelines'?'act':''}" data-v="guidelines">📘 <span class="n" style="font-size:13px">REGULATORY GUIDELINES</span></button>`;
+    const custom=(mapLayout().items||[]).filter(x=>x.custom&&M[x.id]);
+    if(custom.length){h+=`<div class="grp"><button class="nv gh" data-t="custom">🧩 CUSTOM BLOCKS<span class="ar">▾</span></button><div class="gb"><div>`;custom.forEach(x=>{h+=`<button class="nv" data-v="shipmap" title="Open vessel map"><span class="n">${esc(x.name||M[x.id].n)}</span></button>`});h+='</div></div></div>'}
   }
   const a=$('#sb');a.innerHTML=h;a.onclick=e=>{const b=e.target.closest('.nv');if(!b)return;if(b.dataset.t){open[b.dataset.t]=!open[b.dataset.t];b.parentElement.classList.toggle('closed');return}go(b.dataset.v);a.classList.remove('open')};
 }
 $('#burger').onclick=()=>$('#sb').classList.toggle('open');
-const go=v=>{if(!isFullView()&&v!=='tasks'&&v!=='guidelines'){toast('This area is not assigned to your role');return}view=v;F[v]=F[v]||{q:'',src:'',std:'',st:'',ap:'',page:0};render(true)};
+const go=v=>{if(!isFullView()&&!['tasks','guidelines','shipmap'].includes(v)){toast('This area is not assigned to your role');return}view=v;F[v]=F[v]||{q:'',src:'',std:'',st:'',ap:'',page:0};render(true)};
 
 /* ---------- Regulatory Guidelines PDF (all users read, ADMIN manages) ---------- */
 function guidelinesPage(){
@@ -497,15 +516,45 @@ async function removeGuidelinesPdf(){
 /* ---------- dashboard ---------- */
 function tile(id,i,pos){const s=stat(id),m=M[id],c=100.5-100.5*s.pct/100;
 return`<button class="t ${s.n?'has':''}" data-v="${id}" style="--i:${i};--p:${s.pct}%;${pos?`grid-column:${pos[1]}/span ${pos[3]};grid-row:${pos[2]}/span ${pos[4]}`:''}"><div><b>${esc(m.n)}</b><em>${s.n?`${s.CO}/${s.base} CO • ${s.n} lines`:'＋ add regulations'}</em></div><svg class="rg" viewBox="0 0 40 40"><circle class="b" cx="20" cy="20" r="16"/><circle class="f" cx="20" cy="20" r="16" style="stroke-dashoffset:${c}"/><text x="20" y="24">${s.pct}%</text></svg></button>`}
+function mapMarkup(){
+ const L=mapLayout();
+ return `<div class="kpw"><div class="kp2" style="--map-cols:${Math.max(1,+L.cols||9)};--map-rows:${Math.max(1,+L.rows||5)};--map-width:${Math.max(700,+L.width||1200)}px;--map-height:${Math.max(300,+L.height||520)}px"><span class="aft">◄ AFT</span><span class="fw">FWD ►</span>${(L.items||[]).map((it,i)=>{if(!M[it.id])return '';return tile(it.id,i,[it.id,+it.col||1,+it.row||1,+it.cs||1,+it.rs||1])}).join('')}</div></div>`;
+}
+function mapOnlyPage(){return `<div class="view"><h1>Vessel Map — GDM</h1><div class="sub">Shared vessel key plan • Layout published by ADMIN</div><div class="card"><div class="sec">KEY PLAN — FPSO GATO DO MATO</div>${mapMarkup()}</div></div>`}
+function mapEditor(){
+ if(!isAdmin())return toast('Administrator access required');
+ const L=JSON.parse(JSON.stringify(mapLayout()));
+ const mapped=new Set((L.items||[]).map(x=>x.id));
+ const available=Object.values(M).filter(m=>!mapped.has(m.id));
+ const rows=()=>o.querySelector('#map-editor-items').innerHTML=(L.items||[]).map((it,i)=>`<div class="map-editor-row" data-map-row="${i}"><span><b>${esc(M[it.id]?.n||it.name||it.id)}</b><small style="display:block">${it.id}</small></span><label><small>COL</small><input type="number" min="1" max="${L.cols}" data-k="col" value="${it.col}"></label><label><small>ROW</small><input type="number" min="1" max="${L.rows}" data-k="row" value="${it.row}"></label><label><small>WIDTH</small><input type="number" min="1" max="${L.cols}" data-k="cs" value="${it.cs}"></label><label><small>HEIGHT</small><input type="number" min="1" max="${L.rows}" data-k="rs" value="${it.rs}"></label><button class="btn g" type="button" data-remove-map="${i}" style="padding:7px 9px;color:#b91c1c">✕</button></div>`).join('');
+ const[o,close]=modal(`<h2>🛳️ Edit vessel map</h2><p class="sub" style="margin:5px 0 14px">Change the map dimensions and each block's grid position and size. Saved changes are shared with all users.</p>
+ <div class="sg" style="margin:10px 0"><label>Map width (px)<input class="in" id="map-width" type="number" min="700" max="2400" value="${L.width}"></label><label>Map height (px)<input class="in" id="map-height" type="number" min="300" max="1400" value="${L.height}"></label><label>Columns<input class="in" id="map-cols" type="number" min="4" max="18" value="${L.cols}"></label><label>Rows<input class="in" id="map-rows" type="number" min="3" max="14" value="${L.rows}"></label></div>
+ <div class="map-editor-help">COL / ROW define the block's starting cell. WIDTH / HEIGHT define how many grid cells it occupies. The map can be scrolled horizontally on smaller screens.</div>
+ <h3 style="margin:16px 0 6px">Blocks on map</h3><div class="map-editor-list" id="map-editor-items"></div>
+ <div class="card" style="padding:14px;margin:12px 0"><h3 style="margin:0 0 10px">Add an existing module</h3><div class="bar" style="margin:0"><select class="sel" id="map-add-existing" style="flex:1"><option value="">Select module…</option>${available.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('')}</select><button class="btn g" type="button" id="map-add-existing-btn">＋ ADD</button></div>
+ <h3 style="margin:16px 0 10px">Create a new block / menu tab</h3><div class="bar" style="margin:0"><input class="in" id="map-new-name" placeholder="Block name (e.g. 8P - E-HOUSE)" style="flex:1"><button class="btn g" type="button" id="map-add-new-btn">＋ CREATE BLOCK</button></div></div>
+ <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="btn g" type="button" id="map-cancel">CANCEL</button><button class="btn" type="button" id="map-save">SAVE & PUBLISH TO ALL USERS</button></div>`);
+ rows();
+ o.querySelector('#map-cancel').onclick=close;
+ o.querySelector('#map-editor-items').onclick=e=>{const b=e.target.closest('[data-remove-map]');if(!b)return;L.items.splice(+b.dataset.removeMap,1);rows()};
+ o.querySelector('#map-editor-items').onchange=e=>{const inp=e.target.closest('[data-k]');if(!inp)return;const row=inp.closest('[data-map-row]'),it=L.items[+row.dataset.mapRow];it[inp.dataset.k]=Math.max(1,Number(inp.value)||1)};
+ o.querySelector('#map-add-existing-btn').onclick=()=>{const id=o.querySelector('#map-add-existing').value;if(!id)return;L.items.push({id,col:1,row:1,cs:1,rs:1});o.querySelector(`#map-add-existing option[value="${id}"]`)?.remove();o.querySelector('#map-add-existing').value='';rows()};
+ o.querySelector('#map-add-new-btn').onclick=()=>{const name=o.querySelector('#map-new-name').value.trim();if(!name)return toast('Enter a block name');const nums=Object.keys(M).filter(k=>/^dv\d+$/.test(k)).map(k=>+k.slice(2));const id='dv'+(Math.max(20,...nums)+1);M[id]={id,g:'custom',n:name};L.items.push({id,name,custom:true,col:1,row:1,cs:1,rs:1});o.querySelector('#map-new-name').value='';rows();sidebar()};
+ o.querySelector('#map-save').onclick=async()=>{L.width=Math.max(700,Math.min(2400,+o.querySelector('#map-width').value||1200));L.height=Math.max(300,Math.min(1400,+o.querySelector('#map-height').value||520));L.cols=Math.max(4,Math.min(18,+o.querySelector('#map-cols').value||9));L.rows=Math.max(3,Math.min(14,+o.querySelector('#map-rows').value||5));
+  L.items=L.items.map(it=>({...it,col:Math.min(L.cols,Math.max(1,+it.col||1)),row:Math.min(L.rows,Math.max(1,+it.row||1)),cs:Math.min(L.cols,Math.max(1,+it.cs||1)),rs:Math.min(L.rows,Math.max(1,+it.rs||1))}));
+  L.items.forEach(it=>{if(it.custom&&M[it.id])M[it.id].n=it.name||M[it.id].n});
+  S.mapLayout=L;const ok=await w('mapLayout',L);if(!ok)return;syncMapModules();close();render(true);toast('Vessel map published for all users');
+ };
+}
 function dash(){const t=totals(),p=t.base?Math.round(t.CO/t.base*100):0;
 const K=[['TOTAL PROGRESS',p+'%','#2563eb'],['MODULES ACTIVE',t.mods,'#7c3aed'],['LINES',t.n,'#0f172a'],['CO',t.CO,'#10b981'],['NC',t.NC,'#ef4444'],['NV',t.NV,'#64748b'],['NA',t.NA,'#f59e0b']];
 let h=`<div class="view"><h1>Regulatory Compliance Dashboard</h1><div class="sub">FPSO Gato do Mato • Pre-Ops • S-Curve counts lines with status CO per month (Level 4 schedule)</div><div class="kp">`+K.map((k,i)=>`<div class="k" style="--i:${i};--c:${k[2]}"><small>${k[0]}</small><div data-n="${parseInt(k[1])}" data-s="${String(k[1]).includes('%')?'%':''}">0</div></div>`).join('')+`</div>
 <div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">📈 S-Curve — Accumulated CO by month</h2>${isAdmin()?`<button class="btn" id="edit-monthly-goals" type="button">⚙ SET MONTHLY TARGETS</button>`:``}</div><div class="cw"><canvas id="ch"></canvas></div><div class="cws">`+CW.map(c=>`<span>${c}</span>`).join('')+`</div></div>
 <div class="sec">DOCS</div><div class="strip">`+G[0].m.map((_,i)=>tile('doc'+i,i)).join('')+`</div>
-<div class="sec">KEY PLAN — GDM</div><div class="kpw"><div class="kp2"><span class="aft">◄ AFT</span><span class="fw">FWD ►</span>`+KP.map((k,i)=>tile(k[0],i,k)).join('')+`</div></div>
+<div class="sec" style="display:flex;align-items:center;justify-content:space-between;gap:10px">KEY PLAN — GDM ${isAdmin()?`<button class="btn" id="edit-vessel-map" type="button" style="padding:8px 12px;font-size:11px">⚙ EDIT MAP / BLOCKS</button>`:''}</div>`+mapMarkup()+`
 <div class="sec">MÓDULOS</div><div class="strip">`+['mod0','mod1','mod2','mod3'].map((id,i)=>tile(id,i)).join('')+`</div></div>`;
 return h}
-function after(){const goalsButton=$('#edit-monthly-goals');if(goalsButton&&isAdmin())goalsButton.onclick=monthlyGoalsModal;document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,sf=e.dataset.s,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*(1-Math.pow(1-k,3)))+sf;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});drawChart()}
+function after(){const goalsButton=$('#edit-monthly-goals');if(goalsButton&&isAdmin())goalsButton.onclick=monthlyGoalsModal;const mapButton=$('#edit-vessel-map');if(mapButton&&isAdmin())mapButton.onclick=mapEditor;document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,sf=e.dataset.s,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*(1-Math.pow(1-k,3)))+sf;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});drawChart()}
 function drawChart(){const c=$('#ch');if(!c)return;const t=totals(),now=new Date(),ci=MONTHS.findIndex(m=>ym(...m)===ym(now.getFullYear(),now.getMonth()));
 let last=0;const act=MONTHS.map((m,i)=>{const v=S.monthly[ym(...m)];if(v)last=v.co;return ci>=0&&i>ci&&!v?null:(i>ci&&ci>=0?null:last)});
 const plan=MONTHS.map(m=>{const v=S.monthlyGoals?.[ym(...m)];return v===undefined||v===null?null:Number(v)});
@@ -800,6 +849,7 @@ const active=document.activeElement;
 if(!full&&active&&active.matches&&active.matches('input,textarea,select,[contenteditable="true"]')){renderWaiting=true;return}
 if(full)renderWaiting=false;
 sidebar();if(!user)return;
+if(view==='shipmap'){if(full||!$('#mn').querySelector('.kp2'))$('#mn').innerHTML=mapOnlyPage();return}
 if(view==='guidelines'){
  const current=$('#guidelines-pdf-frame')?.dataset.path||'';
  const target=S.guidelines?.pdf?.path||'';
