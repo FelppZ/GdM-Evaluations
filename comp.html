@@ -243,6 +243,19 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .guideline-empty{padding:55px 20px;text-align:center;border:2px dashed #cbd5e1;border-radius:16px;background:#fff}
 .guideline-empty .ic{font-size:42px;margin-bottom:10px}
 @media(max-width:900px){.guideline-frame-wrap{height:72vh;min-height:420px}.guidelines-toolbar>*{width:100%}}
+.guideline-reader{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:14px;align-items:stretch}
+.guideline-outline{border:1px solid var(--bd);border-radius:12px;background:#fff;max-height:min(78vh,1050px);overflow:auto;padding:12px}
+.guideline-outline h3{font-size:13px;letter-spacing:.7px;margin:2px 4px 10px;color:var(--black2)}
+.guideline-outline .outline-status{font-size:12px;color:var(--muted);padding:8px 5px;line-height:1.5}
+.guideline-outline button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:7px;padding:7px 8px;color:var(--text);font-size:12px;line-height:1.4;transition:background .18s,color .18s}
+.guideline-outline button:hover{background:var(--bs);color:var(--blue)}
+.guideline-outline button.active{background:var(--bs);color:var(--blue);font-weight:700}
+.guideline-outline .outline-level{margin-left:12px;border-left:1px solid var(--bd);padding-left:5px}
+.guideline-outline .outline-empty{padding:12px 7px;color:var(--muted);font-size:12px;line-height:1.5}
+@media(max-width:760px){.guideline-reader{grid-template-columns:1fr}.guideline-outline{max-height:260px}.guideline-frame-wrap{height:65vh;min-height:400px}}
+@keyframes wizardSoftGrow{0%{opacity:.72;transform:scale(.975)}65%{opacity:1;transform:scale(1.012)}100%{opacity:1;transform:scale(1)}}
+.ov .md.wizard-transition{animation:wizardSoftGrow .34s cubic-bezier(.2,.8,.2,1)}
+
 
 </style>
 </head>
@@ -481,8 +494,13 @@ function guidelinesPage(){
     ${pdf?`<button class="btn g" type="button" data-guidelines-remove>REMOVE PDF</button>`:''}
   `:'';
   const viewer=pdf?.url?`
-    <div class="guideline-frame-wrap">
-      <iframe id="guidelines-pdf-frame" data-path="${esc(pdf.path||'')}" src="${esc(pdf.url)}#toolbar=0&navpanes=0&scrollbar=1" title="Regulatory Guidelines PDF"></iframe>
+    <div class="guideline-reader">
+      <nav class="guideline-outline" id="guideline-outline" aria-label="PDF sections">
+        <h3>📑 DOCUMENT SECTIONS</h3><div class="outline-status">Loading PDF sections…</div>
+      </nav>
+      <div class="guideline-frame-wrap">
+        <iframe id="guidelines-pdf-frame" data-path="${esc(pdf.path||'')}" src="${esc(pdf.url)}#toolbar=0&navpanes=0&scrollbar=1" title="Regulatory Guidelines PDF"></iframe>
+      </div>
     </div>
   `:`<div class="guideline-empty"><div class="ic">📘</div><h2>No guidelines PDF available</h2><p>${admin?'Attach the official PDF so every discipline can read it here.':'The administrator has not uploaded the Regulatory Guidelines PDF yet.'}</p></div>`;
   return `<div class="view" id="guidelines-view">
@@ -498,6 +516,51 @@ function guidelinesPage(){
       ${viewer}
     </div>
   </div>`;
+}
+let guidelinePdfJsPromise=null;
+function loadGuidelinePdfJs(){
+ if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+ if(guidelinePdfJsPromise)return guidelinePdfJsPromise;
+ guidelinePdfJsPromise=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=()=>{if(!window.pdfjsLib)return reject(new Error('PDF.js did not initialize'));window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';resolve(window.pdfjsLib)};
+  s.onerror=()=>reject(new Error('Could not load PDF navigation library'));
+  document.head.appendChild(s);
+ });
+ return guidelinePdfJsPromise;
+}
+async function loadGuidelineOutline(){
+ const nav=$('#guideline-outline'),frame=$('#guidelines-pdf-frame'),url=S.guidelines?.pdf?.url;
+ if(!nav||!frame||!url)return;
+ try{
+  const pdfjs=await loadGuidelinePdfJs();
+  const doc=await pdfjs.getDocument({url}).promise;
+  const outline=await doc.getOutline();
+  if(!$('#guideline-outline'))return;
+  if(!outline?.length){nav.innerHTML='<h3>📑 DOCUMENT SECTIONS</h3><div class="outline-empty">This PDF does not contain a bookmarks/outline structure. You can still navigate using the PDF viewer.</div>';return}
+  const renderNodes=(nodes,level=0)=>nodes.map(node=>{
+   const title=String(node.title||'Untitled section');
+   const safe=esc(title);
+   return `<div class="${level?'outline-level':''}"><button type="button" data-pdf-dest="${esc(JSON.stringify(node.dest??''))}" title="${safe}">${safe}</button>${node.items?.length?renderNodes(node.items,level+1):''}</div>`;
+  }).join('');
+  nav.innerHTML='<h3>📑 DOCUMENT SECTIONS</h3>'+renderNodes(outline);
+  nav.querySelectorAll('[data-pdf-dest]').forEach(btn=>btn.addEventListener('click',async()=>{
+   try{
+    const raw=btn.dataset.pdfDest;
+    let dest=JSON.parse(raw);
+    if(typeof dest==='string')dest=await doc.getDestination(dest);
+    if(!dest?.length)return;
+    const pageIndex=await doc.getPageIndex(dest[0]);
+    frame.src=url+'#page='+(pageIndex+1)+'&zoom=page-fit&toolbar=0&navpanes=0';
+    nav.querySelectorAll('button.active').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+   }catch(err){console.warn('Could not navigate to PDF section:',err)}
+  }));
+ }catch(err){
+  console.warn('PDF outline unavailable:',err);
+  if(nav)nav.innerHTML='<h3>📑 DOCUMENT SECTIONS</h3><div class="outline-empty">Could not read the PDF bookmarks. The document itself remains available in the viewer.</div>';
+ }
 }
 async function uploadGuidelinesPdf(file){
   if(!isAdmin())return toast('Administrator access required');
@@ -761,15 +824,18 @@ function wizard(id){
  const sel=new Set(Object.keys(mod.std||{}).filter(k=>mod.std[k]).map(Number));
  const excluded=new Set(Object.keys(mod.excludedRows||{}).filter(k=>mod.excludedRows[k]).map(Number));
  const[o,cl]=modal('');const box=o.querySelector('.md');
+ const animateStep=()=>{box.classList.remove('wizard-transition');void box.offsetWidth;box.classList.add('wizard-transition')};
  const sourceCount=i=>D.std.reduce((n,s,j)=>n+(s[0]===i&&sel.has(j)?1:0),0);
  const step1=()=>{
   box.innerHTML=`<button class="x">✕</button><h2>1 • Choose the Source</h2><div class="sub">${esc(M[id].n)}</div><div class="sg">${D.src.map((s,i)=>{const n=D.std.filter(x=>x[0]===i).length,c=sourceCount(i);return`<button class="sc" style="--i:${i}" data-s="${i}"><b>${esc(s)}</b><span>${n} standards</span><span class="source-count ${c?'':'zero'}" title="${c} standards selected">${c}</span></button>`}).join('')}</div>`;
+  animateStep();
   box.querySelector('.x').onclick=cl;
   box.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{src=+b.dataset.s;step2()});
  };
  const step2=()=>{
   const L=D.std.map((x,i)=>i).filter(i=>D.std[i][0]===src);
   box.innerHTML=`<button class="x">✕</button><h2>2 • Choose the Standards</h2><div class="sub">${esc(D.src[src])} — select standards to import; all their lines are included by default. Expand a standard to exclude individual lines.</div><input class="in" id="wq" placeholder="🔎 Filter standards…" style="width:100%"><div class="sl" id="wl"></div><div class="bar"><button class="btn g" id="bk">◀ Sources</button><button class="btn g" id="sa">Select all</button><button class="btn" id="ok" style="margin-left:auto"></button></div>`;
+  animateStep();
   box.querySelector('.x').onclick=cl;
   const paint=()=>{
    const q=box.querySelector('#wq').value.toLowerCase();
@@ -941,7 +1007,7 @@ if(view==='shipmap'){if(full||!$('#mn').querySelector('.kp2')){$('#mn').innerHTM
 if(view==='guidelines'){
  const current=$('#guidelines-pdf-frame')?.dataset.path||'';
  const target=S.guidelines?.pdf?.path||'';
- if(full||!$('#guidelines-view')||current!==target)$('#mn').innerHTML=guidelinesPage();
+ if(full||!$('#guidelines-view')||current!==target){$('#mn').innerHTML=guidelinesPage();if(target)loadGuidelineOutline()}
  return;
 }
 if(!isFullView()){if(view!=='tasks')view='tasks';if(full||!$('#task-results')){$('#mn').innerHTML=tasksPage();bindTasks()}return}
