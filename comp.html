@@ -539,23 +539,33 @@ async function loadGuidelineOutline(){
   const outline=await doc.getOutline();
   if(!$('#guideline-outline'))return;
   if(!outline?.length){nav.innerHTML='<h3>📑 DOCUMENT SECTIONS</h3><div class="outline-empty">This PDF does not contain a bookmarks/outline structure. You can still navigate using the PDF viewer.</div>';return}
+  // Keep the original PDF.js destinations in memory. Serializing them to HTML
+  // attributes loses the internal Ref objects needed by getPageIndex().
+  const destinations=[];
   const renderNodes=(nodes,level=0)=>nodes.map(node=>{
    const title=String(node.title||'Untitled section');
    const safe=esc(title);
-   return `<div class="${level?'outline-level':''}"><button type="button" data-pdf-dest="${esc(JSON.stringify(node.dest??''))}" title="${safe}">${safe}</button>${node.items?.length?renderNodes(node.items,level+1):''}</div>`;
+   const index=destinations.push(node.dest??null)-1;
+   return `<div class="${level?'outline-level':''}"><button type="button" data-pdf-dest-index="${index}" title="${safe}">${safe}</button>${node.items?.length?renderNodes(node.items,level+1):''}</div>`;
   }).join('');
   nav.innerHTML='<h3>📑 DOCUMENT SECTIONS</h3>'+renderNodes(outline);
-  nav.querySelectorAll('[data-pdf-dest]').forEach(btn=>btn.addEventListener('click',async()=>{
+  nav.querySelectorAll('[data-pdf-dest-index]').forEach(btn=>btn.addEventListener('click',async()=>{
    try{
-    const raw=btn.dataset.pdfDest;
-    let dest=JSON.parse(raw);
+    const idx=Number(btn.dataset.pdfDestIndex);
+    let dest=destinations[idx];
     if(typeof dest==='string')dest=await doc.getDestination(dest);
-    if(!dest?.length)return;
+    if(!Array.isArray(dest)||!dest.length)throw new Error('Bookmark has no valid destination');
     const pageIndex=await doc.getPageIndex(dest[0]);
-    frame.src=url+'#page='+(pageIndex+1)+'&zoom=page-fit&toolbar=0&navpanes=0';
+    const pageNumber=pageIndex+1;
+    const cleanUrl=url.split('#')[0];
+    // Use the browser PDF viewer's standard page fragment.
+    frame.src=cleanUrl+'#page='+pageNumber+'&zoom=page-fit&toolbar=0&navpanes=0';
     nav.querySelectorAll('button.active').forEach(x=>x.classList.remove('active'));
     btn.classList.add('active');
-   }catch(err){console.warn('Could not navigate to PDF section:',err)}
+   }catch(err){
+    console.warn('Could not navigate to PDF section:',err);
+    toast('Could not locate this PDF section');
+   }
   }));
  }catch(err){
   console.warn('PDF outline unavailable:',err);
