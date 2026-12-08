@@ -99,6 +99,22 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .sr{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1.5px solid var(--bd);border-radius:12px;cursor:pointer;transition:.25s var(--ease);animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*25ms)}
 .sr:hover{border-color:var(--blue);transform:translateX(5px)}.sr.sel{background:var(--bs);border-color:var(--blue)}.sr input{width:18px;height:18px;accent-color:var(--blue)}
 .sr small{margin-left:auto;background:var(--black2);color:#fff;border-radius:99px;padding:3px 10px;font-size:11px;white-space:nowrap}
+.sc{position:relative;padding-right:58px}
+.sc .source-count{position:absolute;right:14px;top:50%;transform:translateY(-50%);min-width:28px;height:28px;padding:0 7px;border-radius:99px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;box-shadow:0 2px 8px #0002}
+.sc .source-count.zero{background:#e8edf3;color:#687386;box-shadow:none}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr) auto 28px;align-items:center}
+.sr .std-toggle{width:18px;height:18px;accent-color:var(--blue)}
+.sr .std-name{min-width:0}
+.sr .std-expand{border:0;background:transparent;color:var(--muted);font-size:18px;width:28px;height:28px;border-radius:7px;cursor:pointer}
+.sr .std-expand:hover{background:var(--bs);color:var(--blue)}
+.sr.open .std-expand{transform:rotate(90deg)}
+.std-lines{grid-column:1/-1;display:none;border-top:1px solid var(--bd);margin-top:10px;padding:9px 0 2px 30px;max-height:230px;overflow:auto}
+.sr.open .std-lines{display:block}
+.std-line{display:flex;gap:9px;align-items:flex-start;padding:7px 4px;font-size:12px;line-height:1.45;color:var(--text)}
+.std-line input{flex:0 0 auto;margin-top:2px;width:15px;height:15px;accent-color:var(--blue)}
+.std-line.disabled{opacity:.45}
+.std-line span{overflow-wrap:anywhere}
+
 .cm{padding:12px;border-radius:12px;background:var(--ss);border:1px solid var(--bd);margin-bottom:10px;animation:up .4s var(--ease)}.cm b{color:var(--blue2)}.cm small{color:var(--muted);margin-left:8px}
 .ob{position:fixed;inset:0;z-index:300;background:radial-gradient(circle at 30% 20%,#1d4ed8,#0b0f19 70%);display:flex;align-items:center;justify-content:center;padding:20px}
 .ob .md{max-width:460px;text-align:center}.ob img{height:44px;margin-bottom:16px}
@@ -290,7 +306,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const when=t=>t?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 const toast=m=>{const e=document.createElement('div');e.className='ts';e.textContent=m;$('#toasts').append(e);setTimeout(()=>{e.style.transition='.4s';e.style.opacity=0;setTimeout(()=>e.remove(),400)},2800)};
 /* ---------- data helpers ---------- */
-const rowsOf=id=>{const s=S.mods[id]?.std;return s?Object.keys(s).filter(k=>s[k]).flatMap(k=>byStd[+k]):[]};
+const rowsOf=id=>{const m=S.mods[id]||{},s=m.std,excluded=m.excludedRows||{};return s?Object.keys(s).filter(k=>s[k]).flatMap(k=>byStd[+k].filter(i=>!excluded[i])):[]};
 const stat=id=>{const r=S.mods[id]?.rows||{},ix=rowsOf(id),o={n:ix.length,NV:0,NA:0,CO:0,NC:0,base:0};
 ix.forEach(i=>{const x=r[i]||{},s=x.st||'NV';o[s]++;if(s!=='NA'&&x.ap!=='N')o.base++});o.pct=o.base?Math.round(o.CO/o.base*100):0;return o};
 const totals=()=>{const t={n:0,NV:0,NA:0,CO:0,NC:0,base:0,mods:0};Object.keys(M).forEach(id=>{const s=stat(id);if(s.n){t.mods++;['n','NV','NA','CO','NC','base'].forEach(k=>t[k]+=s[k])}});return t};
@@ -738,17 +754,71 @@ function comments(i,id=view){
    finally{post.disabled=false;post.textContent='POST AS '+user.name.toUpperCase()}
  };
 }
-/* wizard: source -> standards */
-function wizard(id){let src=null;const sel=new Set(Object.keys(S.mods[id]?.std||{}).filter(k=>S.mods[id].std[k]).map(Number));
-const[o,cl]=modal('');const box=o.querySelector('.md');
-const step1=()=>{box.innerHTML=`<button class="x">✕</button><h2>1 • Choose the Source</h2><div class="sub">${esc(M[id].n)}</div><div class="sg">${D.src.map((s,i)=>{const n=D.std.filter(x=>x[0]===i).length;return`<button class="sc" style="--i:${i}" data-s="${i}"><b>${esc(s)}</b><span>${n} standards</span></button>`}).join('')}</div>`;box.querySelector('.x').onclick=cl;box.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{src=+b.dataset.s;step2()})};
-const step2=()=>{const L=D.std.map((x,i)=>i).filter(i=>D.std[i][0]===src);
-box.innerHTML=`<button class="x">✕</button><h2>2 • Choose the Standards</h2><div class="sub">${esc(D.src[src])} — duplicates grouped, one line per Requirement will be created</div><input class="in" id="wq" placeholder="🔎 Filter standards…" style="width:100%"><div class="sl" id="wl"></div><div class="bar"><button class="btn g" id="bk">◀ Sources</button><button class="btn g" id="sa">Select all</button><button class="btn" id="ok" style="margin-left:auto"></button></div>`;
-box.querySelector('.x').onclick=cl;const paint=()=>{const q=box.querySelector('#wq').value.toLowerCase();box.querySelector('#wl').innerHTML=L.filter(i=>D.std[i][1].toLowerCase().includes(q)).map((i,k)=>`<label class="sr ${sel.has(i)?'sel':''}" style="--i:${k}"><input type="checkbox" data-i="${i}" ${sel.has(i)?'checked':''}><b>${esc(D.std[i][1])}</b><small>${byStd[i].length} lines</small></label>`).join('');box.querySelector('#ok').textContent='APPLY ('+L.filter(i=>sel.has(i)).length+' selected)'};paint();
-box.querySelector('#wq').oninput=paint;box.querySelector('#wl').onchange=e=>{const i=+e.target.dataset.i;e.target.checked?sel.add(i):sel.delete(i);e.target.closest('.sr').classList.toggle('sel',e.target.checked);box.querySelector('#ok').textContent='APPLY ('+L.filter(i=>sel.has(i)).length+' selected)'};
-box.querySelector('#bk').onclick=step1;box.querySelector('#sa').onclick=()=>{const all=L.every(i=>sel.has(i));L.forEach(i=>all?sel.delete(i):sel.add(i));paint()};
-box.querySelector('#ok').onclick=()=>{const u={};L.forEach(i=>u[`mods/${id}/std/${i}`]=sel.has(i)?true:null);w('',u);const m=(S.mods[id]=S.mods[id]||{});m.std=m.std||{};L.forEach(i=>sel.has(i)?m.std[i]=true:delete m.std[i]);cl();F[id]={q:'',src:'',std:'',st:'',ap:'',page:0};render(true);toast('Regulations updated')}};
-step1()}
+/* wizard: source -> standards, with per-line inclusion */
+function wizard(id){
+ let src=null;
+ const mod=S.mods[id]||{};
+ const sel=new Set(Object.keys(mod.std||{}).filter(k=>mod.std[k]).map(Number));
+ const excluded=new Set(Object.keys(mod.excludedRows||{}).filter(k=>mod.excludedRows[k]).map(Number));
+ const[o,cl]=modal('');const box=o.querySelector('.md');
+ const sourceCount=i=>D.std.reduce((n,s,j)=>n+(s[0]===i&&sel.has(j)?1:0),0);
+ const step1=()=>{
+  box.innerHTML=`<button class="x">✕</button><h2>1 • Choose the Source</h2><div class="sub">${esc(M[id].n)}</div><div class="sg">${D.src.map((s,i)=>{const n=D.std.filter(x=>x[0]===i).length,c=sourceCount(i);return`<button class="sc" style="--i:${i}" data-s="${i}"><b>${esc(s)}</b><span>${n} standards</span><span class="source-count ${c?'':'zero'}" title="${c} standards selected">${c}</span></button>`}).join('')}</div>`;
+  box.querySelector('.x').onclick=cl;
+  box.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{src=+b.dataset.s;step2()});
+ };
+ const step2=()=>{
+  const L=D.std.map((x,i)=>i).filter(i=>D.std[i][0]===src);
+  box.innerHTML=`<button class="x">✕</button><h2>2 • Choose the Standards</h2><div class="sub">${esc(D.src[src])} — select standards to import; all their lines are included by default. Expand a standard to exclude individual lines.</div><input class="in" id="wq" placeholder="🔎 Filter standards…" style="width:100%"><div class="sl" id="wl"></div><div class="bar"><button class="btn g" id="bk">◀ Sources</button><button class="btn g" id="sa">Select all</button><button class="btn" id="ok" style="margin-left:auto"></button></div>`;
+  box.querySelector('.x').onclick=cl;
+  const paint=()=>{
+   const q=box.querySelector('#wq').value.toLowerCase();
+   box.querySelector('#wl').innerHTML=L.filter(i=>D.std[i][1].toLowerCase().includes(q)).map((i,k)=>{
+    const rows=byStd[i],included=rows.filter(r=>!excluded.has(r)).length,checked=sel.has(i);
+    return `<div class="sr ${checked?'sel':''}" data-standard="${i}" style="--i:${k}">
+      <input class="std-toggle" type="checkbox" data-std="${i}" ${checked?'checked':''} aria-label="Select standard">
+      <b class="std-name">${esc(D.std[i][1])}</b>
+      <small>${included}/${rows.length} lines</small>
+      <button class="std-expand" type="button" data-expand="${i}" aria-label="Show standard lines" title="Show/hide lines">›</button>
+      <div class="std-lines">${rows.map((r,j)=>`<label class="std-line ${checked?'':'disabled'}"><input type="checkbox" data-line="${r}" ${!excluded.has(r)?'checked':''} ${checked?'':'disabled'}><span><b>${esc(D.rows[r][1])}</b> — ${esc(D.rows[r][2])}</span></label>`).join('')}</div>
+    </div>`;
+   }).join('');
+   box.querySelector('#ok').textContent='APPLY ('+L.filter(i=>sel.has(i)).length+' standards)';
+  };
+  paint();
+  box.querySelector('#wq').oninput=paint;
+  box.querySelector('#wl').addEventListener('change',e=>{
+   const si=e.target.dataset.std;
+   if(si!==undefined){
+    const i=+si;e.target.checked?sel.add(i):sel.delete(i);
+    const card=e.target.closest('.sr');card.classList.toggle('sel',e.target.checked);
+    card.querySelectorAll('[data-line]').forEach(cb=>{cb.disabled=!e.target.checked;cb.closest('.std-line').classList.toggle('disabled',!e.target.checked)});
+    box.querySelector('#ok').textContent='APPLY ('+L.filter(i=>sel.has(i)).length+' standards)';
+    return;
+   }
+   const ri=e.target.dataset.line;
+   if(ri!==undefined){const r=+ri;e.target.checked?excluded.delete(r):excluded.add(r);const card=e.target.closest('.sr');const i=+card.dataset.standard;const count=byStd[i].filter(x=>!excluded.has(x)).length;card.querySelector('small').textContent=count+'/'+byStd[i].length+' lines';}
+  });
+  box.querySelector('#wl').addEventListener('click',e=>{
+   const btn=e.target.closest('[data-expand]');if(!btn)return;
+   const card=btn.closest('.sr');card.classList.toggle('open');btn.setAttribute('aria-label',card.classList.contains('open')?'Hide standard lines':'Show standard lines');
+  });
+  box.querySelector('#bk').onclick=step1;
+  box.querySelector('#sa').onclick=()=>{const all=L.every(i=>sel.has(i));L.forEach(i=>all?sel.delete(i):sel.add(i));paint()};
+  box.querySelector('#ok').onclick=()=>{
+   const u={};L.forEach(i=>u[`mods/${id}/std/${i}`]=sel.has(i)?true:null);
+   // Persist line exclusions independently. Unselected standards remain unimported;
+   // if reselected later, their previous line exclusions are retained.
+   byStd.forEach((rows,i)=>{if(D.std[i][0]===src)rows.forEach(r=>u[`mods/${id}/excludedRows/${r}`]=excluded.has(r)?true:null)});
+   w('',u);
+   const m=(S.mods[id]=S.mods[id]||{});m.std=m.std||{};m.excludedRows=m.excludedRows||{};
+   L.forEach(i=>sel.has(i)?m.std[i]=true:delete m.std[i]);
+   byStd.forEach((rows,i)=>{if(D.std[i][0]===src)rows.forEach(r=>excluded.has(r)?m.excludedRows[r]=true:delete m.excludedRows[r])});
+   cl();F[id]={q:'',src:'',std:'',st:'',ap:'',page:0};render(true);toast('Regulations updated');
+  };
+ };
+ step1();
+}
 /* ---------- role-based task inbox ---------- */
 function assignedTasks(){
  if(!user||isFullView())return [];
