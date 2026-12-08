@@ -434,20 +434,21 @@ function sidebar(){
     h=`<button class="nv ${view==='dash'?'act':''}" data-v="dash">📊 <span class="n" style="font-size:13px">DASHBOARD</span></button>`;
     h+=`<button class="nv ${view==='guidelines'?'act':''}" data-v="guidelines">📘 <span class="n" style="font-size:13px">REGULATORY GUIDELINES</span></button>`;
     G.forEach(g=>{
-      const visible=g.m.map((n,i)=>({n,i})).filter(x=>x.n);
+      let visible=g.m.map((n,i)=>({n,id:g.k+i})).filter(x=>x.n);
+      if(g.k==='dv'){
+        const custom=(mapLayout().items||[]).filter(x=>x.custom&&M[x.id]).map(x=>({n:mapModuleName(x.id,x.name||M[x.id].n),id:x.id}));
+        visible=visible.concat(custom);
+        visible.sort((a,b)=>String(a.n).localeCompare(String(b.n),'en',{numeric:true,sensitivity:'base'}));
+      }
       if(!visible.length)return;
       h+=`<div class="grp ${open[g.k]?'':'closed'}" data-g="${g.k}"><button class="nv gh" data-t="${g.k}">${g.ic} ${g.n}<span class="ar">▾</span></button><div class="gb"><div>`;
-      visible.forEach(({n,i})=>{const id=g.k+i,st=stat(id);h+=`<button class="nv ${view===id?'act':''}" data-v="${id}" title="${esc(n)}"><span class="n">${esc(mapModuleName(id,n))}</span>${st.n?`<span class="bdg g">${st.pct}%</span>`:''}</button>`});
+      visible.forEach(({n,id})=>{const st=stat(id);h+=`<button class="nv ${view===id?'act':''}" data-v="${id}" title="${esc(n)}"><span class="n">${esc(mapModuleName(id,n))}</span>${st.n?`<span class="bdg g">${st.pct}%</span>`:''}</button>`});
       h+='</div></div></div>';
     });
-    const custom=(mapLayout().items||[]).filter(x=>x.custom&&M[x.id]);
-    if(custom.length){h+=`<div class="grp" data-g="custom"><button class="nv gh" data-t="custom">🧩 CUSTOM BLOCKS<span class="ar">▾</span></button><div class="gb"><div>`;custom.forEach(x=>{const st=stat(x.id);h+=`<button class="nv ${view===x.id?'act':''}" data-v="${x.id}"><span class="n">${esc(x.name||M[x.id].n)}</span>${st.n?`<span class="bdg g">${st.pct}%</span>`:''}</button>`});h+='</div></div></div>'}
   }else{
     const count=assignedTasks().length;
     h=`<button class="nv ${view==='tasks'?'act':''}" data-v="tasks">📋 <span class="n" style="font-size:13px">MY TASKS</span><span class="bdg">${count}</span></button>
        <button class="nv ${view==='guidelines'?'act':''}" data-v="guidelines">📘 <span class="n" style="font-size:13px">REGULATORY GUIDELINES</span></button>`;
-    const custom=(mapLayout().items||[]).filter(x=>x.custom&&M[x.id]);
-    if(custom.length){h+=`<div class="grp"><button class="nv gh" data-t="custom">🧩 CUSTOM BLOCKS<span class="ar">▾</span></button><div class="gb"><div>`;custom.forEach(x=>{h+=`<button class="nv" data-v="shipmap" title="Open vessel map"><span class="n">${esc(x.name||M[x.id].n)}</span></button>`});h+='</div></div></div>'}
   }
   const a=$('#sb');a.innerHTML=h;a.onclick=e=>{const b=e.target.closest('.nv');if(!b)return;if(b.dataset.t){open[b.dataset.t]=!open[b.dataset.t];b.parentElement.classList.toggle('closed');return}go(b.dataset.v);a.classList.remove('open')};
 }
