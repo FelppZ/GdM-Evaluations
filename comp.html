@@ -342,7 +342,7 @@ const flatten=(base,obj,out=[])=>{
 };
 const setConnection=online=>{
   $('#sy').classList.toggle('on',!!online);
-  $('#st').textContent=online?'LIVE':'OFFLINE';
+  $('#st').textContent=online?'LIVE • SUPABASE':'OFFLINE';
 };
 const applyRemoteRow=row=>{
   if(!row?.path?.startsWith('rc/'))return;
@@ -356,19 +356,37 @@ const w=async(p,o)=>{
   const records=flatten(base,o).filter(x=>x.path);
   const removals=records.filter(x=>x.value===null).map(x=>x.path);
   const writes=records.filter(x=>x.value!==null).map(x=>({path:x.path,value:x.value,updated_at:new Date().toISOString()}));
-  try{
-    if(removals.length){
-      const{error}=await supabase.from('rc_data').delete().in('path',removals);
-      if(error)throw error;
+  // Keep each REST request small. Large sources can contain thousands of lines.
+  const batchSize=100;
+  const chunks=(arr,size)=>{const out=[];for(let i=0;i<arr.length;i+=size)out.push(arr.slice(i,i+size));return out};
+  const requestWithRetry=async operation=>{
+    let lastError;
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        const result=await operation();
+        if(result?.error)throw result.error;
+        return;
+      }catch(error){
+        lastError=error;
+        const message=String(error?.message||error||'');
+        const transient=/failed to fetch|network|timeout|temporar|503|502|504/i.test(message);
+        if(!transient||attempt===2)throw error;
+        await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+      }
     }
-    if(writes.length){
-      const{error}=await supabase.from('rc_data').upsert(writes,{onConflict:'path'});
-      if(error)throw error;
+    throw lastError;
+  };
+  try{
+    for(const batch of chunks(removals,batchSize)){
+      await requestWithRetry(()=>supabase.from('rc_data').delete().in('path',batch));
+    }
+    for(const batch of chunks(writes,batchSize)){
+      await requestWithRetry(()=>supabase.from('rc_data').upsert(batch,{onConflict:'path'}));
     }
     return true;
   }catch(error){
     console.error('Supabase save error:',error);
-    toast('Supabase save error: '+(error.message||'check connection'));
+    toast('Supabase save error: '+(error?.message||'check connection'));
     return false;
   }
 };
@@ -881,12 +899,13 @@ function wizard(id){
   });
   box.querySelector('#bk').onclick=step1;
   box.querySelector('#sa').onclick=()=>{const all=L.every(i=>sel.has(i));L.forEach(i=>all?sel.delete(i):sel.add(i));paint()};
-  box.querySelector('#ok').onclick=()=>{
+  box.querySelector('#ok').onclick=async()=>{
    const u={};L.forEach(i=>u[`mods/${id}/std/${i}`]=sel.has(i)?true:null);
    // Persist line exclusions independently. Unselected standards remain unimported;
    // if reselected later, their previous line exclusions are retained.
    byStd.forEach((rows,i)=>{if(D.std[i][0]===src)rows.forEach(r=>u[`mods/${id}/excludedRows/${r}`]=excluded.has(r)?true:null)});
-   w('',u);
+   const saved=await w('',u);
+   if(!saved)return;
    const m=(S.mods[id]=S.mods[id]||{});m.std=m.std||{};m.excludedRows=m.excludedRows||{};
    L.forEach(i=>sel.has(i)?m.std[i]=true:delete m.std[i]);
    byStd.forEach((rows,i)=>{if(D.std[i][0]===src)rows.forEach(r=>excluded.has(r)?m.excludedRows[r]=true:delete m.excludedRows[r])});
