@@ -257,6 +257,18 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 .ov .md.wizard-transition{animation:wizardSoftGrow .34s cubic-bezier(.2,.8,.2,1)}
 
 
+
+.save-progress-overlay{position:fixed;inset:0;z-index:3000;background:rgba(13,22,35,.48);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;animation:saveFadeIn .18s ease}
+.save-progress-card{width:min(360px,92vw);background:var(--card,#fff);color:var(--text);border:1px solid var(--bd);border-radius:18px;padding:26px 24px;box-shadow:0 20px 70px #0003;text-align:center}
+.save-progress-spinner{width:42px;height:42px;border:4px solid var(--bs);border-top-color:var(--blue);border-radius:50%;margin:0 auto 17px;animation:saveSpin .8s linear infinite}
+.save-progress-title{font-size:15px;font-weight:800;margin-bottom:7px}
+.save-progress-message{font-size:12px;color:var(--muted);line-height:1.5}
+.save-progress-track{height:6px;border-radius:99px;background:var(--bs);overflow:hidden;margin-top:17px}
+.save-progress-bar{height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .2s ease}
+.save-progress-percent{font-size:11px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+@keyframes saveSpin{to{transform:rotate(360deg)}}
+@keyframes saveFadeIn{from{opacity:0}to{opacity:1}}
+
 </style>
 </head>
 <body>
@@ -342,7 +354,7 @@ const flatten=(base,obj,out=[])=>{
 };
 const setConnection=online=>{
   $('#sy').classList.toggle('on',!!online);
-  $('#st').textContent=online?'LIVE • SUPABASE':'OFFLINE';
+  $('#st').textContent=online?'LIVE':'OFFLINE';
 };
 const applyRemoteRow=row=>{
   if(!row?.path?.startsWith('rc/'))return;
@@ -350,7 +362,7 @@ const applyRemoteRow=row=>{
   if(row.value===null)setNested(S,path,null);
   else setNested(S,path,row.value);
 };
-const w=async(p,o)=>{
+const w=async(p,o,onProgress)=>{
   const clean=String(p||'').replace(/^\/+|\/+$/g,'');
   const base=clean?'rc/'+clean:'rc';
   const records=flatten(base,o).filter(x=>x.path);
@@ -377,12 +389,19 @@ const w=async(p,o)=>{
     throw lastError;
   };
   try{
-    for(const batch of chunks(removals,batchSize)){
+    const deleteBatches=chunks(removals,batchSize),writeBatches=chunks(writes,batchSize);
+    const total=deleteBatches.length+writeBatches.length;
+    let completed=0;
+    onProgress?.(0,total);
+    for(const batch of deleteBatches){
       await requestWithRetry(()=>supabase.from('rc_data').delete().in('path',batch));
+      onProgress?.(++completed,total);
     }
-    for(const batch of chunks(writes,batchSize)){
+    for(const batch of writeBatches){
       await requestWithRetry(()=>supabase.from('rc_data').upsert(batch,{onConflict:'path'}));
+      onProgress?.(++completed,total);
     }
+    if(total===0)onProgress?.(1,1);
     return true;
   }catch(error){
     console.error('Supabase save error:',error);
@@ -845,6 +864,27 @@ function comments(i,id=view){
    finally{post.disabled=false;post.textContent='POST AS '+user.name.toUpperCase()}
  };
 }
+function showSaveProgress(){
+ const el=document.createElement('div');
+ el.className='save-progress-overlay';
+ el.innerHTML=`<div class="save-progress-card" role="status" aria-live="polite">
+  <div class="save-progress-spinner"></div>
+  <div class="save-progress-title">Saving changes</div>
+  <div class="save-progress-message" data-save-message>Please wait while your selections are saved.</div>
+  <div class="save-progress-track"><div class="save-progress-bar" data-save-bar></div></div>
+  <div class="save-progress-percent" data-save-percent>Preparing…</div>
+ </div>`;
+ document.body.appendChild(el);
+ return {
+  update(done,total){
+   const pct=total?Math.round(done/total*100):0;
+   el.querySelector('[data-save-bar]').style.width=pct+'%';
+   el.querySelector('[data-save-percent]').textContent=total?`${pct}%`:'Preparing…';
+   el.querySelector('[data-save-message]').textContent=total?`Saving batch ${Math.min(done+1,total)} of ${total}…`:'Preparing your selections…';
+  },
+  close(){el.remove()}
+ };
+}
 /* wizard: source -> standards, with per-line inclusion */
 function wizard(id){
  let src=null;
@@ -904,8 +944,13 @@ function wizard(id){
    // Persist line exclusions independently. Unselected standards remain unimported;
    // if reselected later, their previous line exclusions are retained.
    byStd.forEach((rows,i)=>{if(D.std[i][0]===src)rows.forEach(r=>u[`mods/${id}/excludedRows/${r}`]=excluded.has(r)?true:null)});
-   const saved=await w('',u);
-   if(!saved)return;
+   const saveButton=box.querySelector('#ok');
+   if(saveButton){saveButton.disabled=true;saveButton.textContent='SAVING…'}
+   const progress=showSaveProgress();
+   let saved=false;
+   try{saved=await w('',u,(done,total)=>progress.update(done,total))}
+   finally{progress.close()}
+   if(!saved){if(saveButton){saveButton.disabled=false;saveButton.textContent='TRY AGAIN'}return}
    const m=(S.mods[id]=S.mods[id]||{});m.std=m.std||{};m.excludedRows=m.excludedRows||{};
    L.forEach(i=>sel.has(i)?m.std[i]=true:delete m.std[i]);
    byStd.forEach((rows,i)=>{if(D.std[i][0]===src)rows.forEach(r=>excluded.has(r)?m.excludedRows[r]=true:delete m.excludedRows[r])});
