@@ -269,6 +269,15 @@ tr{animation:rowin .35s var(--ease) both;animation-delay:calc(var(--i)*12ms)}tr:
 @keyframes saveSpin{to{transform:rotate(360deg)}}
 @keyframes saveFadeIn{from{opacity:0}to{opacity:1}}
 
+
+/* Bulk line assignment */
+.bulk-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 14px;margin:12px 0;background:var(--sf);border:1px solid var(--bd);border-radius:12px}
+.bulk-toolbar .bulk-count{font-size:12px;font-weight:800;color:var(--text);margin-right:auto}
+.bulk-toolbar .sel{min-width:130px}
+.bulk-check{width:17px;height:17px;accent-color:#2563eb;cursor:pointer}
+.bulk-cell{text-align:center!important;width:38px;min-width:38px}
+.bulk-toolbar .btn:disabled{opacity:.45;cursor:not-allowed}
+
 </style>
 </head>
 <body>
@@ -354,7 +363,7 @@ const flatten=(base,obj,out=[])=>{
 };
 const setConnection=online=>{
   $('#sy').classList.toggle('on',!!online);
-  $('#st').textContent=online?'LIVE':'OFFLINE';
+  $('#st').textContent=online?'LIVE • SUPABASE':'OFFLINE';
 };
 const applyRemoteRow=row=>{
   if(!row?.path?.startsWith('rc/'))return;
@@ -703,12 +712,15 @@ function drawChart(){const c=$('#ch');if(!c)return;const t=totals(),now=new Date
 let last=0;const act=MONTHS.map((m,i)=>{const v=S.monthly[ym(...m)];if(v)last=v.co;return ci>=0&&i>ci&&!v?null:(i>ci&&ci>=0?null:last)});
 const plan=MONTHS.map(m=>{const v=S.monthlyGoals?.[ym(...m)];return v===undefined||v===null?null:Number(v)});
 chart&&chart.destroy();chart=new Chart(c,{type:'line',data:{labels:MONTHS.map(lab),datasets:[{label:'Actual (CO accumulated)',data:act,borderColor:'#10b981',backgroundColor:'#10b98133',fill:true,tension:.4,borderWidth:3,pointRadius:4},{label:'Planned (indicative)',data:plan,borderColor:'#2563eb',borderDash:[6,5],tension:.4,pointRadius:0,borderWidth:2}]},options:{maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,title:{display:true,text:'Lines CO'}}}}})}
+/* Persistent row selection while filtering/paging within a module */
+const bulkSelected={};
+const selectedFor=id=>bulkSelected[id]||(bulkSelected[id]=new Set());
 /* ---------- module page ---------- */
 function filt(id){const f=F[id],r=S.mods[id]?.rows||{},q=f.q.toLowerCase();return rowsOf(id).filter(i=>{const d=D.rows[i],x=r[i]||{};if(f.src&&D.src[D.std[d[0]][0]]!==f.src)return;if(f.std!==''&&+f.std!==d[0])return;if(f.st&&(x.st||'NV')!==f.st)return;if(f.ap&&(x.ap||'')!==(f.ap==='-'?'':f.ap))return;if(q&&!(d[1]+' '+d[2]+' '+(x.t||'')).toLowerCase().includes(q))return;return 1})}
 function row(id,i,k){
  const d=D.rows[i],x=(S.mods[id].rows||{})[i]||{},st=x.st||'NV',cm=Object.values(x.cm||{}).sort((a,b)=>a.at-b.at),l=cm[cm.length-1],admin=isAdmin();
  return`<tr data-i="${i}" data-mid="${id}" style="--i:${k}">
- <td data-label="#">${i+1}</td><td data-label="Source">${esc(D.src[D.std[d[0]][0]].split(' - ').pop())}</td>
+ ${admin?`<td class="bulk-cell" data-label="Select"><input class="bulk-check" type="checkbox" data-bulk-row="${i}" ${selectedFor(id).has(i)?'checked':''} aria-label="Select line ${i+1}"></td>`:''}<td data-label="#">${i+1}</td><td data-label="Source">${esc(D.src[D.std[d[0]][0]].split(' - ').pop())}</td>
  <td data-label="Standard"><b>${esc(D.std[d[0]][1])}</b></td><td data-label="Requirement" class="rq">${esc(d[1])}</td>
  <td data-label="NR Requirement" class="nr">${esc(d[2])}</td>
  <td data-label="Task description"><textarea class="ed" data-f="t" placeholder="Task description…">${esc(x.t)}</textarea></td>
@@ -726,10 +738,30 @@ return`<div class="view"><h1>${esc(m.n)}</h1><div class="sub">${s.n} lines • $
 <select class="sel" id="ft"><option value="">All status</option>${ST.map(x=>`<option ${x===f.st?'selected':''}>${x}</option>`).join('')}</select>
 <select class="sel" id="fa"><option value="">All applicability</option><option value="Y" ${f.ap==='Y'?'selected':''}>Applicable</option><option value="N" ${f.ap==='N'?'selected':''}>Not applicable</option><option value="-" ${f.ap==='-'?'selected':''}>Undefined</option></select>
 <button class="btn" data-add="${id}" style="margin-left:auto">＋ ADD / EDIT REGULATIONS</button></div><div id="tb"></div></div>`}
-function table(){const id=view,f=F[id],ix=filt(id),pages=Math.max(1,Math.ceil(ix.length/50));f.page=Math.min(f.page,pages-1);
-$('#tb').innerHTML=`<div class="tw"><table><thead><tr><th>#</th><th>SOURCE</th><th>STANDARD</th><th>REQUIREMENT</th><th>NR REQUIREMENT</th><th>TASK DESCRIPTION</th>${isAdmin()?`<th>ASSIGNED ROLE</th>`:``}<th>STATUS</th><th>COMMENTS</th><th>APPLICABILITY</th></tr></thead><tbody>${ix.slice(f.page*50,f.page*50+50).map((i,k)=>row(id,i,k)).join('')||'<tr><td colspan="${isAdmin()?10:9}" style="text-align:center;padding:40px">No results</td></tr>'}</tbody></table></div>
+function table(){const id=view,f=F[id],ix=filt(id),pages=Math.max(1,Math.ceil(ix.length/50));f.page=Math.min(f.page,pages-1);const pageRows=ix.slice(f.page*50,f.page*50+50),selected=selectedFor(id);
+const bulk=isAdmin()?`<div class="bulk-toolbar"><span class="bulk-count"><span id="bulk-selected-count">${selected.size}</span> line(s) selected</span><label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700"><input class="bulk-check" type="checkbox" id="bulk-select-filtered"> Select all filtered (${ix.length})</label><select class="sel" id="bulk-role"><option value="">Keep assigned role</option><option value="__NONE__">Unassign</option>${ROLES.map(r=>`<option value="${r}">${r}</option>`).join('')}</select><select class="sel" id="bulk-status"><option value="">Keep status</option>${ST.map(v=>`<option value="${v}">${v}</option>`).join('')}</select><button class="btn" id="bulk-apply" type="button" ${selected.size?'':'disabled'}>APPLY TO SELECTED</button><button class="btn g" id="bulk-clear" type="button" ${selected.size?'':'disabled'}>CLEAR</button></div>`:'';
+$('#tb').innerHTML=`${bulk}<div class="tw"><table><thead><tr>${isAdmin()?`<th class="bulk-cell">SEL.</th>`:''}<th>#</th><th>SOURCE</th><th>STANDARD</th><th>REQUIREMENT</th><th>NR REQUIREMENT</th><th>TASK DESCRIPTION</th>${isAdmin()?`<th>ASSIGNED ROLE</th>`:``}<th>STATUS</th><th>COMMENTS</th><th>APPLICABILITY</th></tr></thead><tbody>${pageRows.map((i,k)=>row(id,i,k)).join('')||`<tr><td colspan="${isAdmin()?11:9}" style="text-align:center;padding:40px">No results</td></tr>`}</tbody></table></div>
 <div class="pg"><button class="btn g" id="pp">◀</button><span>Page ${f.page+1} / ${pages} • ${ix.length} lines</span><button class="btn g" id="pn">▶</button></div>`;
-$('#pp').onclick=()=>{f.page=Math.max(0,f.page-1);table()};$('#pn').onclick=()=>{f.page=Math.min(pages-1,f.page+1);table()}}
+$('#pp').onclick=()=>{f.page=Math.max(0,f.page-1);table()};$('#pn').onclick=()=>{f.page=Math.min(pages-1,f.page+1);table()};
+if(isAdmin()){
+ const updateCount=()=>{const n=selected.size;$('#bulk-selected-count').textContent=n;$('#bulk-apply').disabled=!n;$('#bulk-clear').disabled=!n};
+ $('#bulk-select-filtered').onchange=e=>{if(e.target.checked)ix.forEach(i=>selected.add(i));else ix.forEach(i=>selected.delete(i));table()};
+ $('#tb').querySelectorAll('[data-bulk-row]').forEach(ch=>ch.addEventListener('change',()=>{const i=+ch.dataset.bulkRow;if(ch.checked)selected.add(i);else selected.delete(i);updateCount()}));
+ $('#bulk-clear').onclick=()=>{selected.clear();table()};
+ $('#bulk-apply').onclick=async()=>{
+  if(!selected.size)return;
+  const role=$('#bulk-role').value,status=$('#bulk-status').value;
+  if(!role&&!status){toast('Choose a role and/or status to apply');return}
+  const ids=[...selected],changes={},stamp=Date.now(),mods=S.mods[id]||(S.mods[id]={}),rows=mods.rows||(mods.rows={});
+  ids.forEach(i=>{const patch={by:user.name,at:stamp};if(role)patch.role=role==='__NONE__'?'':role;if(status)patch.st=status;Object.entries(patch).forEach(([k,v])=>changes[`mods/${id}/rows/${i}/${k}`]=v)});
+  const btn=$('#bulk-apply'),progress=showSaveProgress();btn.disabled=true;btn.textContent='SAVING…';
+  try{const ok=await w('',changes,(done,total)=>progress.update(done,total));if(!ok)throw new Error('Save failed');
+   ids.forEach(i=>{const patch={by:user.name,at:stamp};if(role)patch.role=role==='__NONE__'?'':role;if(status)patch.st=status;rows[i]={...(rows[i]||{}),...patch}});
+   selected.clear();snapshot();sidebar();toast(`${ids.length} line(s) updated`);table();
+  }catch(err){console.error('Bulk update failed:',err);toast('Could not apply bulk changes. Please retry.');btn.disabled=false;btn.textContent='APPLY TO SELECTED'}finally{progress.close()}
+ };
+}
+}
 function bindMod(){const f=F[view],on=(s,k,ev='input')=>{const e=$(s);e&&e.addEventListener(ev,()=>{f[k]=e.value;f.page=0;table()})};on('#fq','q');on('#fs','src','change');on('#fd','std','change');on('#ft','st','change');on('#fa','ap','change');table()}
 /* edits */
 const save=(id,i,o)=>{const p=`mods/${id}/rows/${i}/`,u={by:user.name,at:Date.now()},r=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});r[i]={...(r[i]||{}),...o,...u};const x={};Object.entries({...o,...u}).forEach(([k,v])=>x[p+k]=v);w('',x)};
