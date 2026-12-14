@@ -1,0 +1,2471 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Assina PDF • PDFs individuais e assinatura em texto padrão</title>
+<style>
+:root{--bg:#f2f5fa;--surface:#fff;--ink:#14233b;--muted:#64748b;--line:#e2e8f0;--brand:#3159e8;--brand-dark:#2444bd;--soft:#eef2ff;--danger:#b42318;--radius:16px;--shadow:0 8px 26px rgba(24,39,75,.05)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #8ba4ff;outline-offset:2px}
+button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:white;color:var(--ink);font-weight:600;transition:background .15s}
+button:hover:not(:disabled){background:#f5f7ff;border-color:#bac9f9}.primary{background:var(--brand);color:white;border-color:var(--brand)}
+.primary:hover:not(:disabled){background:var(--brand-dark);border-color:var(--brand-dark)}
+.danger{color:var(--danger)}.small{padding:5px 9px;font-size:12px}.icon-btn{padding:4px 9px;font-size:18px}
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:18px 26px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:43px;height:43px;display:grid;place-items:center;background:var(--brand);color:#fff;border-radius:12px;font-size:25px;font-weight:700}
+h1{font-size:21px;line-height:1.2;margin:0}h2{font-size:15px;margin:0}h3{font-size:14px;margin:0}
+.subtitle{font-size:12px;color:var(--muted);margin-top:4px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.notice{margin:16px 24px 0;padding:12px 15px;background:#fff8e8;border:1px solid #f3deb0;border-radius:12px;color:#71531d;font-size:12px}
+.connection{margin:10px 24px 0;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#d59b24}.dot.ready{background:#17a273}.dot.error{background:#d92d20}
+.workspace{padding:16px 24px 24px;display:grid;grid-template-columns:280px minmax(360px,1fr) 290px;gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel-body{padding:16px}.stack{display:flex;flex-direction:column;gap:16px}.muted{color:var(--muted);font-size:12px}
+.help{color:var(--muted);font-size:12px;margin:8px 0 0}.dropzone{padding:22px 12px;border:1.5px dashed #b7c4db;border-radius:12px;background:#f8faff;text-align:center;transition:.15s}
+.dropzone.over{border-color:var(--brand);background:var(--soft)}.dropzone .glyph{font-size:28px;color:var(--brand);line-height:1;margin-bottom:8px}
+.dropzone p{margin:8px 0;font-size:12px;color:var(--muted)}.full{width:100%}.list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:250px;overflow:auto}
+.file-item{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;gap:8px;align-items:center;cursor:pointer;background:#fff}
+.file-item.selected{border-color:#8ea5ff;background:#f3f5ff}.file-icon{font-size:11px;font-weight:800;background:#fff0ec;color:#c55438;border-radius:6px;padding:8px 5px}
+.grow{flex:1;min-width:0}.item-name{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-meta{font-size:11px;color:var(--muted)}.signature-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:10px}
+.sig-thumb{width:69px;height:40px;object-fit:contain;background:repeating-conic-gradient(#f0f2f5 0% 25%,#fff 0% 50%) 50%/10px 10px;border-radius:5px}
+.row{display:flex;align-items:center;gap:8px}.row.wrap{flex-wrap:wrap}.row.between{justify-content:space-between}.check{display:flex;align-items:flex-start;gap:7px;font-size:12px;margin:10px 0}
+.check input{margin-top:3px;accent-color:var(--brand)}.badge{background:var(--soft);color:var(--brand);padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.editor-head{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.editor-title{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.page-nav{display:flex;align-items:center;gap:6px;font-size:12px}.page-nav input{width:54px;padding:5px 3px;text-align:center;border:1px solid var(--line);border-radius:7px}
+.stage{background:#e7ebf3;min-height:570px;height:calc(100vh - 300px);max-height:900px;overflow:auto;padding:24px;position:relative}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:480px;text-align:center;color:var(--muted);gap:10px}
+.empty-state .glyph{font-size:50px;color:#94a3b8}.empty-state strong{color:var(--ink);font-size:16px}
+.page-wrap{position:relative;margin:0 auto;background:white;box-shadow:0 4px 18px #24365322;touch-action:pan-y}
+#pdfCanvas{display:block}.overlay{position:absolute;inset:0;pointer-events:none;z-index:2}
+.stamp{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;border:1px dashed transparent;user-select:none}
+.stamp img{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+.stamp:hover{border-color:#91a6e9}.stamp.selected{border:1.5px dashed var(--brand);background:#3159e807}
+.stamp.selected::before{content:attr(data-label);position:absolute;left:-1px;bottom:calc(100% + 5px);font-size:10px;line-height:1.4;background:var(--brand);color:white;padding:3px 6px;border-radius:4px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.resize-handle{display:none;width:13px;height:13px;background:var(--brand);border:2px solid white;border-radius:3px;position:absolute;right:-7px;bottom:-7px;cursor:nwse-resize;box-shadow:0 0 0 1px var(--brand)}
+.stamp.selected .resize-handle{display:block}.editor-footer{padding:11px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
+label.field{display:block;font-size:12px;font-weight:650;margin:12px 0 5px}
+input[type=text],input[type=number],select{width:100%;border:1px solid #cfd8e6;border-radius:8px;padding:8px 9px;color:var(--ink);background:white}
+input[type=range]{width:100%;accent-color:var(--brand)}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.divider{height:1px;background:var(--line);margin:15px 0}.position-item{border:1px solid var(--line);border-radius:9px;padding:9px;cursor:pointer;font-size:12px}
+.position-item.selected{border-color:#8ea5ff;background:var(--soft)}.position-item strong{display:block;font-size:12px}.position-item span{font-size:11px;color:var(--muted)}
+.export-panel{border-top:3px solid var(--brand)}.export-panel .check{font-size:11px}
+progress{width:100%;height:9px;accent-color:var(--brand)}#progressBox{margin-top:12px}.result{margin-top:12px;background:#effaf5;border:1px solid #bcdfd0;border-radius:10px;padding:11px;font-size:12px}
+.result.error{background:#fff4f2;border-color:#f1c5bf;color:var(--danger)}.result ul{padding-left:16px;margin:6px 0;max-height:150px;overflow:auto}
+.result button{margin-top:8px}.loading-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#e7ebf3cf;z-index:4;color:var(--ink);font-weight:650}
+[hidden]{display:none!important}.busy .edit-controls{pointer-events:none;opacity:.6}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#17243b;color:white;border-radius:10px;padding:12px 18px;box-shadow:0 8px 35px #0003;max-width:min(600px,92vw);z-index:20;font-size:13px}
+.toast.error{background:#922d28}dialog{border:1px solid var(--line);border-radius:18px;padding:0;width:min(740px,95vw);box-shadow:0 25px 80px #101d3e44}
+dialog::backdrop{background:#0d1c3b77;backdrop-filter:blur(3px)}.dialog-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.dialog-body{padding:20px 22px}.draw-area{border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:linear-gradient(transparent 78%,#e0e7f2 78%,#e0e7f2 78.6%,transparent 78.6%),#fff}
+#drawCanvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}.dialog-footer{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}
+details{font-size:12px;color:var(--muted)}summary{cursor:pointer;font-weight:650;color:var(--ink)}details p{margin:8px 0}
+@media(min-width:1600px){.workspace{grid-template-columns:310px minmax(600px,1fr) 320px;max-width:2000px;margin:auto}}
+@media(max-width:1150px){.workspace{grid-template-columns:240px minmax(320px,1fr)}.right-column{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}.stage{height:650px}.topbar{padding:16px 20px}}
+@media(max-width:740px){.workspace{display:flex;flex-direction:column;padding:12px;gap:12px}.left-column,.center-column,.right-column{width:100%}.right-column{display:flex;flex-direction:column}.right-column .panel{width:100%}.stage{height:550px;min-height:420px;padding:16px}.topbar{align-items:flex-start;flex-direction:column;padding:16px}.notice,.connection{margin-left:12px;margin-right:12px}.list{max-height:190px}.page-wrap{max-width:100%}.editor-title{max-width:230px}h1{font-size:19px}}
+
+/* Tutorial de primeira utilização: independente das bibliotecas de PDF. */
+#tutorialDialog{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;color:var(--ink)}
+#tutorialDialog::backdrop{background:transparent;backdrop-filter:none}
+.tour-veil{position:fixed;inset:0;background:rgba(15,23,42,.68);pointer-events:none;transition:opacity .26s ease}
+.tour-spotlight{position:fixed;border:3px solid #b7c7ff;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,23,42,.68);pointer-events:none;opacity:0;transition:opacity .26s ease}
+#tutorialDialog[data-motion-ready="true"] .tour-spotlight{transition:left .34s cubic-bezier(.22,1,.36,1),top .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1),height .34s cubic-bezier(.22,1,.36,1),opacity .26s ease}
+#tutorialDialog[data-motion-ready="true"] .tour-card{transition:left .34s cubic-bezier(.22,1,.36,1),top .34s cubic-bezier(.22,1,.36,1)}
+.tour-card{position:fixed;display:flex;flex-direction:column;width:410px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden;background:#fff;border:1px solid #ccd7f3;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.tour-head{padding:17px 18px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}
+.tour-kicker{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--brand);font-weight:750;margin-bottom:4px}
+#tourTitle{font-size:18px;line-height:1.3;margin:0;outline:none}
+.tour-step-count{font-size:11px;color:var(--muted);margin-top:5px}
+.tour-progress{height:4px;background:#e8edf8;flex-shrink:0}
+#tourProgress{height:100%;width:0;background:var(--brand);transition:width .34s cubic-bezier(.22,1,.36,1)}
+.tour-content{padding:16px 18px;overflow:auto}
+#tourDescription{margin:0;font-size:13px;line-height:1.65}
+.tour-note{padding:10px 12px;border:1px solid #dce5fb;border-radius:9px;background:#f4f7ff;color:#365075;font-size:12px;margin-top:12px;line-height:1.6}
+.tour-example{border:1px solid #dee5f2;background:#f8faff;border-radius:10px;padding:11px;margin-top:13px}
+.tour-example-label{font-size:10px;text-transform:uppercase;letter-spacing:.055em;color:var(--muted);font-weight:700;margin-bottom:8px}
+.tour-example .tour-field{margin-top:7px}.tour-example .tour-field:first-of-type{margin-top:0}
+.tour-example .tour-field-label{font-size:11px;font-weight:650;display:block;margin-bottom:4px}
+.tour-example input:not([type=checkbox]):not([type=color]),.tour-example select{width:100%;min-width:0;font-size:12px;padding:6px 9px}
+.tour-example :disabled{opacity:1;cursor:default;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.tour-example input[type=checkbox]{vertical-align:middle;accent-color:var(--brand)}
+.tour-example input[type=color]{height:30px;width:60px;vertical-align:middle;padding:2px}
+.tour-example button{font-size:12px;padding:5px 8px}
+.tour-stamp-sample{display:grid;grid-template-columns:1fr 1.5fr;gap:13px;align-items:center;font-size:11px}
+.tour-stamp-name{font:400 30px/1.1 Arial,"Segoe UI",sans-serif;color:#000}
+.tour-stamp-info{padding-left:12px;line-height:1.6;color:#000}
+.tour-stamp-info strong{font-size:14px}.tour-illustration{font-size:12px;color:#365075;line-height:1.7;white-space:pre-line}
+.tour-footer{padding:12px 18px 15px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;background:#fff;flex-shrink:0}
+.tour-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tour-buttons button{font-size:12px;padding:9px 11px}
+.tour-secondary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tour-secondary button{font-weight:500;font-size:11px;padding:3px 0;border:0;color:var(--muted);background:none}
+#tourJump{width:190px;max-width:190px;min-width:0;font-size:11px;padding:5px 7px}
+.tour-shortcuts{color:var(--muted);font-size:10px;text-align:center}
+@media(max-width:700px){.tour-card{width:calc(100vw - 24px);max-height:64vh;max-height:64dvh}.tour-content{padding:13px 16px}.tour-head{padding:13px 16px 10px}.tour-footer{padding:10px 16px}#tourTitle{font-size:17px}}
+@media(prefers-reduced-motion:reduce){#tourProgress,.tour-veil,.tour-spotlight,#tutorialDialog[data-motion-ready="true"] .tour-spotlight,#tutorialDialog[data-motion-ready="true"] .tour-card{transition:none!important}}
+
+
+#outputPreviewDialog{width:min(1120px,96vw);height:92vh;max-height:92dvh}
+#outputPreviewDialog .dialog-head{flex-wrap:wrap;gap:12px}
+.output-preview-body{padding:16px;background:#e9eef6;overflow:auto;height:calc(92vh - 155px)}
+#outputPreviewCanvas{display:block;margin:0 auto;background:white;max-width:100%;height:auto;box-shadow:0 6px 24px #20304722}
+#outputPreviewSelect{max-width:420px;min-width:180px}
+.output-preview-nav{display:flex;align-items:center;gap:9px}
+#outputPreviewPage{width:64px}
+#diagnosticResult{font:12px/1.7 system-ui;white-space:pre-wrap;border:1px solid #dce5f4;border-radius:10px;padding:14px;background:#f7f9fc;margin-top:14px}
+@media(max-width:740px){#outputPreviewSelect{max-width:100%;width:100%}.output-preview-body{height:calc(92vh - 205px)}}
+
+.individual-download-list{display:flex;flex-direction:column;gap:8px;margin:12px 0;max-height:370px;overflow:auto}
+.individual-download-item{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #dce4f1;border-radius:10px;background:#fff}
+.individual-download-item .item-name{font-size:12px}
+@media(max-width:740px){.individual-download-item{flex-wrap:wrap}.individual-download-item .grow{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo" aria-hidden="true">✓</div><div><h1>Assina PDF</h1><div class="subtitle">PDFs individuais • texto padrão • posições por arquivo</div></div></div>
+  <div class="top-actions edit-controls" id="modelActions">
+    <button id="importTemplate">Abrir modelo</button><button id="saveTemplate">Salvar modelo</button><button id="diagnosticBtn">Diagnóstico</button><button id="helpBtn">Como usar</button><button id="tutorialBtn" style="color:#3159e8;background:#eef2ff">Tutorial guiado</button>
+  </div>
+</header>
+<div class="notice" id="noticePanel"><strong>Assinatura visual, não certificada.</strong> Insere imagens no conteúdo do PDF; não usa certificado A1/A3 nem gera assinatura digital PAdES. Alterar um PDF pode invalidar assinaturas digitais já existentes. Use apenas com autorização.</div>
+<div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Carregando bibliotecas de processamento…</span></div>
+
+<main class="workspace">
+  <aside class="left-column stack edit-controls">
+    <section class="panel" id="pdfPanel">
+      <div class="panel-head"><h2>1. PDFs</h2><span class="badge" id="fileCount">0 arquivos</span></div>
+      <div class="panel-body">
+        <div class="dropzone" id="pdfDrop">
+          <div class="glyph" aria-hidden="true">⇧</div>
+          <strong>Solte seus PDFs aqui</strong><p>Um documento ou um lote inteiro</p>
+          <button class="primary small" id="choosePdf">Adicionar PDFs</button>
+        </div>
+        <input id="pdfInput" type="file" accept=".pdf,application/pdf" multiple hidden>
+        <div class="list" id="fileList"></div>
+        <div class="help" id="fileSummary">Os originais não são sobrescritos.</div>
+      </div>
+    </section>
+    <section class="panel" id="signaturePanel">
+      <div class="panel-head"><h2>2. Assinaturas</h2><span class="badge" id="signatureCount">0</span></div>
+      <div class="panel-body">
+        <div class="row"><button class="full small" id="chooseSignature">Enviar imagem</button><button class="full small" id="drawSignature">Desenhar</button></div>
+        <button class="full" id="createNameDate" style="margin-top:8px;background:#eef2ff;color:#3159e8">+ Nome e data (estilo Adobe)</button>
+        <input id="signatureInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple hidden>
+        <label class="check"><input id="removeWhite" type="checkbox" checked><span>Remover fundo branco das imagens enviadas</span></label>
+        <div class="help">Envie uma imagem, desenhe ou crie um bloco com nome e data. O estilo é apenas visual, sem certificado.</div>
+        <div class="list" id="signatureList"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-body">
+        <details><summary>Privacidade e limitações</summary>
+          <p>O aplicativo processa os arquivos na memória deste navegador. Seu código não envia PDFs nem assinaturas a um servidor.</p>
+          <p>As bibliotecas são carregadas de CDNs externas e exigem internet. Para uso corporativo, peça à TI a aprovação e a hospedagem interna dessas dependências.</p>
+          <p>PDFs protegidos por senha não são suportados nesta versão. Lotes grandes dependem da memória disponível. Modelos salvos contêm as imagens das assinaturas: trate-os como arquivos sensíveis.</p>
+        </details>
+      </div>
+    </section>
+  </aside>
+
+  <section class="center-column panel" id="viewerPanel">
+    <div class="editor-head edit-controls">
+      <span class="editor-title" id="editorTitle">Pré-visualização</span>
+      <div class="page-nav" id="pageNav"><button class="small" id="prevPage" aria-label="Página anterior" disabled>‹</button>
+        <span>Pág.</span><input type="number" id="pageInput" min="1" value="1" disabled aria-label="Número da página">
+        <span id="pageTotal">/ 0</span><button class="small" id="nextPage" aria-label="Próxima página" disabled>›</button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="empty-state" id="emptyState"><span class="glyph" aria-hidden="true">▤</span><strong>Seu PDF aparece aqui</strong><span>Adicione um PDF, uma assinatura e uma posição.<br>Arraste a assinatura para o local desejado.</span></div>
+      <div class="page-wrap edit-controls" id="pageWrap" hidden><canvas id="pdfCanvas"></canvas><div class="overlay" id="overlay"></div></div>
+      <div class="loading-layer" id="renderLoading" hidden>Carregando página…</div>
+    </div>
+    <div class="editor-footer"><span>Arraste para mover • puxe o canto para redimensionar</span><span id="visiblePositions">0 posições nesta página</span></div>
+  </section>
+
+  <aside class="right-column stack">
+    <section class="panel edit-controls" id="positionsPanel">
+      <div class="panel-head"><h2>3. Posições e páginas</h2><span class="badge" id="positionCount">0</span></div>
+      <div class="panel-body">
+        <label class="field" for="positionScope" style="margin-top:0">Editar posições de</label>
+        <select id="positionScope"><option value="file">Arquivo selecionado (independente)</option><option value="global">Modelo para novos arquivos</option></select>
+        <div id="positionScopeName" class="item-name" style="margin-top:8px;color:#3159e8"></div>
+        <p id="positionScopeHelp" class="help"></p>
+        <button id="copyPositions" class="full small" style="margin-top:10px">Copiar para outros PDFs</button>
+        <div class="divider"></div>
+        <label class="field" for="addSignatureSelect" style="margin-top:0">Assinatura para adicionar</label>
+        <select id="addSignatureSelect"><option value="">Adicione uma assinatura</option></select>
+        <button class="primary full" id="addPosition" style="margin-top:9px" disabled>+ Adicionar posição</button>
+        <div class="help">Uma posição é uma assinatura + um local + uma regra de páginas. Todas as posições são aplicadas a todos os PDFs do lote.</div>
+        <div class="list" id="positionList"></div>
+        <div id="positionEditor" hidden>
+          <div class="divider"></div>
+          <label class="field" for="placementSignature">Assinatura desta posição</label><select id="placementSignature"></select>
+          <label class="field" for="pageRule">Aplicar em</label>
+          <select id="pageRule"><option value="all">Todas as páginas</option><option value="first">Primeira página</option><option value="last">Última página</option><option value="custom">Páginas específicas</option></select>
+          <div id="rangeField" hidden><label class="field" for="pageRange">Páginas / intervalos</label><input type="text" id="pageRange" placeholder="Ex.: 1, 3-5, 8"><div class="help">Numeração começa em 1. Páginas que não existem no PDF são ignoradas.</div></div>
+          <div class="field-grid">
+            <div><label class="field" for="posX">Esquerda (%)</label><input type="number" id="posX" min="0" max="100" step=".1"></div>
+            <div><label class="field" for="posY">Topo (%)</label><input type="number" id="posY" min="0" max="100" step=".1"></div>
+          </div>
+          <label class="field" for="posWidth">Largura (% da página)</label><input type="number" id="posWidth" min="1" max="100" step=".1">
+          <label class="field" for="opacity">Opacidade: <span id="opacityLabel">100%</span></label><input type="range" id="opacity" min="10" max="100" value="100">
+          <label class="field" for="preset">Posicionamento rápido</label><select id="preset"><option value="">Escolha um local…</option><option value="br">Inferior direito</option><option value="bl">Inferior esquerdo</option><option value="tr">Superior direito</option><option value="tl">Superior esquerdo</option><option value="center">Centro</option></select>
+          <div class="help" id="positionHelp">A proporção da imagem é preservada. A posição usa percentuais da página visível.</div>
+          <div class="row" style="margin-top:12px"><button class="full small" id="duplicatePosition">Duplicar</button><button class="full small danger" id="removePosition">Excluir</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel export-panel" id="exportPanel">
+      <div class="panel-head"><h2>4. Gerar lote</h2></div>
+      <div class="panel-body">
+        <div class="field-grid edit-controls">
+          <div><label class="field" for="suffix" style="margin-top:0">Sufixo dos arquivos</label><input type="text" id="suffix" value="_assinado_visualmente" maxlength="70"></div>
+          <div><label class="field" for="outputFormat" style="margin-top:0">Saída</label><div id="outputFormat" style="padding:10px 12px;background:#eef2ff;border:1px solid #dce3ff;border-radius:9px;font-size:12px;color:#3159e8">PDFs individuais · sem ZIP</div></div>
+        </div>
+        <label class="check edit-controls"><input id="authorization" type="checkbox"><span>Tenho autorização para aplicar estas assinaturas e entendo que são visuais, sem certificação digital.</span></label>
+        <button class="primary full" id="exportBtn" disabled>Gerar PDFs assinados</button>
+        <div class="help">Cada PDF é baixado separadamente. Use um botão por arquivo ou solicite os downloads em sequência. O relatório CSV é separado.</div>
+        <div id="progressBox" hidden><progress id="progressBar" max="100" value="0"></progress><div class="row between"><span class="muted" id="progressText"></span><button id="cancelExport" class="small danger">Cancelar</button></div></div>
+        <div class="result" id="resultBox" hidden></div>
+      </div>
+    </section>
+  </aside>
+</main>
+<input id="templateInput" type="file" accept=".json,application/json" hidden>
+
+<dialog id="drawDialog">
+  <div class="dialog-head"><h2>Desenhar assinatura</h2><button id="closeDraw" class="icon-btn" aria-label="Fechar">×</button></div>
+  <div class="dialog-body">
+    <label class="field" for="drawName" style="margin-top:0">Nome</label><input type="text" id="drawName" maxlength="80" placeholder="Ex.: Aprovação — Ana">
+    <div class="row wrap" style="margin:12px 0"><label for="drawColor" class="muted">Cor</label><input id="drawColor" type="color" value="#1b2d50" style="width:44px;height:30px;border:0;background:none">
+      <label for="drawSize" class="muted">Traço</label><select id="drawSize" style="width:100px"><option value="2">Fino</option><option value="3.5" selected>Médio</option><option value="5">Grosso</option></select><button class="small" id="clearDraw">Limpar</button></div>
+    <div class="draw-area"><canvas id="drawCanvas" width="1000" height="340" aria-label="Área para desenhar assinatura"></canvas></div>
+    <p class="help">Use mouse, caneta ou toque. O fundo será transparente e as margens vazias serão cortadas.</p>
+  </div>
+  <div class="dialog-footer"><button id="cancelDraw">Cancelar</button><button id="confirmDraw" class="primary">Adicionar assinatura</button></div>
+</dialog>
+
+<dialog id="stampDialog">
+  <div class="dialog-head"><h2 id="stampDialogTitle">Assinatura com nome e data</h2><button id="closeStamp" class="icon-btn" aria-label="Fechar">×</button></div>
+  <div class="dialog-body">
+    <p class="help" style="margin:0 0 12px">Layout baseado na imagem enviada: nome grande em texto à esquerda; nome, data e hora à direita. Pode usar sua imagem de assinatura no lugar do nome. Não gera certificado, validação do Adobe ou bloqueio do documento.</p>
+    <div class="field-grid">
+      <div><label class="field" for="stampStyle" style="margin-top:0">Aparência</label><select id="stampStyle"><option value="classic">Texto padrão — como na imagem</option><option value="compact">Compacta — estilo anterior</option></select></div>
+      <div><label class="field" for="stampLanguage" style="margin-top:0">Idioma do bloco</label><select id="stampLanguage"><option value="pt">Português</option><option value="en">English</option></select></div>
+    </div>
+    <button id="stampPhotoStyle" class="small" style="margin-top:9px">Aplicar estilo da imagem</button>
+    <label class="check"><input id="stampWhiteBackground" type="checkbox" checked><span>Fundo branco (como na imagem)</span></label>
+    <label class="check"><input id="stampDecoration" type="checkbox" checked><span>Traço decorativo vermelho claro</span></label>
+    <label class="field" for="stampSigner">Nome do signatário</label><input type="text" id="stampSigner" maxlength="100" placeholder="Nome completo">
+    <label class="field" for="stampImage">Parte gráfica à esquerda</label><select id="stampImage"><option value="">Nome em texto (como na imagem)</option></select>
+    <div class="help">Para usar sua assinatura existente, envie a imagem primeiro em “Enviar imagem”.</div>
+    <label class="check"><input type="checkbox" id="stampAuto" checked><span>Usar a data/hora do computador no início da geração do lote</span></label>
+    <div class="field-grid">
+      <div><label class="field" for="stampZone">Fuso horário</label>
+        <select id="stampZone"><option value="local">Do computador</option><option value="-03:00">UTC−03:00 (Brasília)</option><option value="-05:00">UTC−05:00</option><option value="+00:00">UTC</option><option value="+09:00">UTC+09:00 (Japão)</option><option value="+08:00">UTC+08:00 (Singapura)</option></select>
+      </div>
+      <div id="stampFixedField" hidden><label class="field" for="stampFixed">Data/hora definida</label><input type="datetime-local" id="stampFixed" step="1" min="1900-01-01T00:00" max="9999-12-31T23:59:59"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><label for="stampColor" class="muted">Cor do texto</label><input type="color" id="stampColor" value="#000000" style="width:48px;height:32px;border:0;background:none"></div>
+    <label class="field">Pré-visualização</label>
+    <div style="background:repeating-conic-gradient(#f0f2f5 0% 25%,#fff 0% 50%) 50%/16px 16px;border:1px solid #dbe3ef;border-radius:10px;padding:12px"><img id="stampPreview" alt="Pré-visualização do bloco de assinatura com nome e data" style="display:block;width:100%;height:auto"></div>
+    <div class="help" id="stampPreviewHelp">A prévia mostra a hora atual; no modo automático, a imagem é atualizada ao gerar o lote.</div>
+    <p class="help">A data vem do relógio do computador ou do valor informado. O bloco é visual, sem certificado ou verificação de identidade. O fundo branco pode cobrir conteúdo do PDF; posicione em uma área apropriada.</p>
+  </div>
+  <div class="dialog-footer"><button id="cancelStamp">Cancelar</button><button id="confirmStamp" class="primary">Adicionar assinatura</button></div>
+</dialog>
+
+<dialog id="helpDialog">
+  <div class="dialog-head"><h2>Como usar</h2><button id="closeHelp" class="icon-btn" aria-label="Fechar">×</button></div>
+  <div class="dialog-body">
+    <button id="helpTutorialBtn" class="primary" style="margin-bottom:14px">Ver tutorial guiado, recurso por recurso</button>
+    <ol style="padding-left:20px;line-height:1.9"><li>Adicione um ou mais PDFs. Clique em um arquivo para pré-visualizar.</li>
+      <li>Envie imagens de assinaturas ou desenhe uma assinatura.</li>
+      <li>Escolha a assinatura e clique em <strong>Adicionar posição</strong>. Arraste-a sobre o PDF; puxe o canto azul para alterar o tamanho.</li>
+      <li>Para um bloco estilo Adobe, use <strong>Nome e data</strong>, informe o nome, escolha a parte gráfica e a data/hora. A data automática é atualizada uma vez no início de cada lote.</li>
+      <li>Defina a regra de páginas de cada posição: todas, primeira, última ou intervalos. Para assinar só a página 4, use <strong>Páginas específicas → 4</strong>.</li>
+      <li>Repita para outras assinaturas e locais. No modo Arquivo selecionado, as posições são independentes. Copiar para outros PDFs reutiliza o layout após confirmação.</li>
+      <li>Confira páginas e documentos de tamanhos diferentes. Os percentuais se referem à página exibida, inclusive em páginas rotacionadas.</li>
+      <li>Marque a autorização e gere os arquivos. Use Visualizar PDFs e depois Baixar PDF. Se houver bloqueio ou suspeita de corrupção, use Diagnóstico e registre a mensagem para a TI.</li></ol>
+    <p>Em páginas menores, o aplicativo ajusta tamanho e posição para manter a assinatura dentro dos limites. Esses ajustes aparecem no relatório.</p>
+    <p><strong>Modelo:</strong> salva assinaturas e posições em JSON, sem os PDFs. Abrir um modelo atualiza a lista compartilhada de assinaturas e o modelo para novos arquivos; copie suas posições aos PDFs por uma ação explícita. O modelo contém imagens sensíveis.</p>
+    <p class="muted">Compatível como projeto com navegadores recentes, como Edge e Chrome. Internet necessária para carregar as bibliotecas. Não valida a identidade do signatário nem substitui um fluxo de aprovação.</p>
+  </div>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Dependências com versões fixas. Para uso interno, hospede estas bibliotecas em servidor aprovado pela TI.
+     PDF.js worker também é carregado externamente. Nenhum arquivo do usuário é enviado pelo código do aplicativo. -->
+
+
+<dialog id="outputPreviewDialog" aria-labelledby="outputPreviewTitle">
+  <div class="dialog-head"><div class="grow"><h2 id="outputPreviewTitle">Visualizar PDF gerado</h2><div class="muted" id="outputPreviewStatus"></div></div><button id="outputPreviewClose" class="icon-btn" aria-label="Fechar">×</button>
+    <select id="outputPreviewSelect" aria-label="PDF a visualizar"></select>
+    <div class="output-preview-nav"><button id="outputPreviewPrev" class="small">‹</button><input id="outputPreviewPage" type="number" min="1" value="1" aria-label="Página"><span id="outputPreviewTotal">/ 0</span><button id="outputPreviewNext" class="small">›</button><button id="outputPreviewDownload" class="small primary">Baixar este PDF</button></div>
+  </div>
+  <div class="output-preview-body"><canvas id="outputPreviewCanvas"></canvas></div>
+</dialog>
+<dialog id="diagnosticDialog" aria-labelledby="diagnosticTitle">
+  <div class="dialog-head"><h2 id="diagnosticTitle">Diagnóstico de PDF e download</h2><button id="diagnosticClose" class="icon-btn" aria-label="Fechar">×</button></div>
+  <div class="dialog-body">
+    <p class="help" style="margin-top:0">Verifique um PDF já baixado ou gere um PDF de teste, sem assinatura real e sem alterar seu lote. A verificação testa a estrutura e a renderização de amostras; não confirma aprovação, identidade ou validade jurídica.</p>
+    <div class="row"><button id="diagnosticPick" class="primary">Verificar um PDF baixado</button><button id="diagnosticTest">Testar saída PDF</button></div>
+    <input id="diagnosticInput" type="file" accept=".pdf,application/pdf" hidden>
+    <div id="diagnosticResult" role="status">Selecione uma opção para iniciar.</div>
+    <div class="row" style="margin-top:12px"><button id="diagnosticView" disabled>Visualizar PDF</button><button id="diagnosticDownloadPdf" disabled>Baixar PDF de teste</button></div>
+    <p class="help">Um bloqueio do Windows, do antivírus ou da política corporativa não significa, por si só, corrupção. Este aplicativo não remove nem contorna proteções. Se o HTML ou o PDF for bloqueado, registre a mensagem e peça avaliação à TI.</p>
+  </div>
+</dialog>
+
+<dialog id="tutorialDialog" aria-labelledby="tourTitle" aria-describedby="tourDescription">
+  <div id="tourVeil" class="tour-veil" aria-hidden="true"></div>
+  <div id="tourSpotlight" class="tour-spotlight" aria-hidden="true" hidden></div>
+  <section class="tour-card" id="tourCard">
+    <div class="tour-head">
+      <div class="grow"><span class="tour-kicker" id="tourCategory">Primeiros passos</span><h2 id="tourTitle" tabindex="-1">Bem-vindo</h2><div class="tour-step-count" id="tourStepCount"></div></div>
+      <button class="icon-btn" id="tourClose" aria-label="Fechar e continuar depois" title="Fechar e continuar depois">×</button>
+    </div>
+    <div class="tour-progress" role="progressbar" id="tourProgressContainer" aria-label="Progresso do tutorial" aria-valuemin="0" aria-valuemax="100"><div id="tourProgress"></div></div>
+    <div class="tour-content"><p id="tourDescription"></p><div class="tour-example" id="tourExample" hidden></div><div class="tour-note" id="tourNote" hidden></div></div>
+    <div class="tour-footer">
+      <div class="tour-buttons"><button id="tourPrev">← Anterior</button><button class="primary" id="tourNext">Próximo →</button></div>
+      <div class="tour-secondary"><button id="tourSkip">Pular tutorial</button><select id="tourJump" aria-label="Ir para uma etapa do tutorial"></select></div>
+      <div class="tour-shortcuts">← → para navegar · Esc para fechar e continuar depois</div>
+    </div>
+  </section>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = {
+  docs: [], signatures: [], placements: [], activeDoc: null, page: 1,
+  activePlacement: null, placementScope: "file", ready: false, busy: false, loadingFiles: false,
+  renderSerial: 0, renderTask: null, viewWidth: 0, viewHeight: 0,
+  cssWidth: 0, cssHeight: 0, dragging: null, cancelRequested: false,
+  lastReport: null, lastResults: []
+};
+let uidCounter = 0, toastTimer = null;
+function uid(prefix) { return prefix + "_" + Date.now().toString(36) + "_" + (++uidCounter).toString(36); }
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function toast(message, error = false) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  $("toast").className = "toast" + (error ? " error" : "");
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, error ? 6500 : 4000);
+}
+function currentDoc() { return state.docs.find(d => d.id === state.activeDoc); }
+function clonePlacements(items) { return items.map(p=>({...p})); }
+function placementsForDoc(doc) { return Array.isArray(doc.placements)?doc.placements:[]; }
+function currentPlacements() {
+  const d=currentDoc();
+  return state.placementScope==="file"&&d?placementsForDoc(d):state.placements;
+}
+function replaceCurrentPlacements(items) {
+  const d=currentDoc();
+  if(state.placementScope==="file"&&d)d.placements=items;
+  else state.placements=items;
+}
+function currentPlacement() { return currentPlacements().find(p => p.id === state.activePlacement); }
+function setPlacementScope(value) {
+  if(state.busy||state.dragging)return;
+  state.placementScope=value==="global"?"global":"file";
+  state.activePlacement=currentPlacements()[0]?.id||null;
+  renderPositions();renderOverlays();
+}
+function updatePlacementScopeUI() {
+  const d=currentDoc(),isFile=state.placementScope==="file"&&!!d;
+  $("positionScope").value=state.placementScope;
+  $("positionScopeName").textContent=isFile?d.name:"Modelo para novos arquivos";
+  $("positionScopeHelp").textContent=isFile?
+    "Editar, arrastar, redimensionar e excluir afetam somente este PDF. Para reutilizar em outros, copie explicitamente.":
+    "Este modelo não altera PDFs já carregados. Novos PDFs recebem uma cópia; use Aplicar modelo para atualizar os existentes.";
+  $("copyPositions").textContent=isFile?"Copiar para outros PDFs":"Aplicar modelo aos PDFs";
+  $("copyPositions").disabled=state.busy||state.loadingFiles||!currentPlacements().length||
+    (isFile?state.docs.length<2:!state.docs.length);
+  $("positionScope").disabled=state.busy||!!state.dragging;
+}
+function copyPositionsToDocuments() {
+  if(state.busy||state.loadingFiles||state.dragging)return;
+  const d=currentDoc(),isFile=state.placementScope==="file"&&!!d;
+  const targets=isFile?state.docs.filter(other=>other.id!==d.id):state.docs;
+  const source=currentPlacements();
+  if(!targets.length||!source.length)return;
+  const message=isFile?
+    "Copiar as posições de "+d.name+" para "+targets.length+" outro(s) PDF(s)? As posições atuais desses arquivos serão substituídas. Depois, cada arquivo continuará independente.":
+    "Aplicar o modelo a "+targets.length+" PDF(s)? As posições atuais desses arquivos serão substituídas por cópias independentes.";
+  if(!confirm(message))return;
+  for(const target of targets)target.placements=clonePlacements(source);
+  renderPositions();renderOverlays();toast("Posições copiadas. Cada PDF pode ser editado separadamente.");
+}
+function getSignature(id) { return state.signatures.find(s => s.id === id); }
+function sizeText(bytes) {
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+function nextPaint() { return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))); }
+function setBusy(value) {
+  state.busy = value;
+  document.body.classList.toggle("busy", value);
+  refreshButtons();
+}
+function refreshButtons() {
+  $("addPosition").disabled = state.busy || !state.signatures.length;
+  $("exportBtn").disabled = !state.ready || state.busy || state.loadingFiles || downloadQueue.running ||
+    !state.docs.length || !state.docs.some(d=>placementsForDoc(d).length) || !$("authorization").checked;
+  $("saveTemplate").disabled = state.busy || !state.signatures.length;
+  updatePlacementScopeUI();
+  $("confirmDraw").disabled = state.busy;
+  $("confirmStamp").disabled = state.busy;
+  for(const id of ["stampSigner","stampImage","stampAuto","stampZone","stampColor","stampFixed","stampStyle","stampLanguage","stampWhiteBackground","stampDecoration","stampPhotoStyle"])
+    $(id).disabled=state.busy||(id==="stampFixed"&&$("stampAuto").checked);
+  syncStampAppearanceControls();
+  $("choosePdf").disabled = state.busy || state.loadingFiles || !state.ready;
+  const d = currentDoc();
+  $("pageInput").disabled = !d || state.busy;
+  $("prevPage").disabled = !d || state.busy || state.page <= 1;
+  $("nextPage").disabled = !d || state.busy || state.page >= d.pageCount;
+}
+function copyBinary(value) {
+  let view;
+  if(value instanceof ArrayBuffer)view=new Uint8Array(value);
+  else if(ArrayBuffer.isView(value))view=new Uint8Array(value.buffer,value.byteOffset,value.byteLength);
+  else throw new Error("Dados binários inválidos.");
+  if(!view.byteLength)throw new Error("Arquivo vazio.");
+  const owned=new Uint8Array(view.byteLength);owned.set(view);return owned;
+}
+function pdfBlob(value) { const bytes=copyBinary(value);return new Blob([bytes.buffer],{type:"application/pdf"}); }
+function downloadBlob(blob, filename) {
+  if(!(blob instanceof Blob)||!blob.size){toast("Não foi possível baixar: arquivo vazio.",true);return;}
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=safeFilename(filename,"arquivo");a.rel="noopener";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),300000);
+}
+function safeFilename(value,fallback) {
+  let clean=String(value).replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").replace(/^\.+/,"").trim().replace(/[. ]+$/g,"");
+  if(!clean)return fallback;
+  if(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(clean))clean="_"+clean;
+  const extension=(/\.[a-z0-9]{1,8}$/i.exec(clean)||[""])[0];
+  const stem=extension?clean.slice(0,-extension.length):clean;
+  return Array.from(stem).slice(0,170).join("")+extension;
+}
+function humanError(error) {
+  const message = String(error && error.message ? error.message : error);
+  if (/password|encrypted|senha/i.test(message)) return "PDF protegido por senha/criptografia: não suportado.";
+  if (/invalid pdf|no pdf header|failed to parse|invalid object|malformed/i.test(message)) return "PDF inválido ou não suportado.";
+  if (/worker|fetch|network|script/i.test(message)) return "Falha ao carregar a biblioteca/worker. Verifique internet e bloqueios do navegador.";
+  return message.slice(0, 220);
+}
+function parseRanges(text) {
+  const normalized = String(text).trim().replace(/[–—]/g, "-");
+  if (!normalized) throw new Error("Informe pelo menos uma página ou intervalo.");
+  const tokens = normalized.split(/[,;]+/).map(t => t.trim());
+  const ranges = [];
+  for (const token of tokens) {
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(token);
+    if (!match) throw new Error("Use páginas e intervalos como 1, 3-5, 8.");
+    const first = Number(match[1]), last = Number(match[2] || match[1]);
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first)
+      throw new Error("As páginas devem ser inteiras positivas e os intervalos devem ser crescentes.");
+    ranges.push([first, last]);
+  }
+  return ranges;
+}
+function matches(p, pageNumber, total) {
+  if (p.rule === "all") return true;
+  if (p.rule === "first") return pageNumber === 1;
+  if (p.rule === "last") return pageNumber === total;
+  try { return parseRanges(p.range).some(([a,b]) => pageNumber >= a && pageNumber <= b); }
+  catch (_) { return false; }
+}
+function ruleLabel(p) {
+  return {all:"Todas as páginas", first:"Primeira página", last:"Última página", custom:"Páginas: " + p.range}[p.rule] || "";
+}
+/* Posições são normalizadas em relação à página exibida.
+   Largura proporcional e altura calculada pelo aspecto real da imagem.
+   Correções de limites são registradas no relatório, não alteram o modelo. */
+function geometry(p, signature, visibleWidth, visibleHeight) {
+  let width = clamp(p.width, .01, 1);
+  let height = width * visibleWidth / (signature.width / signature.height) / visibleHeight;
+  let adjusted = false;
+  if (height > 1) { width /= height; height = 1; adjusted = true; }
+  const x = clamp(p.x, 0, Math.max(0, 1 - width));
+  const y = clamp(p.y, 0, Math.max(0, 1 - height));
+  if (Math.abs(width - p.width) > 1e-8 || Math.abs(x - p.x) > 1e-8 || Math.abs(y - p.y) > 1e-8)
+    adjusted = true;
+  return {x, y, width, height, adjusted};
+}
+/* Conversão da página visível para coordenadas PDF, incluindo CropBox e rotação.
+   O ponto usado é o canto inferior esquerdo da imagem, já na orientação do leitor. */
+function pdfGeometry(page, p, signature) {
+  const crop = page.getCropBox(), media = page.getMediaBox();
+  // PDF.js exibe a interseção CropBox/MediaBox; usar o mesmo retângulo evita deslocamentos.
+  const ix = Math.max(crop.x,media.x), iy = Math.max(crop.y,media.y);
+  const iw = Math.min(crop.x+crop.width,media.x+media.width)-ix;
+  const ih = Math.min(crop.y+crop.height,media.y+media.height)-iy;
+  const box = iw>0 && ih>0 ? {x:ix,y:iy,width:iw,height:ih} : media;
+  const rotation = ((page.getRotation().angle % 360) + 360) % 360;
+  if (![0,90,180,270].includes(rotation)) throw new Error("Rotação de página não suportada: " + rotation);
+  const dw = rotation % 180 === 0 ? box.width : box.height;
+  const dh = rotation % 180 === 0 ? box.height : box.width;
+  const g = geometry(p, signature, dw, dh);
+  const left = g.x * dw, top = g.y * dh, width = g.width * dw, height = g.height * dh;
+  let x, y;
+  if (rotation === 0) { x = box.x + left; y = box.y + box.height - top - height; }
+  else if (rotation === 90) { x = box.x + top + height; y = box.y + left; }
+  else if (rotation === 180) { x = box.x + box.width - left; y = box.y + top + height; }
+  else { x = box.x + box.width - top - height; y = box.y + box.height - left; }
+  return {x, y, width, height, rotation, adjusted:g.adjusted};
+}
+function renderFileList() {
+  const list = $("fileList"); list.replaceChildren();
+  for (const d of state.docs) {
+    const item = node("div", "file-item" + (d.id === state.activeDoc ? " selected" : ""));
+    item.tabIndex = 0; item.setAttribute("role", "button");
+    item.setAttribute("aria-label", "Pré-visualizar " + d.name);
+    item.append(node("span", "file-icon", "PDF"));
+    const info = node("div", "grow"); info.append(node("div", "item-name", d.name), node("div", "item-meta", d.pageCount + " páginas • " + placementsForDoc(d).length + " posição(ões) • " + sizeText(d.bytes.length)));
+    item.append(info);
+    const remove = node("button", "icon-btn danger", "×"); remove.title = "Remover PDF"; remove.setAttribute("aria-label", "Remover " + d.name);
+    remove.onclick = e => { e.stopPropagation(); removeDoc(d.id); }; item.append(remove);
+    item.onclick = () => selectDoc(d.id);
+    item.onkeydown = e => { if (e.target === item && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selectDoc(d.id); } };
+    list.append(item);
+  }
+  $("fileCount").textContent = state.docs.length + (state.docs.length === 1 ? " arquivo" : " arquivos");
+  const pages = state.docs.reduce((n,d) => n + d.pageCount, 0);
+  const bytes = state.docs.reduce((n,d) => n + d.bytes.length, 0);
+  $("fileSummary").textContent = state.docs.length ? pages + " páginas • " + sizeText(bytes) + " • originais preservados" : "Os originais não são sobrescritos.";
+  refreshButtons();
+}
+function signatureOptionList(select, selected) {
+  select.replaceChildren();
+  if (!state.signatures.length) { const o = node("option", "", "Adicione uma assinatura"); o.value = ""; select.append(o); }
+  for (const s of state.signatures) { const o = node("option", "", s.name); o.value = s.id; select.append(o); }
+  if (state.signatures.some(s => s.id === selected)) select.value = selected;
+}
+function renderSignatures() {
+  const list = $("signatureList"); list.replaceChildren();
+  for (const s of state.signatures) {
+    const item = node("div", "signature-item");
+    const img = node("img", "sig-thumb"); img.src = s.data; img.alt = s.name; item.append(img);
+    const info = node("div", "grow"); info.append(node("div", "item-name", s.name), node("div", "item-meta", s.stamp ? (s.stamp.autoDate ? "Nome + data • automática no lote" : "Nome + data • data definida") : s.width + " × " + s.height + " px")); item.append(info);
+    const rename = node("button", "small", "✎"); rename.title = "Renomear";
+    rename.onclick = () => { if (state.busy) return; if(s.stamp){openStampDialog(s);return;} const name = prompt("Nome da assinatura:", s.name); if (name && name.trim()) { s.name = name.trim().slice(0,80); renderSignatures(); renderPositions(); renderOverlays(); } };
+    const remove = node("button", "icon-btn danger", "×"); remove.title = "Remover assinatura"; remove.setAttribute("aria-label", "Remover assinatura " + s.name);
+    remove.onclick = () => {
+      if (state.busy) return;
+      const used = state.placements.some(p=>p.signatureId===s.id)||state.docs.some(d=>placementsForDoc(d).some(p=>p.signatureId===s.id));
+      if (used && !confirm("Esta assinatura está em uso. Remover também as posições associadas?")) return;
+      state.signatures = state.signatures.filter(a => a.id !== s.id);
+      state.placements = state.placements.filter(p => p.signatureId !== s.id);
+      for(const d of state.docs)d.placements=placementsForDoc(d).filter(p=>p.signatureId!==s.id);
+      if (!currentPlacement()) state.activePlacement = currentPlacements()[0]?.id || null;
+      renderSignatures(); renderPositions(); renderOverlays();
+    };
+    item.append(rename, remove); list.append(item);
+  }
+  $("signatureCount").textContent = String(state.signatures.length);
+  const oldAdd = $("addSignatureSelect").value;
+  signatureOptionList($("addSignatureSelect"), oldAdd);
+  signatureOptionList($("placementSignature"), currentPlacement()?.signatureId);
+  refreshButtons();
+}
+function renderPositions() {
+  const list = $("positionList"); list.replaceChildren();
+  const positions=currentPlacements();
+  if(!positions.some(p=>p.id===state.activePlacement))state.activePlacement=positions[0]?.id||null;
+  positions.forEach((p, i) => {
+    const item = node("div", "position-item" + (p.id === state.activePlacement ? " selected" : ""));
+    item.tabIndex = 0; item.setAttribute("role","button");
+    item.append(node("strong", "", (i+1) + ". " + (getSignature(p.signatureId)?.name || "Assinatura")), node("span", "", ruleLabel(p)));
+    item.onclick = () => selectPlacement(p.id);
+    item.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectPlacement(p.id); } };
+    list.append(item);
+  });
+  $("positionCount").textContent = String(positions.length);
+  updatePositionEditor(); renderFileList(); refreshButtons();
+}
+function updatePositionEditor() {
+  const p = currentPlacement(); $("positionEditor").hidden = !p;
+  if (!p) return;
+  signatureOptionList($("placementSignature"), p.signatureId);
+  $("pageRule").value = p.rule; $("pageRange").value = p.range || "";
+  $("rangeField").hidden = p.rule !== "custom";
+  $("posX").value = (p.x * 100).toFixed(1); $("posY").value = (p.y * 100).toFixed(1);
+  $("posWidth").value = (p.width * 100).toFixed(1); $("opacity").value = Math.round(p.opacity * 100);
+  $("opacityLabel").textContent = Math.round(p.opacity * 100) + "%"; $("preset").value = "";
+  const d = currentDoc();
+  let message = "A proporção da imagem é preservada. Percentuais da página visível.";
+  if (p.rule === "custom") {
+    try { parseRanges(p.range); $("pageRange").style.borderColor = ""; }
+    catch (e) { message = e.message; $("pageRange").style.borderColor = "#d92d20"; }
+  }
+  if (d && !matches(p, state.page, d.pageCount)) message += " Esta posição não se aplica à página atual.";
+  const s = getSignature(p.signatureId);
+  if (s && state.viewWidth && geometry(p,s,state.viewWidth,state.viewHeight).adjusted)
+    message += " Nesta página, a posição/tamanho foi ajustada para caber.";
+  $("positionHelp").textContent = message;
+}
+function selectPlacement(id) {
+  if (state.busy) return;
+  state.activePlacement = id; renderPositions(); renderOverlays();
+}
+function addPosition() {
+  if (state.busy) return;
+  const s = getSignature($("addSignatureSelect").value); if (!s) return;
+  const p = {id:uid("p"), signatureId:s.id, rule:"all", range:"1", x:.735, y:.87, width:s.stamp ? .42 : .23, opacity:1};
+  const w = state.viewWidth || 595, h = state.viewHeight || 842;
+  const g = geometry(p,s,w,h); p.x = Math.max(.02, 1 - g.width - .035); p.y = Math.max(.02, 1 - g.height - .05);
+  currentPlacements().push(p); state.activePlacement = p.id;
+  renderPositions(); renderOverlays();
+  toast(currentDoc()&&state.placementScope==="file"?"Posição adicionada somente a este PDF.":"Posição adicionada ao modelo.");
+}
+async function selectDoc(id) {
+  if (state.busy || !state.docs.some(d => d.id === id)) return;
+  state.activeDoc = id; state.page = 1; state.activePlacement=currentPlacements()[0]?.id||null;
+  renderPositions(); await renderPage();
+}
+async function removeDoc(id) {
+  if (state.busy || state.loadingFiles) return;
+  const d = state.docs.find(x => x.id === id); if (!d) return;
+  if (state.renderTask) { try { state.renderTask.cancel(); } catch (_) {} state.renderTask = null; }
+  state.docs = state.docs.filter(x => x.id !== id);
+  if (state.activeDoc === id) { state.activeDoc = state.docs[0]?.id || null; state.page = 1; }
+  await d.pdf.destroy(); renderPositions(); await renderPage();
+}
+async function loadPDFs(files) {
+  if (state.busy || state.loadingFiles) return;
+  if (!state.ready) { toast("Bibliotecas indisponíveis. Verifique a conexão e recarregue.", true); return; }
+  const candidates = Array.from(files).filter(f => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  if (!candidates.length) { toast("Selecione arquivos PDF.", true); return; }
+  state.loadingFiles = true; refreshButtons();
+  const errors = []; let added = 0;
+  for (let i = 0; i < candidates.length; i++) {
+    const f = candidates[i];
+    $("fileSummary").textContent = "Abrindo " + (i+1) + "/" + candidates.length + ": " + f.name;
+    await nextPaint();
+    let task = null;
+    try {
+      if (state.docs.some(d => d.name === f.name && d.fileSize === f.size && d.lastModified === f.lastModified)) continue;
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      task = pdfjsLib.getDocument({data:bytes.slice(), isEvalSupported:false});
+      let protectedPdf = false;
+      task.onPassword = () => { protectedPdf = true; task.destroy(); };
+      let pdf;
+      try { pdf = await task.promise; } catch (e) { if (protectedPdf) throw new Error("PDF protegido por senha."); throw e; }
+      state.docs.push({id:uid("d"),name:f.name,bytes,pdf,pageCount:pdf.numPages,fileSize:f.size,lastModified:f.lastModified,placements:clonePlacements(state.placements)});
+      added++;
+      if (!state.activeDoc) state.activeDoc = state.docs[state.docs.length - 1].id;
+    } catch (e) {
+      errors.push(f.name + ": " + humanError(e));
+      if (task) { try { await task.destroy(); } catch (_) {} }
+    }
+  }
+  state.loadingFiles = false; renderPositions(); await renderPage();
+  if (errors.length) showResult("Alguns PDFs não foram adicionados.", errors, true);
+  if (added) toast(added + " PDF(s) adicionado(s).");
+  else if (!errors.length) toast("Esses arquivos já estão no lote.");
+}
+async function renderPage() {
+  const serial = ++state.renderSerial;
+  if (state.renderTask) { try { state.renderTask.cancel(); } catch (_) {} state.renderTask = null; }
+  const d = currentDoc();
+  $("emptyState").hidden = !!d; $("pageWrap").hidden = !d; $("renderLoading").hidden = !d;
+  if (!d) {
+    $("editorTitle").textContent = "Pré-visualização"; $("pageTotal").textContent = "/ 0"; $("pageInput").value = 1;
+    state.viewWidth = 0; state.viewHeight = 0; $("overlay").replaceChildren(); $("visiblePositions").textContent = "0 posições nesta página";
+    refreshButtons(); updatePositionEditor(); return;
+  }
+  state.page = clamp(state.page,1,d.pageCount);
+  $("editorTitle").textContent = d.name; $("pageInput").value = state.page; $("pageInput").max = d.pageCount;
+  $("pageTotal").textContent = "/ " + d.pageCount; refreshButtons();
+  try {
+    const page = await d.pdf.getPage(state.page);
+    if (serial !== state.renderSerial) return;
+    const raw = page.getViewport({scale:1});
+    const available = Math.max(150, $("stage").clientWidth - (window.innerWidth < 740 ? 32 : 48));
+    const cssWidth = Math.min(available, 1100), scale = cssWidth / raw.width;
+    const viewport = page.getViewport({scale});
+    const canvas = $("pdfCanvas"), ratio = Math.min(window.devicePixelRatio || 1, 2);
+    state.viewWidth = raw.width; state.viewHeight = raw.height;
+    state.cssWidth = viewport.width; state.cssHeight = viewport.height;
+    canvas.width = Math.round(viewport.width * ratio); canvas.height = Math.round(viewport.height * ratio);
+    canvas.style.width = viewport.width + "px"; canvas.style.height = viewport.height + "px";
+    $("pageWrap").style.width = viewport.width + "px"; $("pageWrap").style.height = viewport.height + "px";
+    const task = page.render({canvasContext:canvas.getContext("2d"),viewport,transform:ratio === 1 ? null : [ratio,0,0,ratio,0,0]});
+    state.renderTask = task;
+    await task.promise;
+    if (serial !== state.renderSerial) return;
+    state.renderTask = null; renderOverlays(); updatePositionEditor();
+  } catch (e) {
+    if (serial === state.renderSerial && e.name !== "RenderingCancelledException") toast("Não foi possível visualizar: " + humanError(e), true);
+  } finally { if (serial === state.renderSerial) $("renderLoading").hidden = true; }
+}
+function renderOverlays() {
+  const layer = $("overlay"); layer.replaceChildren();
+  const d = currentDoc(); let count = 0;
+  if (!d || !state.viewWidth) { $("visiblePositions").textContent = "0 posições nesta página"; return; }
+  for (const p of currentPlacements()) {
+    const s = getSignature(p.signatureId);
+    if (!s || !matches(p,state.page,d.pageCount)) continue;
+    count++;
+    const g = geometry(p,s,state.viewWidth,state.viewHeight);
+    const stamp = node("div", "stamp" + (p.id === state.activePlacement ? " selected" : ""));
+    stamp.dataset.id = p.id; stamp.dataset.label = s.name;
+    stamp.style.left = g.x * 100 + "%"; stamp.style.top = g.y * 100 + "%";
+    stamp.style.width = g.width * 100 + "%"; stamp.style.height = g.height * 100 + "%";
+    const img = node("img"); img.src = s.data; img.alt = s.name; img.draggable = false; img.style.opacity = p.opacity;
+    const handle = node("span", "resize-handle"); handle.setAttribute("aria-label", "Redimensionar");
+    stamp.append(img, handle); layer.append(stamp);
+    stamp.onpointerdown = e => startDrag(e,p,stamp,e.target === handle ? "resize" : "move");
+  }
+  $("visiblePositions").textContent = count + (count === 1 ? " posição nesta página" : " posições nesta página");
+}
+function startDrag(e,p,stamp,mode) {
+  if (state.busy || (e.pointerType === "mouse" && e.button !== 0)) return;
+  e.preventDefault(); e.stopPropagation();
+  state.activePlacement = p.id;
+  $("overlay").querySelectorAll(".stamp").forEach(n => n.classList.toggle("selected",n.dataset.id === p.id));
+  renderPositions();
+  const s = getSignature(p.signatureId), g = geometry(p,s,state.viewWidth,state.viewHeight);
+  const bounds = $("pageWrap").getBoundingClientRect();
+  state.dragging = {id:p.id, mode, pointerId:e.pointerId, stamp,
+    startX:e.clientX, startY:e.clientY, x:g.x, y:g.y, width:g.width,
+    rectWidth:bounds.width, rectHeight:bounds.height};
+  stamp.setPointerCapture(e.pointerId); stamp.style.cursor = mode === "move" ? "grabbing" : "nwse-resize";
+  stamp.onpointermove = dragMove; stamp.onpointerup = endDrag; stamp.onpointercancel = endDrag;
+}
+function dragMove(e) {
+  const drag = state.dragging; if (!drag || e.pointerId !== drag.pointerId) return;
+  const p = currentPlacements().find(a => a.id === drag.id), s = getSignature(p?.signatureId); if (!p || !s) return;
+  const dx = (e.clientX - drag.startX) / drag.rectWidth, dy = (e.clientY - drag.startY) / drag.rectHeight;
+  if (drag.mode === "move") { p.x = drag.x + dx; p.y = drag.y + dy; }
+  else {
+    /* Resize pela componente horizontal; a altura sempre mantém a proporção. */
+    const maxWidth = Math.min(1 - drag.x, (1 - drag.y) * state.viewHeight * (s.width / s.height) / state.viewWidth);
+    p.width = clamp(drag.width + dx,.01,Math.max(.01,maxWidth)); p.x = drag.x; p.y = drag.y;
+  }
+  const g = geometry(p,s,state.viewWidth,state.viewHeight);
+  p.x = g.x; p.y = g.y; p.width = g.width;
+  drag.stamp.style.left = g.x * 100 + "%"; drag.stamp.style.top = g.y * 100 + "%";
+  drag.stamp.style.width = g.width * 100 + "%"; drag.stamp.style.height = g.height * 100 + "%";
+  $("posX").value = (p.x*100).toFixed(1); $("posY").value = (p.y*100).toFixed(1); $("posWidth").value = (p.width*100).toFixed(1);
+}
+function endDrag(e) {
+  const drag = state.dragging; if (!drag || drag.pointerId !== e.pointerId) return;
+  try { drag.stamp.releasePointerCapture(e.pointerId); } catch (_) {}
+  state.dragging = null; updatePositionEditor(); renderOverlays();
+}
+function editPlacement(field, value) {
+  const p = currentPlacement(); if (!p || state.busy) return;
+  if (!Number.isFinite(value)) { updatePositionEditor(); return; }
+  if (field === "width") p.width = clamp(value,.01,1);
+  else if (field === "opacity") p.opacity = clamp(value,.1,1);
+  else p[field] = clamp(value,0,1);
+  updatePositionEditor(); renderOverlays();
+}
+function applyPreset(value) {
+  const p = currentPlacement(), s = p && getSignature(p.signatureId); if (!p || !s || state.busy) return;
+  const g = geometry(p,s,state.viewWidth || 595,state.viewHeight || 842), margin = .035;
+  if (value === "br") { p.x = 1-g.width-margin; p.y = 1-g.height-margin; }
+  else if (value === "bl") { p.x = margin; p.y = 1-g.height-margin; }
+  else if (value === "tr") { p.x = 1-g.width-margin; p.y = margin; }
+  else if (value === "tl") { p.x = margin; p.y = margin; }
+  else if (value === "center") { p.x = (1-g.width)/2; p.y = (1-g.height)/2; }
+  updatePositionEditor(); renderOverlays();
+}
+function readDataURL(file) {
+  return new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("Não foi possível ler a imagem.")); reader.readAsDataURL(file); });
+}
+function loadImage(src) {
+  return new Promise((resolve,reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => reject(new Error("Imagem inválida ou não suportada.")); image.src = src; });
+}
+async function prepareSignature(data, removeWhite) {
+  const image = await loadImage(data);
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error("Imagem sem dimensões válidas.");
+  const factor = Math.min(1,2400/Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas = document.createElement("canvas"); canvas.width = Math.max(1,Math.round(image.naturalWidth*factor)); canvas.height = Math.max(1,Math.round(image.naturalHeight*factor));
+  const ctx = canvas.getContext("2d",{willReadFrequently:true}); ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const pixels = ctx.getImageData(0,0,canvas.width,canvas.height), a = pixels.data;
+  let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+  for (let y=0; y<canvas.height; y++) for (let x=0; x<canvas.width; x++) {
+    const i = (y*canvas.width+x)*4;
+    if (removeWhite && a[i]>=242 && a[i+1]>=242 && a[i+2]>=242) a[i+3] = 0;
+    if (a[i+3]>10) { minX=Math.min(minX,x); maxX=Math.max(maxX,x); minY=Math.min(minY,y); maxY=Math.max(maxY,y); }
+  }
+  if (maxX<0) throw new Error("Imagem sem traços visíveis. Desative a remoção de fundo se necessário.");
+  ctx.putImageData(pixels,0,0);
+  minX = Math.max(0,minX-3); minY = Math.max(0,minY-3); maxX = Math.min(canvas.width-1,maxX+3); maxY = Math.min(canvas.height-1,maxY+3);
+  const cropped = document.createElement("canvas"); cropped.width=maxX-minX+1; cropped.height=maxY-minY+1;
+  cropped.getContext("2d").drawImage(canvas,minX,minY,cropped.width,cropped.height,0,0,cropped.width,cropped.height);
+  return {data:cropped.toDataURL("image/png"),width:cropped.width,height:cropped.height};
+}
+async function addImageSignatures(files) {
+  if (state.busy) return;
+  setBusy(true);
+  let count = 0; const errors = [];
+  try {
+  for (const file of Array.from(files)) {
+    if (!/\.(png|jpe?g)$/i.test(file.name) && !/^image\/(png|jpeg)$/.test(file.type)) { errors.push(file.name + ": use PNG ou JPG."); continue; }
+    try {
+      const prepared = await prepareSignature(await readDataURL(file),$("removeWhite").checked);
+      state.signatures.push({id:uid("s"),name:file.name.replace(/\.[^.]+$/,"").slice(0,80),...prepared}); count++;
+    } catch (e) { errors.push(file.name + ": " + humanError(e)); }
+  }
+  renderSignatures();
+  if (count) { $("addSignatureSelect").value=state.signatures[state.signatures.length-1].id; toast(count+" assinatura(s) adicionada(s)."); }
+  if (errors.length) showResult("Algumas imagens não foram adicionadas.",errors,true);
+  } finally { setBusy(false); }
+}
+const drawCanvas = $("drawCanvas"), drawCtx = drawCanvas.getContext("2d");
+let drawPointer = null;
+function drawPoint(e) {
+  const r = drawCanvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*drawCanvas.width/r.width,y:(e.clientY-r.top)*drawCanvas.height/r.height};
+}
+drawCanvas.onpointerdown = e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault(); drawPointer = e.pointerId; drawCanvas.setPointerCapture(e.pointerId);
+  const p = drawPoint(e);
+  drawCtx.strokeStyle=$("drawColor").value; drawCtx.fillStyle=$("drawColor").value;
+  drawCtx.lineWidth=Number($("drawSize").value); drawCtx.lineCap="round"; drawCtx.lineJoin="round";
+  drawCtx.beginPath(); drawCtx.arc(p.x,p.y,drawCtx.lineWidth/2,0,Math.PI*2); drawCtx.fill();
+  drawCtx.beginPath(); drawCtx.moveTo(p.x,p.y);
+};
+drawCanvas.onpointermove = e => {
+  if (drawPointer!==e.pointerId) return; e.preventDefault();
+  const events=e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const sample of events.length ? events : [e]) { const p=drawPoint(sample); drawCtx.lineTo(p.x,p.y); }
+  drawCtx.stroke();
+};
+function finishDraw(e) { if (drawPointer===e.pointerId) { drawPointer=null; try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {} } }
+drawCanvas.onpointerup=finishDraw; drawCanvas.onpointercancel=finishDraw;
+function openDraw() {
+  if (state.busy) return;
+  drawCtx.clearRect(0,0,drawCanvas.width,drawCanvas.height); drawPointer=null;
+  $("drawName").value="Assinatura "+(state.signatures.length+1); $("drawDialog").showModal();
+}
+async function confirmDraw() {
+  if(state.busy)return;
+  setBusy(true);
+  try {
+    const prepared=await prepareSignature(drawCanvas.toDataURL("image/png"),false);
+    const s={id:uid("s"),name:$("drawName").value.trim().slice(0,80)||"Assinatura",...prepared};
+    state.signatures.push(s); renderSignatures(); $("addSignatureSelect").value=s.id;
+    $("drawDialog").close(); toast("Assinatura desenhada adicionada.");
+  } catch(e) { toast(humanError(e),true); }
+  finally { setBusy(false); }
+}
+function showResult(title, details=[], error=false) {
+  const box=$("resultBox"); box.hidden=false; box.className="result"+(error?" error":""); box.replaceChildren(node("strong","",title));
+  if (details.length) { const list=node("ul"); for(const text of details) list.append(node("li","",text)); box.append(list); }
+}
+function csvBlob(rows) {
+  const quote=value=>'"'+String(value ?? "").replace(/"/g,'""')+'"';
+  // Neutraliza fórmulas ao abrir nomes fornecidos pelo usuário em um editor de planilhas.
+  const safe=value=>{ const s=String(value ?? ""); return /^[=+\-@\t\r]/.test(s) ? "'"+s : s; };
+  const columns=rows[0]?.length||0;
+  const content=rows.map(row=>Array.from({length:columns},(_,index)=>quote(safe(row[index]))).join(";")).join("\r\n");
+  return new Blob(["\ufeff"+content],{type:"text/csv;charset=utf-8"});
+}
+function uniqueName(base,used) {
+  let name=base,index=2;
+  while(used.has(name.toLowerCase())) { name=base.replace(/\.pdf$/i,"")+"_"+index+".pdf"; index++; }
+  used.add(name.toLowerCase()); return name;
+}
+
+async function validatePdfBytes(value,expectedPages=null,cancelCheck=null) {
+  const bytes=copyBinary(value);
+  const header=new TextDecoder("ascii").decode(bytes.subarray(0,Math.min(1024,bytes.length)));
+  const tail=new TextDecoder("ascii").decode(bytes.subarray(Math.max(0,bytes.length-4096)));
+  if(!header.includes("%PDF-")||!tail.includes("%%EOF"))throw new Error("PDF de saída sem cabeçalho ou marcador de fim válido.");
+  let task=null,pdf=null;
+  const canvas=document.createElement("canvas");
+  try {
+    task=pdfjsLib.getDocument({data:copyBinary(bytes),isEvalSupported:false});
+    let protectedPdf=false;
+    task.onPassword=()=>{protectedPdf=true;task.destroy();};
+    try{pdf=await task.promise;}catch(e){if(protectedPdf)throw new Error("PDF protegido por senha.");throw e;}
+    if(!pdf.numPages||(expectedPages!==null&&pdf.numPages!==expectedPages))
+      throw new Error("A quantidade de páginas da saída não corresponde à origem.");
+    // Parsear o conteúdo de todas as páginas, além de validar o contêiner.
+    for(let n=1;n<=pdf.numPages;n++) {
+      if(cancelCheck&&cancelCheck())throw new Error("Operação cancelada.");
+      const page=await pdf.getPage(n);await page.getOperatorList();
+      if(n%20===0)await nextPaint();
+    }
+    const samples=Array.from(new Set([1,pdf.numPages]));
+    for(const n of samples) {
+      if(cancelCheck&&cancelCheck())throw new Error("Operação cancelada.");
+      const page=await pdf.getPage(n),raw=page.getViewport({scale:1});
+      const viewport=page.getViewport({scale:Math.min(.55,1000/Math.max(raw.width,raw.height))});
+      canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
+      await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+    }
+    return {pageCount:pdf.numPages,byteLength:bytes.byteLength,samples};
+  } finally {
+    canvas.width=0;canvas.height=0;
+    if(pdf){try{await pdf.destroy();}catch(e){}}
+    else if(task){try{await task.destroy();}catch(e){}}
+  }
+}
+const outputPreviewState={files:[],pdf:null,task:null,renderTask:null,page:1,serial:0,fileSerial:0};
+function updateOutputPreviewButtons() {
+  const p=outputPreviewState;
+  $("outputPreviewPrev").disabled=!p.pdf||p.page<=1;
+  $("outputPreviewNext").disabled=!p.pdf||p.page>=p.pdf.numPages;
+  $("outputPreviewPage").disabled=!p.pdf;
+  $("outputPreviewDownload").disabled=!p.files.length;
+}
+async function closeOutputPreview() {
+  outputPreviewState.serial++;outputPreviewState.fileSerial++;
+  if(outputPreviewState.renderTask){try{outputPreviewState.renderTask.cancel();}catch(e){}outputPreviewState.renderTask=null;}
+  const task=outputPreviewState.task;outputPreviewState.task=null;outputPreviewState.pdf=null;
+  if($("outputPreviewDialog").open)$("outputPreviewDialog").close();
+  if(task){try{await task.destroy();}catch(e){}}
+}
+function openOutputPreview(files=state.lastResults) {
+  if(!files.length||state.busy)return;
+  outputPreviewState.files=files;outputPreviewState.page=1;
+  const select=$("outputPreviewSelect");select.replaceChildren();
+  files.forEach((file,i)=>{const option=node("option","",file.name);option.value=String(i);select.append(option);});
+  if($("diagnosticDialog").open)$("diagnosticDialog").close();
+  if(!$("outputPreviewDialog").open)$("outputPreviewDialog").showModal();
+  loadOutputPreviewFile(0);
+}
+async function loadOutputPreviewFile(index) {
+  const file=outputPreviewState.files[index];if(!file)return;
+  const serial=++outputPreviewState.fileSerial;outputPreviewState.serial++;
+  if(outputPreviewState.renderTask){try{outputPreviewState.renderTask.cancel();}catch(e){}outputPreviewState.renderTask=null;}
+  const old=outputPreviewState.task;outputPreviewState.task=null;outputPreviewState.pdf=null;
+  updateOutputPreviewButtons();$("outputPreviewStatus").textContent="Abrindo "+file.name+"…";
+  if(old){try{await old.destroy();}catch(e){}}
+  if(serial!==outputPreviewState.fileSerial)return;
+  try {
+    const task=pdfjsLib.getDocument({data:copyBinary(file.bytes),isEvalSupported:false});outputPreviewState.task=task;
+    const pdf=await task.promise;
+    if(serial!==outputPreviewState.fileSerial){await task.destroy();return;}
+    outputPreviewState.pdf=pdf;outputPreviewState.page=1;await renderOutputPreviewPage();
+  } catch(e) {if(serial===outputPreviewState.fileSerial)$("outputPreviewStatus").textContent="Não foi possível visualizar: "+humanError(e);}
+}
+async function renderOutputPreviewPage() {
+  const p=outputPreviewState,pdf=p.pdf;if(!pdf)return;
+  const serial=++p.serial;
+  if(p.renderTask){try{p.renderTask.cancel();}catch(e){}p.renderTask=null;}
+  p.page=clamp(p.page,1,pdf.numPages);
+  $("outputPreviewPage").value=p.page;$("outputPreviewPage").max=pdf.numPages;$("outputPreviewTotal").textContent="/ "+pdf.numPages;
+  updateOutputPreviewButtons();
+  try {
+    const page=await pdf.getPage(p.page);if(serial!==p.serial)return;
+    const raw=page.getViewport({scale:1}),available=Math.max(150,$("outputPreviewCanvas").parentElement.clientWidth-32);
+    const viewport=page.getViewport({scale:Math.min(available/raw.width,1.8)});
+    const canvas=$("outputPreviewCanvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    const task=page.render({canvasContext:canvas.getContext("2d"),viewport});p.renderTask=task;await task.promise;
+    if(serial!==p.serial)return;p.renderTask=null;
+    $("outputPreviewStatus").textContent="Página "+p.page+" de "+pdf.numPages+" • visualize antes de usar";
+  } catch(e) {if(serial===p.serial&&e.name!=="RenderingCancelledException")$("outputPreviewStatus").textContent=humanError(e);}
+}
+let diagnosticBusy=false,diagnosticSample=null;
+function setDiagnosticBusy(value) {
+  diagnosticBusy=value;setBusy(value);
+  for(const id of ["diagnosticPick","diagnosticTest","diagnosticClose"])$(id).disabled=value;
+  $("diagnosticView").disabled=value||!diagnosticSample;
+  $("diagnosticDownloadPdf").disabled=value||!diagnosticSample?.isTest;
+}
+async function verifyDownloadedPdf(file) {
+  if(!file||state.busy)return;
+  diagnosticSample=null;setDiagnosticBusy(true);
+  $("diagnosticResult").textContent="Verificando o PDF selecionado…";
+  try {
+    const bytes=copyBinary(await file.arrayBuffer()),check=await validatePdfBytes(bytes);
+    diagnosticSample={files:[{name:safeFilename(file.name,"documento.pdf"),bytes}],isTest:false};
+    $("diagnosticResult").textContent="Estrutura verificada: "+check.pageCount+" página(s), "+sizeText(check.byteLength)+".\nConteúdo de todas as páginas lido; primeira e última renderizadas como amostras.\nSe o Windows continuar bloqueando este arquivo, registre a mensagem e solicite avaliação à TI. Essa verificação não remove a proteção.";
+  } catch(e) {
+    $("diagnosticResult").textContent="Não foi possível validar este PDF:\n"+humanError(e)+"\nEnvie a mensagem e, se autorizado, um exemplo sem dados sensíveis para investigação.";
+  } finally {setDiagnosticBusy(false);}
+}
+
+function testPlacementIsolation() {
+  const source=[{id:"p_teste",signatureId:"s_teste",rule:"all",range:"1",x:.1,y:.2,width:.3,opacity:1}];
+  const a=clonePlacements(source),b=clonePlacements(source);
+  a[0].x=.7;a[0].width=.2;a[0].rule="custom";a[0].range="2";a.push({...a[0],id:"p_teste_2"});
+  if(source[0].x!==.1||b[0].x!==.1||b[0].width!==.3||b[0].rule!=="all"||b.length!==1)
+    throw new Error("Falha no teste de independência das posições.");
+  b[0].y=.8;
+  if(a[0].y!==.2||source[0].y!==.2)throw new Error("Falha no isolamento de posição entre documentos.");
+  return true;
+}
+
+async function testPdfOutput() {
+  if(state.busy)return;
+  diagnosticSample=null;setDiagnosticBusy(true);$("diagnosticResult").textContent="Gerando e verificando o PDF de teste…";
+  try {
+    testPlacementIsolation();
+    const doc=await PDFLib.PDFDocument.create(),font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+    for(let n=1;n<=2;n++) {
+      const page=doc.addPage([595,842]);
+      page.drawText("TESTE DE SAIDA PDF - pagina "+n,{x:50,y:770,size:20,font});
+      page.drawText("Sem assinatura real. Este arquivo nao altera seu lote.",{x:50,y:735,size:11,font});
+      page.drawRectangle({x:330,y:55,width:205,height:75,borderWidth:1,borderColor:PDFLib.rgb(.2,.35,.65)});
+      page.drawText("Bloco visual de teste",{x:344,y:100,size:12,font});
+    }
+    const bytes=copyBinary(await doc.save({useObjectStreams:false,addDefaultPage:false,updateFieldAppearances:false}));
+    const check=await validatePdfBytes(bytes,2),files=[{name:"teste_saida.pdf",bytes}];
+    diagnosticSample={files,isTest:true};
+    $("diagnosticResult").textContent="Teste concluído: isolamento de posições verificado, PDF com "+check.pageCount+" páginas validado.\nBaixe e abra o PDF no ambiente habitual.\nSe a prévia funcionar aqui e o Windows bloquear o download, isso indica um problema diferente da leitura estrutural testada; não confirma, sozinho, a causa do bloqueio.";
+  } catch(e) {$("diagnosticResult").textContent="O teste falhou:\n"+humanError(e);}
+  finally {setDiagnosticBusy(false);}
+}
+function initializeDiagnostics() {
+  $("diagnosticBtn").onclick=()=>{if(state.busy)return;$("diagnosticDialog").showModal();};
+  $("diagnosticClose").onclick=()=>{if(!diagnosticBusy)$("diagnosticDialog").close();};
+  $("diagnosticDialog").addEventListener("cancel",e=>{if(diagnosticBusy)e.preventDefault();});
+  $("diagnosticPick").onclick=()=>$("diagnosticInput").click();
+  $("diagnosticInput").onchange=async e=>{const f=e.target.files[0];e.target.value="";await verifyDownloadedPdf(f);};
+  $("diagnosticTest").onclick=testPdfOutput;
+  $("diagnosticView").onclick=()=>{if(diagnosticSample)openOutputPreview(diagnosticSample.files);};
+  $("diagnosticDownloadPdf").onclick=()=>{if(diagnosticSample?.isTest)downloadBlob(pdfBlob(diagnosticSample.files[0].bytes),diagnosticSample.files[0].name);};
+  $("outputPreviewClose").onclick=closeOutputPreview;
+  $("outputPreviewDialog").addEventListener("cancel",e=>{e.preventDefault();closeOutputPreview();});
+  $("outputPreviewSelect").onchange=e=>loadOutputPreviewFile(Number(e.target.value));
+  $("outputPreviewPrev").onclick=()=>{outputPreviewState.page--;renderOutputPreviewPage();};
+  $("outputPreviewNext").onclick=()=>{outputPreviewState.page++;renderOutputPreviewPage();};
+  $("outputPreviewPage").onchange=e=>{const n=Number(e.target.value);if(Number.isFinite(n)){outputPreviewState.page=n;renderOutputPreviewPage();}};
+  $("outputPreviewDownload").onclick=()=>{const file=outputPreviewState.files[Number($("outputPreviewSelect").value)];if(file)downloadBlob(pdfBlob(file.bytes),file.name);};
+}
+
+
+const downloadQueue={running:false,cancel:false};
+let individualDownloadUI=null;
+function updateIndividualDownloadUI() {
+  const ui=individualDownloadUI;if(!ui)return;
+  const requested=ui.results.filter(file=>file.downloadRequested).length;
+  ui.status.textContent=requested+" de "+ui.results.length+" download(s) solicitado(s). Confirme os arquivos na lista de downloads do navegador.";
+  ui.next.disabled=downloadQueue.running||requested===ui.results.length;
+  ui.next.textContent=ui.results.length===1?"Baixar PDF":"Baixar próximo ("+Math.min(requested+1,ui.results.length)+"/"+ui.results.length+")";
+  ui.all.hidden=ui.results.length<2;ui.all.disabled=downloadQueue.running;
+  ui.stop.hidden=!downloadQueue.running;ui.stop.disabled=downloadQueue.cancel;
+  for(const [file,button] of ui.buttons) {
+    button.disabled=downloadQueue.running;button.textContent=file.downloadRequested?"Baixar novamente":"Baixar PDF";
+  }
+  refreshButtons();
+}
+function requestIndividualDownload(file) {
+  if(!file)return;
+  downloadBlob(pdfBlob(file.bytes),file.name);
+  file.downloadRequested=true;updateIndividualDownloadUI();
+}
+async function downloadAllIndividually(results) {
+  if(downloadQueue.running||state.busy||!results.length)return;
+  if(results.length>1&&!confirm("Serão solicitados "+results.length+" downloads separados de PDF, sem ZIP. O navegador pode pedir permissão para vários downloads. Se algum for bloqueado, use Baixar PDF em cada arquivo. Continuar?"))return;
+  downloadQueue.running=true;downloadQueue.cancel=false;updateIndividualDownloadUI();
+  try {
+    for(const file of results) {
+      if(downloadQueue.cancel)break;
+      requestIndividualDownload(file);
+      await new Promise(resolve=>setTimeout(resolve,850));
+    }
+  } finally {
+    downloadQueue.running=false;updateIndividualDownloadUI();
+    toast(downloadQueue.cancel?"Sequência interrompida. Downloads já solicitados não são cancelados.":"Downloads solicitados. Confirme no navegador; se faltar algum, baixe pelo botão do arquivo.");
+  }
+}
+function renderIndividualDownloads(results) {
+  const container=$("resultBox");
+  const actions=node("div","row");actions.style.flexWrap="wrap";actions.style.marginTop="12px";
+  const next=node("button","small primary","Baixar próximo");
+  const all=node("button","small","Baixar todos, um por um");
+  const stop=node("button","small danger","Parar sequência");stop.hidden=true;
+  const view=node("button","small","Visualizar PDFs");view.onclick=()=>openOutputPreview(results);
+  next.onclick=()=>requestIndividualDownload(results.find(file=>!file.downloadRequested));
+  all.onclick=()=>downloadAllIndividually(results);
+  stop.onclick=()=>{downloadQueue.cancel=true;stop.disabled=true;};
+  actions.append(next,all,stop,view);container.append(actions);
+  const status=node("p","help");status.setAttribute("role","status");container.append(status);
+  const list=node("div","individual-download-list"),buttons=new Map();
+  for(const file of results) {
+    file.downloadRequested=false;
+    const item=node("div","individual-download-item"),info=node("div","grow");
+    info.append(node("div","item-name",file.name),node("div","muted",file.validation.pageCount+" página(s) • "+sizeText(file.bytes.byteLength)));
+    const preview=node("button","small","Visualizar");preview.onclick=()=>openOutputPreview([file]);
+    const button=node("button","small primary","Baixar PDF");button.onclick=()=>requestIndividualDownload(file);
+    buttons.set(file,button);item.append(info,preview,button);list.append(item);
+  }
+  container.append(list);individualDownloadUI={results,next,all,stop,status,buttons};
+  container.append(node("p","help","Se o navegador limitar vários downloads, use o botão de cada PDF. A ferramenta não remove proteções do Windows nem confirma que o download foi concluído."));
+  updateIndividualDownloadUI();
+}
+
+async function exportBatch() {
+  if(state.busy||state.loadingFiles||downloadQueue.running||!state.ready)return;
+  if(!state.docs.length||!state.docs.some(d=>placementsForDoc(d).length)||!$("authorization").checked)return;
+  for(const d of state.docs)for(const p of placementsForDoc(d)) {
+    if(!getSignature(p.signatureId)){toast(d.name+": há uma posição sem assinatura.",true);return;}
+    if(p.rule==="custom") {
+      try{parseRanges(p.range);}
+      catch(e){state.placementScope="file";await selectDoc(d.id);selectPlacement(p.id);toast(d.name+": "+e.message,true);return;}
+    }
+  }
+  state.cancelRequested=false;state.lastReport=null;state.lastResults=[];
+  $("resultBox").hidden=true;$("progressBox").hidden=false;$("progressBar").value=0;$("cancelExport").disabled=false;
+  setBusy(true);
+  const rows=[["arquivo_original","arquivo_saida","status","pagina","posicao","assinatura","regra","ajuste_para_caber","esquerda_percent_modelo","topo_percent_modelo","largura_percent_modelo","observacao","data_hora_exibida","escopo"]];
+  const results=[],errors=[],skipped=[],usedNames=new Set();let appliedCount=0,adjustedCount=0;
+  try {
+    const batchInstant=new Date();
+    for(const s of state.signatures)if(s.stamp)Object.assign(s,await makeNameDateStamp(s.stamp,batchInstant));
+    renderSignatures();renderOverlays();updatePositionEditor();
+    for(let i=0;i<state.docs.length;i++) {
+      if(state.cancelRequested)break;
+      const d=state.docs[i],positions=placementsForDoc(d);
+      $("progressText").textContent="Processando "+(i+1)+"/"+state.docs.length+": "+d.name;await nextPaint();
+      try {
+        const applicable=[];
+        for(let n=1;n<=d.pageCount;n++)for(let j=0;j<positions.length;j++) {
+          const p=positions[j];if(matches(p,n,d.pageCount))applicable.push({pageNumber:n,p,index:j+1});
+        }
+        if(!applicable.length) {
+          skipped.push(d.name+": sem posições ou páginas correspondentes.");
+          rows.push([d.name,"","ignorado","","","","","","","","","Sem posições ou páginas correspondentes","","arquivo"]);
+          continue;
+        }
+        for(let j=0;j<positions.length;j++) {
+          const p=positions[j];
+          if(p.rule==="custom"&&parseRanges(p.range).some(([a,b])=>b>d.pageCount))
+            rows.push([d.name,"","aviso","",j+1,getSignature(p.signatureId).name,ruleLabel(p),"","","","","Páginas inexistentes ignoradas","","arquivo"]);
+        }
+        // Não contorna senha/criptografia nem remove proteções.
+        const pdf=await PDFLib.PDFDocument.load(copyBinary(d.bytes),{ignoreEncryption:false,updateMetadata:false});
+        const images=new Map(),localRows=[];let localAdjusted=0;
+        const outputName=uniqueName(safeFilename(d.name.replace(/\.pdf$/i,"")+safeFilename($("suffix").value,"_assinado_visualmente")+".pdf","documento_assinado.pdf"),usedNames);
+        for(let k=0;k<applicable.length;k++) {
+          if(state.cancelRequested)break;
+          const {pageNumber,p,index}=applicable[k],s=getSignature(p.signatureId);
+          if(!images.has(s.id))images.set(s.id,await pdf.embedPng(s.data));
+          const page=pdf.getPage(pageNumber-1),g=pdfGeometry(page,p,s);
+          page.drawImage(images.get(s.id),{x:g.x,y:g.y,width:g.width,height:g.height,rotate:PDFLib.degrees(g.rotation),opacity:p.opacity});
+          if(g.adjusted)localAdjusted++;
+          localRows.push([d.name,outputName,"aplicado",pageNumber,index,s.name,ruleLabel(p),g.adjusted?"sim":"nao",(p.x*100).toFixed(2),(p.y*100).toFixed(2),(p.width*100).toFixed(2),"Assinatura visual; sem certificado digital",s.dateText||"","arquivo"]);
+          if(k%15===0){$("progressText").textContent="Arquivo "+(i+1)+"/"+state.docs.length+" • aplicação "+(k+1)+"/"+applicable.length;await nextPaint();}
+        }
+        if(state.cancelRequested)break;
+        const bytes=copyBinary(await pdf.save({useObjectStreams:false,addDefaultPage:false,updateFieldAppearances:false}));
+        $("progressText").textContent="Verificando PDF "+(i+1)+"/"+state.docs.length+": "+d.name;await nextPaint();
+        const validation=await validatePdfBytes(bytes,d.pageCount,()=>state.cancelRequested);
+        if(state.cancelRequested)break;
+        results.push({name:outputName,bytes,validation});
+        for(const row of localRows)rows.push(row);
+        appliedCount+=localRows.length;adjustedCount+=localAdjusted;
+      } catch(e) {
+        if(state.cancelRequested)break;
+        const reason=humanError(e);errors.push(d.name+": "+reason);
+        rows.push([d.name,"","erro","","","","","","","","",reason,"","arquivo"]);
+      } finally {$("progressBar").value=Math.round((i+1)/state.docs.length*100);}
+    }
+    if(state.cancelRequested){showResult("Operação cancelada.",["Nenhum download foi iniciado. O lote pode ser executado novamente."],true);return;}
+    state.lastReport=csvBlob(rows);
+    if(!results.length){showResult("Nenhum PDF passou pela geração e verificação.",[...skipped,...errors],true);appendReportButton();return;}
+    if(state.cancelRequested){showResult("Operação cancelada.",["Nenhum download foi iniciado."],true);return;}
+    state.lastResults=results;
+    const details=[results.length+" PDF(s) gerado(s) • "+appliedCount+" aplicação(ões).",
+      "Estrutura de todas as páginas verificada; primeira e última páginas renderizadas como amostras.",
+      "Cada documento é baixado como PDF separado, sem ZIP. Visualize ou use os botões abaixo."];
+    if(adjustedCount)details.push(adjustedCount+" aplicação(ões) ajustada(s) para caber; revise o relatório.");
+    if(skipped.length)details.push(...skipped);
+    if(errors.length)details.push(...errors);
+    showResult(errors.length?"PDFs disponíveis; alguns arquivos falharam.":"PDFs disponíveis para visualizar e baixar.",details,errors.length>0);
+    renderIndividualDownloads(results);
+    appendReportButton();toast("Saídas verificadas. Visualize ou baixe pelo resultado.");
+  } catch(e){showResult(state.cancelRequested?"Operação cancelada.":"Não foi possível finalizar o lote.",[humanError(e)],true);}
+  finally {setBusy(false);$("progressBox").hidden=true;}
+}
+function appendReportButton() {
+  if(!state.lastReport)return;
+  const b=node("button","small","Baixar relatório CSV");b.style.marginLeft="6px";b.onclick=()=>downloadBlob(state.lastReport,"relatorio_assinaturas.csv");$("resultBox").append(b);
+}
+
+// Bloco visual com nome e data: nunca gera certificado, selo de validação ou identidade verificada.
+let stampEditingId=null,stampEmbeddedData=null,stampPreviewSerial=0,stampPreviewTimer=null;
+const STAMP_ZONES=["local","-03:00","-05:00","+00:00","+09:00","+08:00"];
+function pad2(value){return String(value).padStart(2,"0");}
+function zoneOffsetMinutes(zone,instant) {
+  if(zone==="local")return -instant.getTimezoneOffset();
+  if(!STAMP_ZONES.includes(zone))throw new Error("Fuso horário inválido.");
+  const sign=zone[0]==="-"?-1:1;
+  return sign*(Number(zone.slice(1,3))*60+Number(zone.slice(4,6)));
+}
+function offsetLabel(minutes) {
+  const sign=minutes<0?"-":"+",value=Math.abs(minutes);
+  return sign+pad2(Math.floor(value/60))+":"+pad2(value%60);
+}
+function dateTimeAtZone(instant,zone) {
+  const offset=zoneOffsetMinutes(zone,instant),d=new Date(instant.getTime()+offset*60000);
+  return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),
+    hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds(),offset};
+}
+function toDateTimeInput(instant,zone) {
+  const d=dateTimeAtZone(instant,zone);
+  return String(d.year).padStart(4,"0")+"-"+pad2(d.month)+"-"+pad2(d.day)+"T"+pad2(d.hour)+":"+pad2(d.minute)+":"+pad2(d.second);
+}
+function fixedDateParts(value,zone) {
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(value));
+  if(!m)throw new Error("Informe uma data e hora válidas.");
+  const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]),hour=Number(m[4]),minute=Number(m[5]),second=Number(m[6]||0);
+  if(year<1900||year>9999||month<1||month>12||day<1||day>31||hour>23||minute>59||second>59)
+    throw new Error("Data/hora fora dos limites.");
+  const calendar=new Date(Date.UTC(year,month-1,day,hour,minute,second));
+  if(calendar.getUTCFullYear()!==year||calendar.getUTCMonth()+1!==month||calendar.getUTCDate()!==day)
+    throw new Error("A data informada não existe no calendário.");
+  let offset;
+  if(zone==="local") {
+    const local=new Date(year,month-1,day,hour,minute,second);
+    if(local.getFullYear()!==year||local.getMonth()+1!==month||local.getDate()!==day||local.getHours()!==hour||local.getMinutes()!==minute)
+      throw new Error("Horário inexistente no fuso local. Escolha um fuso fixo ou outra hora.");
+    offset=-local.getTimezoneOffset();
+  } else offset=zoneOffsetMinutes(zone,calendar);
+  return {year,month,day,hour,minute,second,offset};
+}
+function stampDateLabel(config,instant) {
+  const d=config.autoDate?dateTimeAtZone(instant,config.zone):fixedDateParts(config.fixedDateTime,config.zone);
+  if(config.style==="compact")return pad2(d.day)+"."+pad2(d.month)+"."+String(d.year).padStart(4,"0")+" "+
+    pad2(d.hour)+":"+pad2(d.minute)+":"+pad2(d.second)+" "+offsetLabel(d.offset);
+  const zone=offsetLabel(d.offset),offset=zone.slice(0,3)+"'"+zone.slice(4,6)+"'";
+  return String(d.year).padStart(4,"0")+"."+pad2(d.month)+"."+pad2(d.day)+" "+
+    pad2(d.hour)+":"+pad2(d.minute)+":"+pad2(d.second)+" "+offset;
+}
+function validateStampConfig(raw) {
+  if(!raw||typeof raw!=="object"||typeof raw.signer!=="string"||typeof raw.autoDate!=="boolean"||!STAMP_ZONES.includes(raw.zone))
+    throw new Error("Configuração do bloco nome/data inválida.");
+  const signer=raw.signer.replace(/\s+/g," ").trim();
+  if(!signer||signer.length>100)throw new Error("Informe o nome do signatário, com até 100 caracteres.");
+  const color=raw.color||"#000000";
+  if(typeof color!=="string"||!/^#[0-9a-f]{6}$/i.test(color))throw new Error("Cor de texto inválida.");
+  const imageData=raw.imageData||null;
+  if(imageData&&(typeof imageData!=="string"||!/^data:image\/(png|jpeg);base64,/.test(imageData)))
+    throw new Error("Imagem do bloco inválida.");
+  const fixedDateTime=typeof raw.fixedDateTime==="string"?raw.fixedDateTime:"";
+  if(!raw.autoDate)fixedDateParts(fixedDateTime,raw.zone);
+  const style=raw.style===undefined?"classic":raw.style;
+  const language=raw.language===undefined?"pt":raw.language;
+  if(!["classic","compact"].includes(style)||!["pt","en"].includes(language))throw new Error("Aparência ou idioma inválido.");
+  for(const field of ["whiteBackground","decoration"])
+    if(raw[field]!==undefined&&typeof raw[field]!=="boolean")throw new Error("Opção de aparência inválida.");
+  return {signer,autoDate:raw.autoDate,zone:raw.zone,fixedDateTime,color,imageData,style,language,
+    whiteBackground:raw.whiteBackground!==false,decoration:raw.decoration!==false};
+}
+function canvasTextLines(ctx,text,maxWidth) {
+  const lines=[];let line="";
+  for(const word of text.split(/\s+/)) {
+    const candidate=line?line+" "+word:word;
+    if(ctx.measureText(candidate).width<=maxWidth){line=candidate;continue;}
+    if(line){lines.push(line);line="";}
+    if(ctx.measureText(word).width<=maxWidth){line=word;continue;}
+    for(const ch of word) {
+      if(ctx.measureText(line+ch).width>maxWidth&&line){lines.push(line);line="";}
+      line+=ch;
+    }
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+function fittedCanvasText(ctx,text,width,maxLines,startSize,minSize,fontFamily,weight) {
+  let size=startSize,lines=[];
+  for(;size>=minSize;size-=2) {
+    ctx.font=(weight||"400")+" "+size+"px "+fontFamily;
+    lines=canvasTextLines(ctx,text,width);
+    if(lines.length<=maxLines)return {size,lines};
+  }
+  // Nunca abrevia o nome: reduz mais a fonte se necessário, mantendo o texto completo.
+  for(size=minSize-2;size>=10;size-=2) {
+    ctx.font=(weight||"400")+" "+size+"px "+fontFamily;
+    lines=canvasTextLines(ctx,text,width);
+    if(lines.length<=maxLines)return {size,lines};
+  }
+  throw new Error("O nome não cabe no bloco com a fonte disponível. Use uma imagem ou ajuste o nome.");
+}
+
+
+function fitStampTextRegion(ctx,text,maxWidth,maxHeight,startSize,maxLines,family) {
+  for(let size=startSize;size>=14;size-=2) {
+    ctx.font="400 "+size+"px "+family;
+    const lines=canvasTextLines(ctx,text,maxWidth),lineHeight=size*1.08;
+    if(lines.length<=maxLines&&lines.length*lineHeight<=maxHeight)return {size,lines,lineHeight};
+  }
+  throw new Error("Nome muito longo para este bloco. Ajuste o nome ou use uma imagem.");
+}
+function drawStampDecoration(ctx) {
+  // Traço decorativo original: não é logotipo nem selo de validação do Adobe.
+  ctx.save();ctx.translate(728,234);ctx.globalAlpha=.17;ctx.strokeStyle="#ee5f6b";
+  ctx.lineWidth=10;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
+  ctx.moveTo(-118,186);ctx.bezierCurveTo(-72,125,32,-93,14,-172);
+  ctx.bezierCurveTo(4,-222,-18,-203,-8,-148);
+  ctx.bezierCurveTo(3,-61,97,71,181,100);
+  ctx.bezierCurveTo(238,123,165,127,100,106);
+  ctx.bezierCurveTo(14,78,-99,142,-118,186);ctx.stroke();ctx.restore();
+}
+
+function stampConfigFromDialog(placeholder=false) {
+  const selected=$("stampImage").value;
+  const imageData=selected==="__embedded__"?stampEmbeddedData:(selected?getSignature(selected)?.data:null);
+  if(selected&& !imageData)throw new Error("A imagem selecionada não está disponível.");
+  return validateStampConfig({signer:$("stampSigner").value.trim()||(placeholder?"Seu nome":""),
+    autoDate:$("stampAuto").checked,zone:$("stampZone").value,fixedDateTime:$("stampFixed").value,
+    color:$("stampColor").value,imageData:imageData||null,
+    style:$("stampStyle").value,language:$("stampLanguage").value,
+    whiteBackground:$("stampWhiteBackground").checked,decoration:$("stampDecoration").checked});
+}
+
+function drawStampTextOneLine(
+  ctx, text, x, y, maxWidth, maxSize, family, weight = "400"
+) {
+  const value = String(text).replace(/\s+/g, " ").trim();
+  let size = maxSize;
+
+  ctx.font = `${weight} ${size}px ${family}`;
+
+  const measured = ctx.measureText(value).width;
+
+  if (measured > maxWidth) {
+    size = Math.max(1, size * maxWidth / measured);
+    ctx.font = `${weight} ${size}px ${family}`;
+  }
+
+  // Compensa pequenas diferenças de arredondamento das fontes.
+  for (
+    let i = 0;
+    i < 8 && ctx.measureText(value).width > maxWidth;
+    i++
+  ) {
+    size = Math.max(1, size * 0.98);
+    ctx.font = `${weight} ${size}px ${family}`;
+  }
+
+  // Desenha o texto completo uma única vez, sem quebra de linha.
+  ctx.fillText(value, x, y, maxWidth);
+}
+
+async function renderStampOneLine(config, instant, compact = false) {
+  const valid = validateStampConfig(config);
+  const dateText = stampDateLabel(valid, instant);
+
+  // Bloco horizontal, semelhante à proporção da imagem enviada.
+  const canvas = document.createElement("canvas");
+  canvas.width = 2400;
+  canvas.height = 260;
+
+  const ctx = canvas.getContext("2d");
+  const family = 'Arial, "Helvetica Neue", "Segoe UI", sans-serif';
+
+  const margin = 28;
+  const splitX = 1110;
+  const leftWidth = splitX - 2 * margin;
+  const rightX = 1175;
+  const rightWidth = canvas.width - rightX - margin;
+
+  if (valid.whiteBackground && !compact) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  if (valid.decoration && !compact) {
+    // Ajusta o traço decorativo existente à nova altura do bloco.
+    ctx.save();
+    ctx.translate(splitX - 360, 10);
+    ctx.scale(0.5, 0.5);
+    drawStampDecoration(ctx);
+    ctx.restore();
+  }
+
+  if (compact) {
+    ctx.strokeStyle = "#bfc9d9";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(splitX + 20, margin);
+    ctx.lineTo(splitX + 20, canvas.height - margin);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = valid.color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  if (valid.imageData) {
+    // Imagens enviadas mantêm seu conteúdo e sua proporção.
+    const image = await loadImage(valid.imageData);
+    const availableHeight = canvas.height - 2 * margin;
+
+    const ratio = Math.min(
+      leftWidth / image.naturalWidth,
+      availableHeight / image.naturalHeight
+    );
+
+    const width = image.naturalWidth * ratio;
+    const height = image.naturalHeight * ratio;
+
+    ctx.drawImage(
+      image,
+      margin + (leftWidth - width) / 2,
+      (canvas.height - height) / 2,
+      width,
+      height
+    );
+  } else {
+    const nameFamily = compact
+      ? '"Segoe Script", "Brush Script MT", cursive'
+      : family;
+
+    // NOME + SOBRENOME sempre juntos em uma única linha.
+    drawStampTextOneLine(
+      ctx,
+      valid.signer,
+      margin,
+      canvas.height / 2,
+      leftWidth,
+      compact ? 145 : 190,
+      nameFamily
+    );
+  }
+
+  // Identificação completa em uma única linha.
+  const signedLine =
+    (valid.language === "en" ? "Signed by " : "Assinado por ") +
+    valid.signer;
+
+  // Data, hora e fuso juntos, sem dividir dateText.
+  const dateLine =
+    (valid.language === "en" ? "Date: " : "Data: ") +
+    dateText;
+
+  // Mesmo X: as duas linhas ficam alinhadas à esquerda.
+  drawStampTextOneLine(
+    ctx, signedLine, rightX, 86, rightWidth, 72, family
+  );
+
+  drawStampTextOneLine(
+    ctx, dateLine, rightX, 178, rightWidth, 72, family
+  );
+
+  // Preserva o rodapé que já existia apenas no estilo compacto.
+  if (compact) {
+    ctx.fillStyle = "#64748b";
+
+    drawStampTextOneLine(
+      ctx,
+      valid.language === "en"
+        ? "Visual signature"
+        : "Assinatura visual",
+      rightX,
+      238,
+      rightWidth,
+      20,
+      family
+    );
+  }
+
+  return {
+    data: canvas.toDataURL("image/png"),
+    width: canvas.width,
+    height: canvas.height,
+    dateText
+  };
+}
+
+async function makeCompactNameDateStamp(config, instant) {
+  return renderStampOneLine(
+    { ...config, style: "compact" },
+    instant,
+    true
+  );
+}
+
+async function makeNameDateStamp(config, instant) {
+  return renderStampOneLine(
+    config,
+    instant,
+    config.style === "compact"
+  );
+}
+
+function syncStampAppearanceControls() {
+  const compact=$("stampStyle").value==="compact";
+  $("stampWhiteBackground").disabled=state.busy||compact;
+  $("stampDecoration").disabled=state.busy||compact;
+}
+
+function syncStampDateControls() {
+  $("stampFixedField").hidden=$("stampAuto").checked;
+  $("stampFixed").disabled=$("stampAuto").checked;
+}
+function openStampDialog(signature=null) {
+  if(state.busy)return;
+  stampEditingId=signature?.id||null;stampEmbeddedData=signature?.stamp?.imageData||null;
+  const config=signature?.stamp;
+  $("stampDialogTitle").textContent=config?"Editar assinatura com nome e data":"Assinatura com nome e data";
+  $("confirmStamp").textContent=config?"Salvar alterações":"Adicionar assinatura";
+  $("stampSigner").value=config?.signer||"";
+  $("stampAuto").checked=config?config.autoDate:true;
+  $("stampZone").value=config?.zone||"local";
+  $("stampFixed").value=config?.fixedDateTime||toDateTimeInput(new Date(),$("stampZone").value);
+  $("stampColor").value=config?.color||"#000000";
+  $("stampStyle").value=config?.style||"classic";
+  $("stampLanguage").value=config?.language||"pt";
+  $("stampWhiteBackground").checked=config?.whiteBackground!==false;
+  $("stampDecoration").checked=config?.decoration!==false;
+  const select=$("stampImage");select.replaceChildren();
+  const typed=node("option","","Nome em texto (como na imagem)");typed.value="";select.append(typed);
+  if(stampEmbeddedData){const saved=node("option","","Imagem salva neste bloco");saved.value="__embedded__";select.append(saved);}
+  for(const s of state.signatures.filter(item=>!item.stamp)){const option=node("option","",s.name);option.value=s.id;select.append(option);}
+  select.value=stampEmbeddedData?"__embedded__":"";
+  syncStampDateControls();syncStampAppearanceControls();$("stampDialog").showModal();updateStampPreview();
+}
+async function updateStampPreview() {
+  const serial=++stampPreviewSerial;
+  try {
+    const config=stampConfigFromDialog(true),rendered=await makeNameDateStamp(config,new Date());
+    if(serial!==stampPreviewSerial||!$("stampDialog").open)return;
+    $("stampPreview").src=rendered.data;
+    $("stampPreviewHelp").textContent="Data exibida: "+rendered.dateText+(config.autoDate?" • será atualizada no início do lote.":" • valor definido manualmente.");
+    $("stampPreviewHelp").style.color="";
+  } catch(e) {
+    if(serial!==stampPreviewSerial)return;
+    $("stampPreviewHelp").textContent=humanError(e);$("stampPreviewHelp").style.color="#b42318";
+  }
+}
+function scheduleStampPreview(){clearTimeout(stampPreviewTimer);stampPreviewTimer=setTimeout(updateStampPreview,130);}
+function closeStampDialog() {if(state.busy)return;stampPreviewSerial++;$("stampDialog").close();}
+async function confirmStamp() {
+  if(state.busy)return;
+  let config;
+  try{config=stampConfigFromDialog(false);}catch(e){toast(humanError(e),true);return;}
+  setBusy(true);
+  try {
+    const rendered=await makeNameDateStamp(config,new Date());
+    let signature=state.signatures.find(s=>s.id===stampEditingId);
+    if(signature)Object.assign(signature,{name:config.signer,stamp:config,...rendered});
+    else {signature={id:uid("s"),name:config.signer,stamp:config,...rendered};state.signatures.push(signature);}
+    renderSignatures();$("addSignatureSelect").value=signature.id;renderPositions();renderOverlays();
+    stampPreviewSerial++;$("stampDialog").close();
+    toast(stampEditingId?"Bloco de assinatura atualizado.":"Assinatura com nome e data adicionada. Agora adicione uma posição.");
+  }catch(e){toast(humanError(e),true);}
+  finally{setBusy(false);}
+}
+
+function saveTemplate() {
+  if(state.busy||!state.signatures.length)return;
+  const model={type:"assina-pdf-visual",version:1,createdAt:new Date().toISOString(),
+    signatures:state.signatures.map(s=>({id:s.id,name:s.name,data:s.data,stamp:s.stamp||undefined})),
+    placements:clonePlacements(currentPlacements())};
+  downloadBlob(new Blob([JSON.stringify(model,null,2)],{type:"application/json"}),"modelo_assinaturas.json");
+  toast("Modelo salvo. Ele contém as imagens das assinaturas; proteja este arquivo.");
+}
+async function importTemplate(file) {
+  if(!file||state.busy)return;
+  if(file.size>30*1024*1024){toast("Modelo muito grande: limite de 30 MB.",true);return;}
+  setBusy(true);
+  try {
+    const model=JSON.parse(await file.text());
+    if(model.type!=="assina-pdf-visual"||model.version!==1||!Array.isArray(model.signatures)||!Array.isArray(model.placements))throw new Error("Modelo incompatível.");
+    if(model.signatures.length>50||model.placements.length>200)throw new Error("Modelo excede o limite de 50 assinaturas / 200 posições.");
+    if((state.signatures.length||state.placements.length||state.docs.length)&&!confirm("Abrir este modelo substitui a lista compartilhada de assinaturas e o modelo para novos arquivos. As posições dos PDFs carregados são mantidas quando suas assinaturas ainda existirem no modelo. Posições que referenciam assinaturas ausentes serão removidas. Continuar?"))return;
+    const signatures=[],placements=[],signatureIds=new Set(),placementIds=new Set();
+    for(const raw of model.signatures) {
+      if(typeof raw.id!=="string"||!raw.id||signatureIds.has(raw.id)||typeof raw.name!=="string"||typeof raw.data!=="string"||!/^data:image\/(png|jpeg);base64,/.test(raw.data))throw new Error("Assinatura inválida no modelo.");
+      let prepared,stamp;
+      if(raw.stamp) {
+        stamp=validateStampConfig(raw.stamp);
+        if(stamp.imageData) { const image=await prepareSignature(stamp.imageData,false);stamp.imageData=image.data; }
+        prepared=await makeNameDateStamp(stamp,new Date());
+      } else prepared=await prepareSignature(raw.data,false);
+      signatureIds.add(raw.id);
+      signatures.push({id:raw.id,name:raw.name.trim().slice(0,80)||"Assinatura",...prepared,...(stamp?{stamp}: {})});
+    }
+    for(const raw of model.placements) {
+      if(typeof raw.id!=="string"||!raw.id||placementIds.has(raw.id)||!signatureIds.has(raw.signatureId)||!["all","first","last","custom"].includes(raw.rule))throw new Error("Posição inválida no modelo.");
+      for(const field of ["x","y","width","opacity"])if(typeof raw[field]!=="number"||!Number.isFinite(raw[field]))throw new Error("Coordenada inválida no modelo.");
+      if(raw.x<0||raw.x>1||raw.y<0||raw.y>1||raw.width<.01||raw.width>1||raw.opacity<.1||raw.opacity>1)throw new Error("Coordenadas fora dos limites.");
+      if(raw.rule==="custom")parseRanges(raw.range);
+      placementIds.add(raw.id);placements.push({id:raw.id,signatureId:raw.signatureId,rule:raw.rule,range:String(raw.range||"1"),x:raw.x,y:raw.y,width:raw.width,opacity:raw.opacity});
+    }
+    state.signatures=signatures;state.placements=placements;state.placementScope="global";
+    for(const d of state.docs)d.placements=placementsForDoc(d).filter(p=>signatureIds.has(p.signatureId));
+    state.activePlacement=placements[0]?.id||null;
+    renderSignatures();renderPositions();renderOverlays();toast("Modelo carregado. Use Aplicar modelo aos PDFs para copiar suas posições.");
+  }catch(e){toast("Não foi possível abrir o modelo: "+humanError(e),true);}
+  finally { setBusy(false); }
+}
+
+$("createNameDate").onclick=()=>openStampDialog();
+$("closeStamp").onclick=$("cancelStamp").onclick=closeStampDialog;
+$("confirmStamp").onclick=confirmStamp;
+["stampSigner","stampColor","stampFixed"].forEach(id=>$(id).addEventListener("input",scheduleStampPreview));
+$("stampImage").onchange=updateStampPreview;
+["stampStyle","stampLanguage","stampWhiteBackground","stampDecoration"].forEach(id=>$(id).addEventListener("change",()=>{syncStampAppearanceControls();updateStampPreview();}));
+$("stampPhotoStyle").onclick=()=>{
+  if(state.busy)return;
+  $("stampStyle").value="classic";$("stampLanguage").value="en";
+  $("stampColor").value="#000000";$("stampWhiteBackground").checked=true;$("stampDecoration").checked=true;
+  $("stampImage").value="";syncStampAppearanceControls();updateStampPreview();
+};
+$("stampAuto").onchange=()=>{syncStampDateControls();updateStampPreview();};
+$("stampZone").onchange=()=>{
+  if($("stampAuto").checked)$("stampFixed").value=toDateTimeInput(new Date(),$("stampZone").value);
+  updateStampPreview();
+};
+$("stampDialog").addEventListener("cancel",event=>{if(state.busy)event.preventDefault();else stampPreviewSerial++;});
+
+
+// Apenas preferências do tutorial são persistidas. Arquivos e assinaturas não são armazenados.
+const TUTORIAL_STORAGE_KEY="assinaPdf.tutorial.v1";
+const TUTORIAL_STEPS=[
+  {
+    "category": "Boas-vindas",
+    "title": "Vamos conhecer o programa?",
+    "text": "Este tutorial apresenta cada recurso, um por vez, e destaca a área correspondente da tela. Você não precisa carregar documentos nem criar assinaturas agora.",
+    "targets": [],
+    "note": "Durante o tutorial, os controles do programa ficam protegidos contra cliques. As prévias são ilustrativas: seus PDFs, assinaturas e posições não são alterados. Use Próximo, Anterior ou o seletor de etapas."
+  },
+  {
+    "category": "Antes de começar",
+    "title": "Assinatura visual e processamento local",
+    "text": "O programa insere uma aparência visual de assinatura no PDF. Ele não usa certificado, não verifica a identidade do signatário e não gera validação pelo Adobe. Os arquivos são processados pelo código da aplicação no navegador.",
+    "targets": [
+      "#noticePanel"
+    ],
+    "note": "As bibliotecas são carregadas da internet. Use somente com autorização; alterar o PDF pode invalidar assinaturas digitais existentes."
+  },
+  {
+    "category": "PDFs",
+    "title": "Adicionar vários PDFs",
+    "text": "Clique em Adicionar PDFs ou arraste vários arquivos para esta área. O aplicativo prepara a lista e a quantidade de páginas de cada documento.",
+    "targets": [
+      "#pdfDrop"
+    ],
+    "note": "PDFs protegidos por senha não são suportados nesta versão. Arquivos grandes podem consumir bastante memória do navegador."
+  },
+  {
+    "category": "PDFs",
+    "title": "Selecionar e remover documentos",
+    "text": "A lista mostra nome, tamanho e quantidade de páginas. Clique em um documento para visualizá-lo. O botão × remove o documento do lote, sem apagar o arquivo original.",
+    "targets": [
+      "#fileList",
+      "#pdfPanel"
+    ],
+    "illustration": "Exemplo de lista:\nDocumento.pdf · 12 páginas\nClique para visualizar · × para retirar do lote"
+  },
+  {
+    "category": "Pré-visualização",
+    "title": "Navegar entre as folhas",
+    "text": "Use as setas para ir à página anterior ou seguinte. Também é possível digitar o número da página. A numeração começa em 1.",
+    "targets": [
+      "#pageNav"
+    ],
+    "controls": [
+      {
+        "id": "pageInput",
+        "label": "Número da página",
+        "sample": "1"
+      }
+    ]
+  },
+  {
+    "category": "Pré-visualização",
+    "title": "Conferir a página e suas assinaturas",
+    "text": "A área central mostra o PDF selecionado e as posições que se aplicam à página atual. Confira mais de uma página e mais de um documento antes de gerar o lote.",
+    "targets": [
+      "#stage"
+    ],
+    "note": "Sem um PDF carregado, aparece uma orientação no lugar da página. As assinaturas não transformam toda a página em imagem."
+  },
+  {
+    "category": "Assinaturas",
+    "title": "Enviar uma imagem da assinatura",
+    "text": "Use Enviar imagem para cadastrar uma ou várias assinaturas em PNG ou JPG. Elas ficam disponíveis para uso em várias posições.",
+    "targets": [
+      "#chooseSignature"
+    ],
+    "note": "PNG transparente costuma produzir um resultado melhor. Cadastre apenas assinaturas cujo uso esteja autorizado."
+  },
+  {
+    "category": "Assinaturas",
+    "title": "Remover o fundo branco",
+    "text": "Com esta opção marcada, o aplicativo torna transparente o fundo quase branco das imagens enviadas e corta as margens vazias. Desmarque se precisar preservar áreas brancas da imagem.",
+    "targets": [
+      "#removeWhite"
+    ],
+    "controls": [
+      {
+        "id": "removeWhite",
+        "label": "Remover fundo branco",
+        "sample": true
+      }
+    ]
+  },
+  {
+    "category": "Assinaturas",
+    "title": "Desenhar uma assinatura",
+    "text": "O botão Desenhar abre uma área para assinar com mouse, toque ou caneta. Informe uma identificação, escolha cor e espessura, use Limpar para refazer e confirme para cadastrar.",
+    "targets": [
+      "#drawSignature"
+    ],
+    "controls": [
+      {
+        "id": "drawName",
+        "label": "Identificação",
+        "sample": "Minha assinatura"
+      },
+      {
+        "id": "drawColor",
+        "label": "Cor"
+      },
+      {
+        "id": "drawSize",
+        "label": "Espessura"
+      },
+      {
+        "id": "clearDraw",
+        "label": "Refazer o desenho"
+      }
+    ]
+  },
+  {
+    "category": "Nome e data",
+    "title": "Criar o bloco em estilo Adobe",
+    "text": "Use Texto padrão — como na imagem para exibir o nome grande à esquerda e nome, data e hora à direita. Fundo branco e traço vermelho claro são opcionais. Não exige certificado e não produz validação do Adobe.",
+    "targets": [
+      "#createNameDate"
+    ],
+    "example": "stamp",
+    "controls": [
+      {
+        "id": "stampStyle",
+        "label": "Aparência",
+        "sample": "classic"
+      },
+      {
+        "id": "stampPhotoStyle",
+        "label": "Aplicar o estilo da imagem"
+      }
+    ]
+  },
+  {
+    "category": "Nome e data",
+    "title": "Informar o nome do signatário",
+    "text": "No formulário do bloco, informe o nome completo que será exibido no PDF. O nome é texto informado pelo usuário; não é obtido ou validado por um certificado.",
+    "targets": [
+      "#createNameDate"
+    ],
+    "controls": [
+      {
+        "id": "stampSigner",
+        "label": "Nome do signatário",
+        "sample": "Seu nome completo"
+      }
+    ]
+  },
+  {
+    "category": "Nome e data",
+    "title": "Escolher a parte gráfica",
+    "text": "Para ficar como na imagem, use Nome em texto. Uma imagem de assinatura cadastrada também pode ocupar a coluna esquerda. O modo Compacto mantém a aparência anterior.",
+    "targets": [
+      "#createNameDate"
+    ],
+    "controls": [
+      {
+        "id": "stampImage",
+        "label": "Parte gráfica à esquerda"
+      }
+    ],
+    "note": "O bloco Texto padrão usa letras sem serifa, grandes e regulares; não transforma o nome em uma assinatura manuscrita."
+  },
+  {
+    "category": "Nome e data",
+    "title": "Data automática ou data definida",
+    "text": "Com a opção automática marcada, o lote usa a data/hora do computador no início da geração. Para informar uma data manualmente, desmarque a opção e preencha o campo de data/hora.",
+    "targets": [
+      "#createNameDate"
+    ],
+    "controls": [
+      {
+        "id": "stampAuto",
+        "label": "Data/hora automática no início do lote",
+        "sample": true
+      },
+      {
+        "id": "stampFixed",
+        "label": "Data/hora definida — disponível no modo manual",
+        "sample": "__now__"
+      }
+    ],
+    "note": "O mesmo instante é usado em todos os blocos automáticos do lote. No estilo Texto padrão, a data é AAAA.MM.DD e o fuso aparece como −03'00'. Não é um carimbo de tempo certificado."
+  },
+  {
+    "category": "Nome e data",
+    "title": "Escolher o fuso horário",
+    "text": "Escolha o fuso do computador ou um deslocamento UTC fixo, incluindo UTC−05:00. O texto do estilo Texto padrão inclui data, hora, segundos e fuso no formato da imagem.",
+    "targets": [
+      "#createNameDate"
+    ],
+    "controls": [
+      {
+        "id": "stampZone",
+        "label": "Fuso horário",
+        "sample": "-03:00"
+      }
+    ],
+    "note": "Os fusos fixos não aplicam regras regionais de horário de verão. O fuso do computador depende da configuração do sistema."
+  },
+  {
+    "category": "Assinaturas",
+    "title": "Cor, edição e remoção",
+    "text": "Ajuste a cor, o idioma, o fundo branco e o traço decorativo. Aplicar estilo da imagem restaura texto preto, aparência padrão, nome em texto e inglês. O lápis reabre a configuração do bloco.",
+    "targets": [
+      "#signatureList",
+      "#signaturePanel"
+    ],
+    "controls": [
+      {
+        "id": "stampColor",
+        "label": "Cor do texto do bloco"
+      }
+    ],
+    "illustration": "Na lista de assinaturas:\n✎ Editar ou renomear\n× Remover a assinatura e suas posições",
+    "note": "A imagem de assinatura é compartilhada pelo lote; suas posições continuam independentes por arquivo."
+  },
+  {
+    "category": "Posições",
+    "title": "Adicionar uma posição",
+    "text": "Em Editar posições de, mantenha Arquivo selecionado para editar somente o PDF ativo. Escolha a assinatura e clique em Adicionar posição. Cada arquivo mantém suas próprias posições, tamanhos, opacidades e regras de páginas.",
+    "targets": [
+      "#addPosition"
+    ],
+    "controls": [
+      {
+        "id": "positionScope",
+        "label": "Escopo da edição",
+        "sample": "file"
+      },
+      {
+        "id": "addSignatureSelect",
+        "label": "Assinatura a posicionar"
+      }
+    ],
+    "note": "Para preparar um modelo para arquivos futuros, use Modelo para novos arquivos. Editar esse modelo não altera PDFs já carregados."
+  },
+  {
+    "category": "Posições",
+    "title": "Selecionar a posição e trocar a assinatura",
+    "text": "Clique em uma posição da lista para editá-la. O campo Assinatura desta posição permite trocar sua imagem sem precisar excluir e recriar a posição.",
+    "targets": [
+      "#placementSignature",
+      "#positionList",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "placementSignature",
+        "label": "Assinatura desta posição"
+      }
+    ]
+  },
+  {
+    "category": "Posições",
+    "title": "Mover e redimensionar visualmente",
+    "text": "Depois de cadastrar uma posição e carregar um PDF, arraste a assinatura sobre a página para movê-la. Puxe o canto azul inferior direito para aumentar ou reduzir seu tamanho.",
+    "targets": [
+      "#stage"
+    ],
+    "illustration": "Arraste a imagem → mover\nPuxe o canto azul ↘ redimensionar",
+    "note": "No modo Arquivo selecionado, arrastar e redimensionar afetam somente este PDF. Os outros documentos permanecem como estavam."
+  },
+  {
+    "category": "Posições",
+    "title": "Posicionamento rápido",
+    "text": "Use os locais prontos para colocar a assinatura nos cantos superiores ou inferiores, ou no centro. Depois faça os ajustes finos arrastando ou usando os percentuais.",
+    "targets": [
+      "#preset",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "preset",
+        "label": "Posicionamento rápido",
+        "sample": "br"
+      }
+    ]
+  },
+  {
+    "category": "Posições",
+    "title": "Ajustar por percentuais",
+    "text": "Esquerda e Topo definem a distância até o canto superior esquerdo da assinatura. Largura controla seu tamanho em relação à largura da página visível.",
+    "targets": [
+      "#posX",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "posX",
+        "label": "Esquerda (%)",
+        "sample": "60"
+      },
+      {
+        "id": "posY",
+        "label": "Topo (%)",
+        "sample": "80"
+      },
+      {
+        "id": "posWidth",
+        "label": "Largura (%)",
+        "sample": "30"
+      }
+    ],
+    "note": "A proporção da imagem é preservada. Em páginas de tamanhos diferentes, o aplicativo pode reduzir ou reposicionar a assinatura para mantê-la dentro dos limites."
+  },
+  {
+    "category": "Posições",
+    "title": "Controlar a opacidade",
+    "text": "O controle de opacidade torna a assinatura mais transparente ou mais sólida. Ele se aplica à posição selecionada, não a todas as assinaturas ao mesmo tempo.",
+    "targets": [
+      "#opacity",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "opacity",
+        "label": "Opacidade",
+        "sample": "100"
+      }
+    ]
+  },
+  {
+    "category": "Folhas",
+    "title": "Escolher em quais páginas aplicar",
+    "text": "Cada posição tem sua própria regra: todas as páginas, primeira página, última página ou páginas específicas. A última página é calculada separadamente para cada PDF do lote.",
+    "targets": [
+      "#pageRule",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "pageRule",
+        "label": "Aplicar em",
+        "sample": "all"
+      }
+    ]
+  },
+  {
+    "category": "Folhas",
+    "title": "Informar páginas e intervalos",
+    "text": "Escolha Páginas específicas para digitar números e intervalos, como 1, 3-5, 8. A numeração começa em 1. Use a regra Última página, e não a palavra 'última' no campo de intervalos.",
+    "targets": [
+      "#pageRange",
+      "#pageRule",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "pageRule",
+        "label": "Regra",
+        "sample": "custom"
+      },
+      {
+        "id": "pageRange",
+        "label": "Páginas / intervalos",
+        "sample": "1, 3-5, 8"
+      }
+    ],
+    "note": "Páginas inexistentes são ignoradas em cada PDF. Regras inválidas bloqueiam a geração; documentos sem nenhuma aplicação são registrados como ignorados."
+  },
+  {
+    "category": "Posições",
+    "title": "Duplicar ou excluir uma posição",
+    "text": "Duplicar cria outra posição com a mesma assinatura e regra, pronta para ser ajustada em outro local. Excluir remove somente a posição selecionada, sem apagar a imagem cadastrada.",
+    "targets": [
+      "#duplicatePosition",
+      "#positionsPanel"
+    ],
+    "controls": [
+      {
+        "id": "duplicatePosition",
+        "label": "Reutilizar a configuração"
+      },
+      {
+        "id": "removePosition",
+        "label": "Remover só a posição"
+      }
+    ]
+  },
+  {
+    "category": "Lotes",
+    "title": "Copiar posições sem criar dependência",
+    "text": "Copiar para outros PDFs reutiliza as posições do arquivo ativo, após confirmação. A cópia substitui as posições dos arquivos de destino, mas cada PDF continua independente: ajustes posteriores em um não afetam os demais.",
+    "targets": [
+      "#copyPositions",
+      "#positionsPanel"
+    ],
+    "note": "No modo Modelo para novos arquivos, o mesmo botão passa a Aplicar modelo aos PDFs. Só essa ação explícita atualiza documentos já carregados.",
+    "controls": [
+      {
+        "id": "copyPositions",
+        "label": "Copiar explicitamente"
+      }
+    ]
+  },
+  {
+    "category": "Modelos",
+    "title": "Salvar um modelo reutilizável",
+    "text": "Salvar modelo exporta um JSON com as assinaturas e as posições do escopo que está sendo editado: arquivo selecionado ou modelo para novos arquivos. Não inclui os PDFs.",
+    "targets": [
+      "#saveTemplate"
+    ],
+    "note": "O modelo contém nomes e imagens de assinaturas: é sensível e deve ser protegido. A data automática é atualizada quando um novo lote é gerado."
+  },
+  {
+    "category": "Modelos",
+    "title": "Abrir um modelo",
+    "text": "Abrir modelo importa as assinaturas e o modelo para novos arquivos. Para copiar suas posições a PDFs já carregados, confirme Aplicar modelo aos PDFs. Posições que referenciam assinaturas ausentes no modelo são removidas após sua confirmação.",
+    "targets": [
+      "#importTemplate"
+    ],
+    "note": "A lista de imagens de assinaturas é compartilhada. Remover uma assinatura também remove suas posições em todos os arquivos; editar uma imagem/bloco altera essa imagem onde for utilizada."
+  },
+  {
+    "category": "Saída",
+    "title": "Baixar PDFs separados",
+    "text": "Todos os documentos são disponibilizados como PDFs individuais, sem ZIP. Use Baixar PDF em cada arquivo ou Baixar próximo para solicitar um de cada vez. Baixar todos, um por um solicita os arquivos em sequência.",
+    "targets": [
+      "#suffix",
+      "#exportPanel"
+    ],
+    "controls": [
+      {
+        "id": "suffix",
+        "label": "Sufixo dos arquivos"
+      }
+    ],
+    "note": "O navegador pode limitar downloads múltiplos. Se isso ocorrer, use o botão de cada arquivo. Uma solicitação não confirma que o arquivo foi salvo."
+  },
+  {
+    "category": "Saída",
+    "title": "Confirmar a autorização",
+    "text": "Antes de gerar, marque que você tem autorização para usar as assinaturas e entende que a alteração do PDF pode invalidar assinaturas digitais existentes.",
+    "targets": [
+      "#authorization"
+    ],
+    "controls": [
+      {
+        "id": "authorization",
+        "label": "Confirmar a autorização"
+      }
+    ],
+    "note": "Esta confirmação não é uma validação de identidade nem substitui o processo de aprovação da empresa."
+  },
+  {
+    "category": "Saída",
+    "title": "Gerar os PDFs em lote",
+    "text": "Cada PDF usa suas próprias posições. A ferramenta verifica a estrutura e renderiza amostras antes de disponibilizar os resultados. Os botões de download solicitam PDFs separados, sem arquivo compactado.",
+    "targets": [
+      "#exportBtn"
+    ],
+    "note": "Se o botão estiver desabilitado, confira os documentos, as posições, a autorização e o carregamento das bibliotecas. Revise os PDFs gerados antes de utilizá-los."
+  },
+  {
+    "category": "Saída",
+    "title": "Acompanhar e cancelar",
+    "text": "Durante a geração, aparecem uma barra de progresso, o documento em processamento e o botão Cancelar. O cancelamento interrompe o lote sem iniciar o download.",
+    "targets": [
+      "#progressBox",
+      "#exportBtn",
+      "#exportPanel"
+    ],
+    "controls": [
+      {
+        "id": "cancelExport",
+        "label": "Disponível durante a geração"
+      }
+    ],
+    "note": "Parar sequência interrompe apenas os próximos pedidos de download. Downloads já solicitados ao navegador não são cancelados por esse botão."
+  },
+  {
+    "category": "Saída",
+    "title": "Consultar o relatório e os resultados",
+    "text": "Visualizar PDFs abre a saída dentro da ferramenta, com seleção de arquivo e navegação por páginas. Baixe o lote ou cada PDF pela prévia. O CSV registra aplicações por arquivo/página, ajustes, erros e datas inseridas.",
+    "targets": [
+      "#resultBox",
+      "#exportPanel"
+    ],
+    "illustration": "Saída do lote:\nPDFs gerados\nrelatorio_assinaturas.csv\nAjustes, arquivos ignorados e erros",
+    "note": "Diagnóstico verifica PDFs ou gera um PDF de teste. O relatório CSV é um download separado. A verificação não remove bloqueios do Windows e não comprova autenticidade."
+  },
+  {
+    "category": "Ajuda",
+    "title": "Reabrir a ajuda e este tutorial",
+    "text": "Como usar abre o guia rápido. Tutorial guiado reinicia esta apresentação a qualquer momento. Você também pode acessar o tutorial dentro da ajuda.",
+    "targets": [
+      "#tutorialBtn",
+      "#modelActions"
+    ],
+    "note": "Anterior e Próximo navegam em sequência; o seletor permite ir direto a uma etapa. Fechar ou Esc guarda o ponto para continuar depois, se o navegador permitir."
+  },
+  {
+    "category": "Tudo pronto",
+    "title": "Agora você pode começar",
+    "text": "Você conheceu os recursos do programa. Comece com um PDF de teste, cadastre uma assinatura, escolha a posição e as folhas e confira o resultado antes de executar um lote real.",
+    "targets": [],
+    "note": "Ao concluir ou pular, o tutorial deixa de abrir automaticamente neste navegador, se o armazenamento local estiver disponível. Somente essa preferência e a etapa são salvas — nunca seus PDFs ou assinaturas."
+  }
+];
+const tourState={active:false,index:0,memory:null,storageAvailable:true,target:null,frame:null,
+  scrollX:0,scrollY:0,stageX:0,stageY:0,returnFocus:null};
+function isValidTutorialProgress(value) {
+  return !!value&&value.version===1&&["in_progress","paused","completed","skipped"].includes(value.status)&&
+    Number.isInteger(value.index)&&value.index>=0&&value.index<TUTORIAL_STEPS.length;
+}
+function readTutorialProgress() {
+  let text=null;
+  try {text=window.localStorage.getItem(TUTORIAL_STORAGE_KEY);}
+  catch(e) {tourState.storageAvailable=false;}
+  if(text) {
+    try {const value=JSON.parse(text);if(isValidTutorialProgress(value))return value;}
+    catch(e) { /* Preferência corrompida: reiniciar o tutorial, sem desativar o armazenamento. */ }
+  }
+  return isValidTutorialProgress(tourState.memory)?tourState.memory:null;
+}
+function saveTutorialProgress(status,index) {
+  const value={version:1,status,index:clamp(index,0,TUTORIAL_STEPS.length-1)};
+  tourState.memory=value;
+  try {window.localStorage.setItem(TUTORIAL_STORAGE_KEY,JSON.stringify(value));tourState.storageAvailable=true;return true;}
+  catch(e){tourState.storageAvailable=false;return false;}
+}
+function findTutorialTarget(step) {
+  for(const selector of step.targets||[]) {
+    const target=document.querySelector(selector);
+    if(!target||target.closest("#tutorialDialog"))continue;
+    const rect=target.getBoundingClientRect(),style=window.getComputedStyle(target);
+    if(target.getClientRects().length&&rect.width>1&&rect.height>1&&style.visibility!=="hidden"&&style.display!=="none")return target;
+  }
+  return null;
+}
+function makeTutorialExample(step) {
+  const example=$("tourExample");example.replaceChildren();
+  const hasContent=step.example||step.illustration||(step.controls&&step.controls.length);
+  example.hidden=!hasContent;if(!hasContent)return;
+  example.append(node("div","tour-example-label","Prévia ilustrativa · seus dados não são alterados"));
+  if(step.example==="stamp") {
+    const block=node("div","tour-stamp-sample");block.append(node("div","tour-stamp-name","Seu nome"));
+    const info=node("div","tour-stamp-info");info.append(node("div","","Assinado por"),node("strong","","Seu nome completo"),
+      node("div","","Data: AAAA.MM.DD"),node("div","","HH:MM:SS −03'00'"),node("div","","Assinatura visual"));block.append(info);example.append(block);
+  }
+  for(const control of step.controls||[]) {
+    const original=$(control.id);if(!original)continue;
+    const field=node("div","tour-field");field.append(node("span","tour-field-label",control.label||""));
+    const clone=original.cloneNode(true);
+    // Remover IDs evita colisões com o formulário real; nenhum handler é copiado.
+    for(const item of [clone,...clone.querySelectorAll("*")]) {
+      for(const attr of ["id","name","for","autofocus","aria-labelledby","aria-describedby","aria-controls"])item.removeAttribute(attr);
+      if(item.matches("input,select,textarea,button")){item.disabled=true;item.setAttribute("tabindex","-1");}
+    }
+    clone.hidden=false;
+    if(control.sample!==undefined) {
+      const value=control.sample==="__now__"?toDateTimeInput(new Date(),"local"):control.sample;
+      if(clone.type==="checkbox")clone.checked=!!value;
+      else if("value" in clone)clone.value=String(value);
+    }
+    clone.setAttribute("aria-label",control.label||"Prévia ilustrativa");
+    field.append(clone);example.append(field);
+  }
+  if(step.illustration)example.append(node("div","tour-illustration",step.illustration));
+}
+function overlapArea(a,b) {
+  return Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*
+    Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+}
+function chooseTourCardPosition(viewWidth,viewHeight,width,height,target) {
+  const margin=12,gap=15;
+  const centered={x:Math.max(margin,(viewWidth-width)/2),y:Math.max(margin,(viewHeight-height)/2)};
+  if(!target)return centered;
+  if(viewWidth<700)return {x:Math.max(margin,(viewWidth-width)/2),y:Math.max(margin,viewHeight-height-margin)};
+  const middleX=target.x+(target.width-width)/2,middleY=target.y+(target.height-height)/2;
+  const candidates=[
+    {x:target.x+target.width+gap,y:middleY},
+    {x:target.x-width-gap,y:middleY},
+    {x:middleX,y:target.y+target.height+gap},
+    {x:middleX,y:target.y-height-gap},
+    {x:viewWidth-width-margin,y:margin},
+    {x:margin,y:margin},
+    {x:(viewWidth-width)/2,y:viewHeight-height-margin}
+  ];
+  let best=centered,score=Infinity;
+  for(const candidate of candidates) {
+    const x=clamp(candidate.x,margin,Math.max(margin,viewWidth-width-margin));
+    const y=clamp(candidate.y,margin,Math.max(margin,viewHeight-height-margin));
+    const rect={x,y,width,height};
+    const intersection=overlapArea(rect,target);
+    const movement=Math.abs(x-candidate.x)+Math.abs(y-candidate.y);
+    const nextScore=intersection*20+movement;
+    if(nextScore<score){score=nextScore;best={x,y};}
+  }
+  return best;
+}
+function positionTutorial() {
+  if(!tourState.active||!$("tutorialDialog").open)return;
+  const viewWidth=window.innerWidth,viewHeight=window.innerHeight;
+  const card=$("tourCard"),spotlight=$("tourSpotlight"),veil=$("tourVeil");
+  const target=findTutorialTarget(TUTORIAL_STEPS[tourState.index]);tourState.target=target;
+  let rect=null;
+  if(target) {
+    const source=target.getBoundingClientRect();
+    const x=Math.max(5,source.left-7),y=Math.max(5,source.top-7);
+    const right=Math.min(viewWidth-5,source.right+7),bottom=Math.min(viewHeight-5,source.bottom+7);
+    if(right>x&&bottom>y)rect={x,y,width:right-x,height:bottom-y};
+  }
+  // Mantém as duas camadas no DOM para trocar o escurecimento sem cortes.
+  spotlight.hidden=false;veil.hidden=false;
+  spotlight.style.opacity=rect?"1":"0";veil.style.opacity=rect?"0":"1";
+  if(rect) {
+    spotlight.style.left=rect.x+"px";spotlight.style.top=rect.y+"px";
+    spotlight.style.width=rect.width+"px";spotlight.style.height=rect.height+"px";
+  }
+  const place=chooseTourCardPosition(viewWidth,viewHeight,card.offsetWidth,card.offsetHeight,rect);
+  card.style.left=place.x+"px";card.style.top=place.y+"px";
+}
+function scheduleTutorialPosition() {
+  if(!tourState.active||tourState.frame!==null)return;
+  tourState.frame=requestAnimationFrame(()=>{tourState.frame=null;positionTutorial();});
+}
+function commitTutorialStep(index,focus=true) {
+  if(!tourState.active)return;
+  tourState.index=clamp(index,0,TUTORIAL_STEPS.length-1);
+  const step=TUTORIAL_STEPS[tourState.index];
+  saveTutorialProgress("in_progress",tourState.index);
+  $("tourCategory").textContent=step.category;
+  $("tourTitle").textContent=step.title;
+  $("tourDescription").textContent=step.text;
+  $("tourStepCount").textContent="Etapa "+(tourState.index+1)+" de "+TUTORIAL_STEPS.length;
+  const percent=Math.round((tourState.index+1)/TUTORIAL_STEPS.length*100);
+  $("tourProgress").style.width=percent+"%";
+  $("tourProgressContainer").setAttribute("aria-valuenow",String(percent));
+  $("tourProgressContainer").setAttribute("aria-valuetext","Etapa "+(tourState.index+1)+" de "+TUTORIAL_STEPS.length);
+  $("tourPrev").disabled=tourState.index===0;
+  $("tourNext").textContent=tourState.index===TUTORIAL_STEPS.length-1?"Começar a usar ✓":"Próximo →";
+  $("tourSkip").hidden=tourState.index===TUTORIAL_STEPS.length-1;
+  $("tourJump").value=String(tourState.index);
+  let note=step.note||"";
+  if(!tourState.storageAvailable)note+=(note?"\n\n":"")+"O navegador não permitiu gravar a preferência do tutorial. Ele poderá reaparecer ao reabrir o arquivo.";
+  $("tourNote").textContent=note;$("tourNote").hidden=!note;
+  makeTutorialExample(step);
+  $("tourCard").querySelector(".tour-content").scrollTop=0;
+  const target=findTutorialTarget(step);
+  if(target)target.scrollIntoView({behavior:tutorialReducedMotion()?"instant":"smooth",block:"center",inline:"nearest"});
+  positionTutorial();
+  const serial=tourState.motionSerial;
+  requestAnimationFrame(()=>{
+    if(tourState.active&&serial===tourState.motionSerial) {
+      positionTutorial();$("tutorialDialog").dataset.motionReady="true";
+      if(focus)$("tourTitle").focus({preventScroll:true});
+    }
+  });
+}
+
+// Animações curtas e canceláveis: cliques rápidos não reproduzem etapas antigas.
+function tutorialReducedMotion() {
+  return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function cancelTutorialMotion() {
+  if(tourState.motionTimer!=null){clearTimeout(tourState.motionTimer);tourState.motionTimer=null;}
+  for(const animation of tourState.contentAnimations||[])animation.cancel();
+  tourState.contentAnimations=[];
+}
+function tutorialAnimatedNodes() {
+  return [$("tourCategory").parentElement,$("tourCard").querySelector(".tour-content")];
+}
+function renderTutorialStep(index,focus=true) {
+  if(!tourState.active)return;
+  const next=clamp(index,0,TUTORIAL_STEPS.length-1);
+  const nodes=tutorialAnimatedNodes();
+  const currentOpacity=nodes.map(element=>Number(window.getComputedStyle(element).opacity)||0);
+  cancelTutorialMotion();
+  const serial=++tourState.motionSerial;
+  const first=!tourState.hasPresented;
+  tourState.index=next; // Navegação rápida sempre parte da última etapa solicitada.
+  $("tourPrev").disabled=next===0;
+  $("tourNext").textContent=next===TUTORIAL_STEPS.length-1?"Começar a usar ✓":"Próximo →";
+  const immediate=first||tutorialReducedMotion()||nodes.some(element=>typeof element.animate!=="function");
+  if(immediate) {
+    commitTutorialStep(next,focus);tourState.hasPresented=true;
+    if(first&&!tutorialReducedMotion()&&typeof $("tourCard").animate==="function")
+      tourState.enterAnimation=$("tourCard").animate(
+        [{opacity:0,transform:"translateY(10px) scale(.985)"},{opacity:1,transform:"translateY(0) scale(1)"}],
+        {duration:280,easing:"cubic-bezier(.22,1,.36,1)"});
+    return;
+  }
+  tourState.contentAnimations=nodes.map((element,i)=>element.animate(
+    [{opacity:currentOpacity[i]},{opacity:0}],
+    {duration:100,easing:"ease-out",fill:"forwards"}));
+  tourState.motionTimer=setTimeout(()=>{
+    tourState.motionTimer=null;
+    if(!tourState.active||serial!==tourState.motionSerial)return;
+    cancelTutorialMotion();
+    commitTutorialStep(next,focus);tourState.hasPresented=true;
+    tourState.contentAnimations=nodes.map(element=>element.animate(
+      [{opacity:0,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:210,easing:"cubic-bezier(.22,1,.36,1)"}));
+  },100);
+}
+
+function startTutorial(index=0,automatic=false) {
+  if(tourState.active)return;
+  if(state.busy||state.loadingFiles) {if(!automatic)toast("Aguarde a operação atual para abrir o tutorial.");return;}
+  if(document.querySelector("dialog[open]")) {if(!automatic)toast("Feche a janela atual para abrir o tutorial.");return;}
+  if(typeof $("tutorialDialog").showModal!=="function"){if(!automatic)toast("Use um navegador recente para o tutorial guiado.",true);return;}
+  tourState.scrollX=window.scrollX;tourState.scrollY=window.scrollY;
+  tourState.stageX=$("stage").scrollLeft;tourState.stageY=$("stage").scrollTop;
+  tourState.returnFocus=document.activeElement&&document.activeElement!==document.body?document.activeElement:$("tutorialBtn");
+  cancelTutorialMotion();
+  if(tourState.enterAnimation){tourState.enterAnimation.cancel();tourState.enterAnimation=null;}
+  tourState.motionSerial=(tourState.motionSerial||0)+1;tourState.hasPresented=false;
+  delete $("tutorialDialog").dataset.motionReady;
+  $("tourVeil").hidden=false;$("tourVeil").style.opacity="1";
+  $("tourSpotlight").hidden=false;$("tourSpotlight").style.opacity="0";
+  tourState.active=true;
+  try{$("tutorialDialog").showModal();}
+  catch(e){tourState.active=false;toast("Não foi possível abrir o tutorial neste navegador.",true);return;}
+  renderTutorialStep(index);
+}
+function endTutorial(status="paused") {
+  if(!tourState.active)return;
+  const persisted=saveTutorialProgress(status,tourState.index);
+  tourState.active=false;tourState.motionSerial=(tourState.motionSerial||0)+1;
+  cancelTutorialMotion();
+  if(tourState.enterAnimation){tourState.enterAnimation.cancel();tourState.enterAnimation=null;}
+  if(tourState.frame!==null){cancelAnimationFrame(tourState.frame);tourState.frame=null;}
+  const finish=()=>{
+    for(const animation of tourState.exitAnimations||[])animation.cancel();
+    tourState.exitAnimations=[];tourState.exitTimer=null;
+    if($("tutorialDialog").open)$("tutorialDialog").close();
+    $("tourSpotlight").hidden=true;tourState.target=null;
+    delete $("tutorialDialog").dataset.motionReady;
+    window.scrollTo({left:tourState.scrollX,top:tourState.scrollY,behavior:"instant"});
+    $("stage").scrollLeft=tourState.stageX;$("stage").scrollTop=tourState.stageY;
+    if(tourState.returnFocus?.isConnected)tourState.returnFocus.focus({preventScroll:true});
+    if(status==="completed")toast("Tutorial concluído. Você pode revê-lo em Tutorial guiado.");
+    else if(status==="skipped")toast(persisted?"Tutorial pulado. Reabra pelo botão Tutorial guiado.":"Tutorial pulado. O navegador não guardou a preferência; ele poderá reaparecer.");
+    else toast(persisted?"Tutorial pausado. Continuará deste ponto ao reabrir o programa.":"Tutorial fechado. Você pode reabri-lo em Tutorial guiado.");
+  };
+  if(!tutorialReducedMotion()&&$("tutorialDialog").open&&typeof $("tourCard").animate==="function") {
+    tourState.exitAnimations=[$("tourCard"),$("tourSpotlight"),$("tourVeil")].map(element=> {
+      const opacity=Number(window.getComputedStyle(element).opacity)||0;
+      return element.animate([{opacity},{opacity:0}],{duration:160,easing:"ease-in",fill:"forwards"});
+    });
+    tourState.exitTimer=setTimeout(finish,160);
+  } else finish();
+}
+function nextTutorialStep() {
+  if(tourState.index===TUTORIAL_STEPS.length-1)endTutorial("completed");
+  else renderTutorialStep(tourState.index+1);
+}
+function initializeTutorial() {
+  const select=$("tourJump");select.replaceChildren();
+  TUTORIAL_STEPS.forEach((step,index)=>{const option=node("option","",(index+1)+". "+step.title);option.value=String(index);select.append(option);});
+  $("tutorialBtn").onclick=()=>startTutorial(0);
+  $("helpTutorialBtn").onclick=()=>{$("helpDialog").close();startTutorial(0);};
+  $("tourPrev").onclick=()=>renderTutorialStep(tourState.index-1);
+  $("tourNext").onclick=nextTutorialStep;
+  $("tourSkip").onclick=()=>endTutorial("skipped");
+  $("tourClose").onclick=()=>endTutorial("paused");
+  $("tourJump").onchange=e=>renderTutorialStep(Number(e.target.value));
+  $("tutorialDialog").addEventListener("cancel",e=>{e.preventDefault();endTutorial("paused");});
+  $("tutorialDialog").addEventListener("close",()=>{if(tourState.active)endTutorial("paused");});
+  $("tutorialDialog").addEventListener("keydown",e=>{
+    if(!tourState.active||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.matches("select,input,textarea"))return;
+    if(e.key==="ArrowRight"){e.preventDefault();nextTutorialStep();}
+    if(e.key==="ArrowLeft"){e.preventDefault();if(tourState.index>0)renderTutorialStep(tourState.index-1);}
+  });
+  $("tutorialDialog").addEventListener("wheel",e=>{if(!e.target.closest("#tourCard"))e.preventDefault();},{passive:false});
+  window.addEventListener("resize",scheduleTutorialPosition);
+  window.addEventListener("scroll",scheduleTutorialPosition,true);
+  const resizeObserver=window.ResizeObserver?new ResizeObserver(scheduleTutorialPosition):null;
+  if(resizeObserver)resizeObserver.observe($("tourCard"));
+  window.setTimeout(()=>{
+    const progress=readTutorialProgress();
+    if(!progress||["paused","in_progress"].includes(progress.status))startTutorial(progress?.index||0,true);
+  },450);
+}
+
+$("choosePdf").onclick=()=>$("pdfInput").click();
+$("pdfInput").onchange=async e=>{const files=Array.from(e.target.files);e.target.value="";await loadPDFs(files);};
+$("chooseSignature").onclick=()=>$("signatureInput").click();
+$("signatureInput").onchange=async e=>{const files=Array.from(e.target.files);e.target.value="";await addImageSignatures(files);};
+$("drawSignature").onclick=openDraw;
+$("closeDraw").onclick=$("cancelDraw").onclick=()=>$("drawDialog").close();
+$("clearDraw").onclick=()=>{drawCtx.clearRect(0,0,drawCanvas.width,drawCanvas.height);drawPointer=null;};
+$("confirmDraw").onclick=confirmDraw;
+$("helpBtn").onclick=()=>$("helpDialog").showModal();$("closeHelp").onclick=()=>$("helpDialog").close();
+$("addPosition").onclick=addPosition;
+$("positionScope").onchange=e=>setPlacementScope(e.target.value);
+$("copyPositions").onclick=copyPositionsToDocuments;
+$("prevPage").onclick=()=>{if(!state.busy&&state.page>1){state.page--;renderPage();}};
+$("nextPage").onclick=()=>{const d=currentDoc();if(!state.busy&&d&&state.page<d.pageCount){state.page++;renderPage();}};
+$("pageInput").onchange=()=>{const d=currentDoc();if(!d||state.busy)return;state.page=clamp(Math.round(Number($("pageInput").value)||1),1,d.pageCount);renderPage();};
+$("posX").onchange=()=>editPlacement("x",Number($("posX").value)/100);
+$("posY").onchange=()=>editPlacement("y",Number($("posY").value)/100);
+$("posWidth").onchange=()=>editPlacement("width",Number($("posWidth").value)/100);
+$("opacity").oninput=()=>editPlacement("opacity",Number($("opacity").value)/100);
+$("preset").onchange=()=>applyPreset($("preset").value);
+$("placementSignature").onchange=()=>{const p=currentPlacement();if(p&&!state.busy){p.signatureId=$("placementSignature").value;renderPositions();renderOverlays();}};
+$("pageRule").onchange=()=>{const p=currentPlacement();if(p&&!state.busy){p.rule=$("pageRule").value;if(p.rule==="custom"&&!p.range)p.range=String(state.page);renderPositions();renderOverlays();}};
+$("pageRange").oninput=()=>{const p=currentPlacement();if(p&&!state.busy){p.range=$("pageRange").value;updateRangeFeedback();renderOverlays();}};
+$("pageRange").onchange=()=>{renderPositions();renderOverlays();};
+function updateRangeFeedback() {
+  const p=currentPlacement();if(!p)return;
+  try{parseRanges(p.range);$("pageRange").style.borderColor="";$("positionHelp").textContent="Páginas inexistentes são ignoradas em cada PDF.";}
+  catch(e){$("pageRange").style.borderColor="#d92d20";$("positionHelp").textContent=e.message;}
+}
+$("duplicatePosition").onclick=()=>{const p=currentPlacement();if(!p||state.busy)return;const copy={...p,id:uid("p"),x:clamp(p.x+.02,0,1),y:clamp(p.y+.02,0,1)};currentPlacements().push(copy);state.activePlacement=copy.id;renderPositions();renderOverlays();};
+$("removePosition").onclick=()=>{if(state.busy)return;replaceCurrentPlacements(currentPlacements().filter(p=>p.id!==state.activePlacement));state.activePlacement=currentPlacements()[0]?.id||null;renderPositions();renderOverlays();};
+$("authorization").onchange=refreshButtons;$("exportBtn").onclick=exportBatch;
+$("cancelExport").onclick=()=>{state.cancelRequested=true;$("cancelExport").disabled=true;$("progressText").textContent="Cancelando…";};
+$("saveTemplate").onclick=saveTemplate;
+$("importTemplate").onclick=()=>$("templateInput").click();
+$("templateInput").onchange=async e=>{const file=e.target.files[0];e.target.value="";await importTemplate(file);};
+const drop=$("pdfDrop");
+["dragenter","dragover"].forEach(event=>drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(event=>drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>loadPDFs(e.dataTransfer.files));
+// Evita que o navegador navegue para um PDF solto fora da área de upload.
+window.addEventListener("dragover",e=>e.preventDefault());
+window.addEventListener("drop",e=>e.preventDefault());
+let resizeTimer=null;
+window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(currentDoc()&&!state.dragging&&!state.busy)renderPage();},200);});
+window.addEventListener("beforeunload",e=>{if(state.busy||downloadQueue.running){e.preventDefault();e.returnValue="";}});
+if(window.pdfjsLib&&window.PDFLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  state.ready=true;$("connectionDot").className="dot ready";
+  $("connectionText").textContent="Pronto • processamento local • bibliotecas externas carregadas";
+} else {
+  $("connectionDot").className="dot error";
+  $("connectionText").textContent="Bibliotecas não carregaram. Conecte-se à internet e recarregue; CDNs podem estar bloqueadas pela TI.";
+}
+renderFileList();renderSignatures();renderPositions();
+initializeDiagnostics();
+initializeTutorial();
+</script>
+</body>
+</html>
