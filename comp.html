@@ -333,7 +333,7 @@ let user=entraProfile?{
   tenantId:entraProfile.tenantId||'',
   role:cachedUser?.id===entraProfile.id?cachedUser.role||'':''
 }:null;
-const isAdmin=()=>!!user&&user.name.trim().toLowerCase()==='felippe braga'&&user.role==='ADMIN';
+const isAdmin=()=>!!user&&['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase())&&user.role==='ADMIN';
 const isFullView=()=>!user||isAdmin()||user.role==='HSEQ';
 let view='dash',F={},chart;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -475,7 +475,7 @@ function askUser(){
     <select class="sel" id="f2" name="role" aria-label="Role / Department" required>
       <option value="">Select role / department</option>
       ${ROLES.map(r=>`<option value="${r}" ${user.role===r?'selected':''}>${r}</option>`).join('')}
-      ${user.name.trim().toLowerCase()==='felippe braga'?`<option value="ADMIN" ${user.role==='ADMIN'?'selected':''}>ADMIN</option>`:''}
+      ${['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase())?`<option value="ADMIN" ${user.role==='ADMIN'?'selected':''}>ADMIN</option>`:''}
     </select>
     <button class="btn" style="width:100%;margin-top:10px" id="go" type="submit">SAVE ROLE</button>
     <button class="btn g" style="width:100%;margin-top:10px" id="signout" type="button">SIGN OUT</button>
@@ -486,7 +486,7 @@ function askUser(){
   const go=async e=>{
     e.preventDefault();const r=roleInput.value;
     if(!r){roleInput.setCustomValidity('Select your role / department.');roleInput.reportValidity();roleInput.focus();return}
-    if(r==='ADMIN'&&user.name.trim().toLowerCase()!=='felippe braga'){roleInput.value='';toast('ADMIN is reserved for Felippe Braga');return}
+    if(r==='ADMIN'&&!['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase())){roleInput.value='';toast('ADMIN is reserved for Felippe Braga, Vanderson and Diego');return}
     roleInput.setCustomValidity('');
     user={...user,role:r};localStorage.setItem('rcUser',JSON.stringify(user));
     submit.disabled=true;submit.textContent='SAVING...';
@@ -1135,7 +1135,7 @@ async function startApp(){
     if(savedRole)user.role=savedRole;
   }
   if(user.role&&!ROLES.includes(user.role)&&user.role!=='ADMIN')user.role='';
-  if(user.role==='ADMIN'&&user.name.trim().toLowerCase()!=='felippe braga')user.role='';
+  if(user.role==='ADMIN'&&!['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase()))user.role='';
   localStorage.setItem('rcUser',JSON.stringify(user));
   setUser();
   if(user&&!isFullView())view='tasks';
