@@ -447,7 +447,7 @@ const initializeSupabase=async()=>{
     .subscribe(status=>setConnection(status==='SUBSCRIBED'));
 };
 // Supabase initialization is started by startApp() after Entra profile validation.
-const snapshot=()=>{const n=new Date(),t=totals();w('monthly/'+ym(n.getFullYear(),n.getMonth()),{co:t.CO,base:t.base,by:user.name,at:Date.now()})};
+const snapshot=()=>{const n=new Date(),t=totals(),pct=t.base?Number((t.CO/t.base*100).toFixed(1)):0;w('monthly/'+ym(n.getFullYear(),n.getMonth()),{co:t.CO,base:t.base,pct,by:user.name,at:Date.now()})};
 /* ---------- user ---------- */
 function setUser(){
   $('#un').textContent=user?user.name:'—';
@@ -701,17 +701,18 @@ function bindMapEditor(){
 }
 function dash(){const t=totals(),p=t.base?Math.round(t.CO/t.base*100):0;
 const K=[['TOTAL PROGRESS',p+'%','#2563eb'],['MODULES ACTIVE',t.mods,'#7c3aed'],['LINES',t.n,'#0f172a'],['CO',t.CO,'#10b981'],['NC',t.NC,'#ef4444'],['NV',t.NV,'#64748b'],['NA',t.NA,'#f59e0b']];
-let h=`<div class="view"><h1>Regulatory Compliance Dashboard</h1><div class="sub">FPSO Gato do Mato • Pre-Ops • S-Curve counts lines with status CO per month (Level 4 schedule)</div><div class="kp">`+K.map((k,i)=>`<div class="k" style="--i:${i};--c:${k[2]}"><small>${k[0]}</small><div data-n="${parseInt(k[1])}" data-s="${String(k[1]).includes('%')?'%':''}">0</div></div>`).join('')+`</div>
-<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">📈 S-Curve — Accumulated CO by month</h2>${isAdmin()?`<button class="btn" id="edit-monthly-goals" type="button">⚙ SET MONTHLY TARGETS</button>`:``}</div><div class="cw"><canvas id="ch"></canvas></div><div class="cws">`+CW.map(c=>`<span>${c}</span>`).join('')+`</div></div>
+let h=`<div class="view"><h1>Regulatory Compliance Dashboard</h1><div class="sub">FPSO Gato do Mato • Pre-Ops • Monthly consolidated completion percentage against the applicable requirements</div><div class="kp">`+K.map((k,i)=>`<div class="k" style="--i:${i};--c:${k[2]}"><small>${k[0]}</small><div data-n="${parseInt(k[1])}" data-s="${String(k[1]).includes('%')?'%':''}">0</div></div>`).join('')+`</div>
+<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">📈 S-Curve — Consolidated progress (%) by month</h2>${isAdmin()?`<button class="btn" id="edit-monthly-goals" type="button">⚙ SET MONTHLY TARGETS</button>`:``}</div><div class="cw"><canvas id="ch"></canvas></div><div class="cws">`+CW.map(c=>`<span>${c}</span>`).join('')+`</div></div>
 <div class="sec">DOCS</div><div class="strip">`+G[0].m.map((_,i)=>tile('doc'+i,i)).join('')+`</div>
 <div class="sec" style="display:flex;align-items:center;justify-content:space-between;gap:10px">KEY PLAN — GDM ${isAdmin()&&!mapEditMode?`<button class="btn" id="edit-vessel-map" type="button" style="padding:8px 12px;font-size:11px">✥ EDIT MAP</button>`:''}</div>`+mapMarkup()+`
 <div class="sec">MÓDULOS</div><div class="strip">`+['mod0','mod1','mod2','mod3'].map((id,i)=>tile(id,i)).join('')+`</div></div>`;
 return h}
 function after(){const goalsButton=$('#edit-monthly-goals');if(goalsButton&&isAdmin())goalsButton.onclick=monthlyGoalsModal;bindMapEditor();document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,sf=e.dataset.s,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900);e.textContent=Math.round(to*(1-Math.pow(1-k,3)))+sf;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});drawChart()}
-function drawChart(){const c=$('#ch');if(!c)return;const t=totals(),now=new Date(),ci=MONTHS.findIndex(m=>ym(...m)===ym(now.getFullYear(),now.getMonth()));
-let last=0;const act=MONTHS.map((m,i)=>{const v=S.monthly[ym(...m)];if(v)last=v.co;return ci>=0&&i>ci&&!v?null:(i>ci&&ci>=0?null:last)});
-const plan=MONTHS.map(m=>{const v=S.monthlyGoals?.[ym(...m)];return v===undefined||v===null?null:Number(v)});
-chart&&chart.destroy();chart=new Chart(c,{type:'line',data:{labels:MONTHS.map(lab),datasets:[{label:'Actual (CO accumulated)',data:act,borderColor:'#10b981',backgroundColor:'#10b98133',fill:true,tension:.4,borderWidth:3,pointRadius:4},{label:'Planned (indicative)',data:plan,borderColor:'#2563eb',borderDash:[6,5],tension:.4,pointRadius:0,borderWidth:2}]},options:{maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,title:{display:true,text:'Lines CO'}}}}})}
+function drawChart(){const c=$('#ch');if(!c)return;const now=new Date(),ci=MONTHS.findIndex(m=>ym(...m)===ym(now.getFullYear(),now.getMonth()));
+// The achieved curve is a weighted consolidated percentage: total CO lines divided by all applicable lines (excluding NA / not-applicable rows).
+let last=null;const act=MONTHS.map((m,i)=>{const v=S.monthly[ym(...m)];if(v){const pct=Number.isFinite(Number(v.pct))?Number(v.pct):(Number(v.base)>0?Number(v.co||0)/Number(v.base)*100:null);if(pct!==null)last=Number(pct.toFixed(1))}return ci>=0&&i>ci?null:last});
+const plan=MONTHS.map(m=>{const v=S.monthlyGoals?.[ym(...m)];return v===undefined||v===null||v===''?null:Number(v)});
+chart&&chart.destroy();chart=new Chart(c,{type:'line',data:{labels:MONTHS.map(lab),datasets:[{label:'Achieved — consolidated completion (%)',data:act,borderColor:'#10b981',backgroundColor:'#10b98133',fill:true,tension:.4,borderWidth:3,pointRadius:4,spanGaps:false},{label:'Planned (%)',data:plan,borderColor:'#2563eb',borderDash:[6,5],tension:.4,pointRadius:0,borderWidth:2,spanGaps:false}]},options:{maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,min:0,max:100,ticks:{callback:value=>value+'%'},title:{display:true,text:'Completion (%)'}}},plugins:{tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)}%`}}}}})}
 /* Persistent row selection while filtering/paging within a module */
 const bulkSelected={};
 const selectedFor=id=>bulkSelected[id]||(bulkSelected[id]=new Set());
@@ -774,11 +775,11 @@ function monthlyGoalsModal(){
    const key=ym(y,m),value=S.monthlyGoals?.[key];
    return `<label style="display:grid;grid-template-columns:1fr minmax(110px,180px);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)">
      <span><b>${lab([y,m])}</b><small style="display:block;color:var(--muted);font-size:11px">${key}</small></span>
-     <input class="in" type="number" min="0" step="1" inputmode="numeric" autocomplete="off" tabindex="0" data-goal-month="${key}" value="${value===undefined||value===null?'':esc(value)}" placeholder="e.g. 120" aria-label="Cumulative CO target for ${key}">
+     <input class="in" type="number" min="0" max="100" step="0.1" inputmode="decimal" autocomplete="off" tabindex="0" data-goal-month="${key}" value="${value===undefined||value===null?'':esc(value)}" placeholder="e.g. 75" aria-label="Monthly progress target percentage for ${key}">
    </label>`;
  }).join('');
- const [o,close]=modal(`<h2>⚙ Monthly CO targets</h2>
-   <p class="sub" style="margin:6px 0 14px">Set the cumulative number of lines expected to reach CO by the end of each month. Blank fields remove that month's target.</p>
+ const [o,close]=modal(`<h2>⚙ Monthly progress targets (%)</h2>
+   <p class="sub" style="margin:6px 0 14px">Set the consolidated completion percentage expected by the end of each month (0–100%). Blank fields remove that month's target.</p>
    <div style="max-height:55vh;overflow:auto;padding-right:4px">${rows}</div>
    <div class="bar" style="justify-content:flex-end;margin:18px 0 0">
      <button class="btn g" id="cancel-monthly-goals" type="button">CANCEL</button>
@@ -794,8 +795,8 @@ function monthlyGoalsModal(){
      const key=input.dataset.goalMonth,raw=input.value.trim();
      if(raw===''){delete next[key];continue}
      const value=Number(raw);
-     if(!Number.isSafeInteger(value)||value<0){
-       input.focus();toast(`Invalid target for ${key}: enter a whole number ≥ 0`);return;
+     if(!Number.isFinite(value)||value<0||value>100){
+       input.focus();toast(`Invalid target for ${key}: enter a percentage from 0 to 100`);return;
      }
      next[key]=value;
    }
