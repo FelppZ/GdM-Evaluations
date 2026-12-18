@@ -80,40 +80,16 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 @media(max-width:1050px){aside{width:240px;padding:20px 16px}main{padding:22px 20px}}
 @media(max-width:760px){header{height:auto;min-height:72px;padding:12px 15px}.layout{display:block}aside{position:static;width:auto;height:auto;min-height:0;border-bottom:1px solid #334155;display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:15px 20px}.progress-title{width:100%}.ring{width:65px;height:65px;margin:0}.percent{font-size:17px}.progress-copy{text-align:left;margin-top:4px}.progress-ratio{text-align:left;font-size:18px}.progress-bar{display:none}main{padding:21px 14px 40px}#cloudTopbar{margin:10px 12px 0}.cloud-user{font-size:11px}}
 
-/* Embedded MODEC sign-in screen */
-#modecLoginScreen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#f4f7fb}
-#modecLoginScreen[hidden]{display:none!important}
-.modec-login-shell{width:min(1180px,100%);min-height:min(680px,calc(100vh - 48px));display:grid;grid-template-columns:1.04fr .96fr;background:#fff;border:1px solid #e2e8f0;border-radius:24px;overflow:hidden;box-shadow:0 30px 90px rgba(9,35,65,.15);animation:appear .55s var(--ease) both}
-.modec-login-brand{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:580px;padding:clamp(30px,5vw,62px);color:#fff;background:linear-gradient(130deg,#061a36 0%,#073c78 42%,#087eb4 100%);overflow:hidden}
-.modec-login-brand:before{content:"";position:absolute;z-index:-1;inset:-30%;background:linear-gradient(115deg,transparent 22%,rgba(53,169,255,.34) 42%,rgba(86,210,255,.14) 52%,transparent 70%);background-size:220% 220%;animation:modecGradient 12s ease-in-out infinite alternate;transform:rotate(-12deg)}
-.modec-login-brand:after{content:"";position:absolute;z-index:-1;inset:auto -18% -25% auto;width:78%;height:78%;border-radius:50%;background:radial-gradient(circle,rgba(32,174,255,.42),transparent 68%);filter:blur(18px);animation:modecOrb 9s ease-in-out infinite alternate}
-.modec-login-grid{position:absolute;inset:0;z-index:-1;opacity:.14;background-image:linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px);background-size:46px 46px;mask-image:linear-gradient(130deg,#000,transparent 75%)}
-.modec-login-logo{width:170px;height:62px;display:flex;align-items:center;justify-content:flex-start}.modec-login-logo img{max-width:100%;max-height:100%;object-fit:contain;filter:none;background:#fff;padding:7px 10px;border-radius:4px}
-.modec-login-title{margin:auto 0}.modec-login-title h1{font-size:clamp(36px,4.8vw,58px);line-height:1.04;letter-spacing:-.045em;margin:0;font-weight:650}.modec-login-footer{font-size:10px;letter-spacing:.14em;color:#c2def3;text-transform:uppercase}
-.modec-login-auth{display:flex;align-items:center;justify-content:center;padding:clamp(30px,5vw,72px);background:linear-gradient(145deg,#fff,#f9fbfe)}.modec-login-content{width:min(390px,100%)}.modec-login-content h2{font-size:30px;letter-spacing:-.04em;margin:0 0 28px;color:#10243a}
-.modec-ms-btn{width:100%;min-height:58px;display:flex;align-items:center;justify-content:center;gap:13px;padding:14px 18px;border:1px solid #cfd9e4;border-radius:10px;background:#fff;color:#172b42;font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(18,45,74,.06);transition:transform .2s,box-shadow .2s,border-color .2s;cursor:pointer}.modec-ms-btn:hover{transform:translateY(-2px);border-color:#7daed0;box-shadow:0 12px 26px rgba(18,74,115,.13)}
-.modec-ms-logo{display:grid;grid-template-columns:10px 10px;grid-template-rows:10px 10px;gap:2px}.modec-ms-logo i:nth-child(1){background:#f25022}.modec-ms-logo i:nth-child(2){background:#7fba00}.modec-ms-logo i:nth-child(3){background:#00a4ef}.modec-ms-logo i:nth-child(4){background:#ffb900}
-#modecLoginError{display:none;margin-top:16px;padding:12px;border-radius:8px;background:#fff1f2;color:#9f1239;font-size:12px;line-height:1.5}#modecLoginError.visible{display:block}
-@keyframes modecGradient{0%{background-position:0% 50%;transform:rotate(-12deg) translateX(-2%)}100%{background-position:100% 50%;transform:rotate(-12deg) translateX(3%)}}@keyframes modecOrb{0%{transform:translate(-5%,0) scale(.9)}100%{transform:translate(10%,-8%) scale(1.12)}}
-@media(max-width:760px){#modecLoginScreen{padding:0;background:#fff}.modec-login-shell{min-height:100vh;border:0;border-radius:0;grid-template-columns:1fr;grid-template-rows:minmax(245px,35vh) 1fr;box-shadow:none}.modec-login-brand{min-height:245px;padding:25px 28px}.modec-login-logo{width:135px;height:48px}.modec-login-title h1{font-size:32px}.modec-login-footer{font-size:8px}.modec-login-auth{padding:38px 28px;align-items:flex-start}.modec-login-content h2{font-size:27px}}
-@media(prefers-reduced-motion:reduce){.modec-login-shell,.modec-login-brand:before,.modec-login-brand:after{animation:none!important}}
 
 </style></head>
 <body>
-
-<section id="modecLoginScreen" hidden aria-label="MODEC sign in">
- <div class="modec-login-shell">
-  <section class="modec-login-brand"><div class="modec-login-grid"></div><div class="modec-login-logo"><img src="https://i0.wp.com/gcci.gy/wp-content/uploads/2025/01/logo-MODEC-1-Faneeza-Karim.png?ssl=1" alt="MODEC"></div><div class="modec-login-title"><h1>JOB × TAG<br>Link Studio</h1></div><div class="modec-login-footer">MODEC · GATO DO MATO</div></section>
-  <section class="modec-login-auth"><div class="modec-login-content"><h2>Sign in</h2><button class="modec-ms-btn" id="modecMicrosoftLogin" type="button"><span class="modec-ms-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Continue with Microsoft</span></button><div id="modecLoginError" role="alert"></div></div></section>
- </div>
-</section>
 
 <header><canvas id="headerCanvas"></canvas><div class="headerinner">
 <div class="logobox"><img alt="MODEC" id="modecLogo" src="https://i0.wp.com/gcci.gy/wp-content/uploads/2025/01/logo-MODEC-1-Faneeza-Karim.png?ssl=1"/><span class="wordmark hidden" id="logoFallback">MODEC</span></div>
 <div class="divider"></div><div class="brand"><div class="brandtitle">JOB × TAG LINK STUDIO</div><div class="brandsub">FPSO GATO DO MATO • PRE-OPS • MAINTENANCE PLANNING</div></div>
 <div class="actions"><button class="btn headerbtn" id="allLinksBtn">All links</button><button class="btn headerbtn" id="saveBtn">Save project</button><button class="btn green" id="exportBtn">Export Excel</button><button aria-label="Project settings" class="btn headerbtn" id="settingsBtn">⚙</button><button aria-label="Help" class="btn headerbtn" id="helpBtn">?</button></div>
 </div></header>
-<div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><span id="cloudUser" class="cloud-user"></span><img id="cloudAvatar" alt="Microsoft profile photo" style="width:34px;height:34px;border-radius:50%;object-fit:cover;display:none"><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change discipline</button><button id="logoutCloud" class="btn sm">Sign out</button></div>
+<div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><span id="cloudUser" class="cloud-user"></span><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change user / discipline</button></div>
 <div class="layout">
 <aside aria-label="Activity progress">
 <div class="progress-title">Activity progress</div>
@@ -151,7 +127,7 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 <ol><li>Click a <strong>JOB row</strong> to expand all its linked TAGs and descriptions. Use the <strong>trash icon</strong> to remove one association.</li><li>Click <strong>Add TAGs</strong> to open the selector. Expand the hierarchy, or search to reveal matching items and their ancestor branches.</li><li>Switch to <strong>List</strong> for TAG + Description only. <strong>Linked TAGs</strong> shows the items already associated with the open JOB.</li><li>Select TAGs and click <strong>Link selected TAGs</strong>. Confirm the batch.</li><li>Export the four-column Excel file, and save a JSON project to keep working later.</li></ol>
 <h3>Progress</h3><p>JOB records with at least one linked TAG ÷ total JOB records × 100. This measures association progress, not maintenance execution or technical approval. Source variants remain separate; identical JOB codes may have different revisions, families or templates.</p>
 <h3>Selection and status</h3><p>All hierarchy levels are selectable, including system/subsystem headers, packages, equipment and instruments. The default filter shows all levels and statuses; optional filters can narrow the results. Selections persist inside the same JOB. Switching JOBs clears the selection. Cancelled JOBs require explicit permission. Non-standard TAG statuses, non-operational CTR statuses or missing SAP numbers trigger a confirmation warning, not a hierarchy-level block.</p>
-<h3>Cloud operation</h3><p>Use a current version of Edge or Chrome. Your selected discipline is synchronized to Supabase, and changes are attributed to your verified Microsoft identity. Local browser storage is retained as a recovery layer.  The MODEC logo is loaded from the supplied URL and visually blended into the dark header without a white panel. A white wordmark is shown if it cannot load. Source descriptions and technical identifiers are retained as supplied.</p><p>Ctrl+S saves the project. Ctrl+Z undoes the most recent link operation when focus is outside an input. Local browser storage may be blocked or cleared; save the JSON project as your backup.</p>
+<h3>Cloud operation</h3><p>Use a current version of Edge or Chrome. Your selected discipline is synchronized to Supabase, and changes are attributed to the name entered by the user. The name is not verified. Local browser storage is retained as a recovery layer.  The MODEC logo is loaded from the supplied URL and visually blended into the dark header without a white panel. A white wordmark is shown if it cannot load. Source descriptions and technical identifiers are retained as supplied.</p><p>Ctrl+S saves the project. Ctrl+Z undoes the most recent link operation when focus is outside an input. Local browser storage may be blocked or cleared; save the JSON project as your backup.</p>
 <div class="notice">The export is a preparation file, not an approved SAP import layout. The responsible maintenance function should confirm equipment applicability and preventive maintenance requirements before use.</div></dialog>
 <dialog id="confirmWindow"></dialog>
 <dialog id="loading"><div class="spinner"></div><strong id="loadingText">Preparing your JOBs...</strong><div id="loadingHint">Processing locally. Please wait.</div></dialog>
@@ -164,22 +140,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // MODEC JOB × TAG Cloud — public browser configuration only.
 const SUPABASE_URL = "https://cahmisfyxjewdoayxqok.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_M2FM67W6LDIjFjN_Y5OiIA_prOCWUC2";
-// Same architecture as Regulatory Control: Microsoft Entra identifies the user;
-// Supabase is accessed with the public key and does not create an Auth session.
+// Open workspace mode: no Microsoft Entra or Supabase Auth login is used.
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let USER_PROFILE=null, CURRENT_DISCIPLINE="", IS_ADMIN=false, CLOUD_READY=false, cloudSaveQueue=Promise.resolve();
 
-// Corporate identity recognition follows Regulatory Control.
-const ENTRA_PROFILE_KEY = "gdm_microsoft_profile";
-function readEntraProfile(){
-  try { return JSON.parse(sessionStorage.getItem(ENTRA_PROFILE_KEY) || "null"); }
+// Local user identification only: no Microsoft or Supabase Auth session.
+const LOCAL_USER_KEY = "modec-job-tag-local-user";
+function readLocalUser(){
+  try { return JSON.parse(localStorage.getItem(LOCAL_USER_KEY) || "null"); }
   catch { return null; }
-}
-function redirectToMicrosoft(action="login"){
-  const authUrl = new URL("./auth.html", window.location.href);
-  authUrl.searchParams.set("return_to", window.location.href);
-  if(action === "logout") authUrl.searchParams.set("action", "logout");
-  window.location.replace(authUrl.href);
 }
 
 
@@ -560,10 +529,24 @@ function debounce(fn,ms=180){let t;return (...args)=>{clearTimeout(t);t=setTimeo
 function logoFallback(){const img=$("modecLogo");img.classList.add("hidden");$("logoFallback").classList.remove("hidden");}
 
 function cloudOverlay(title,subtitle,body){let el=document.getElementById("cloudOverlay");if(!el){el=document.createElement("div");el.id="cloudOverlay";el.className="cloud-overlay";document.body.append(el);}el.innerHTML=`<section class="cloud-card"><div class="cloud-kicker">MODEC · JOB × TAG LINK STUDIO</div><h1>${title}</h1><p>${subtitle}</p>${body}</section>`;return el;}
-function showLogin(error=""){const screen=$("modecLoginScreen");screen.hidden=false;const msg=$("modecLoginError");msg.textContent=error||"";msg.classList.toggle("visible",!!error);document.body.style.overflow="hidden";}
-function showCloudError(message){showLogin("Cloud connection failed: "+message);}
-$("modecMicrosoftLogin").onclick=()=>redirectToMicrosoft();
-async function chooseDiscipline(options,current=""){return await new Promise(resolve=>{const el=cloudOverlay("Choose your discipline","Your JOB list and link workspace are scoped to the discipline you select.",`<label for="disciplineChoice" style="display:block;font-size:11px;font-weight:800;color:#526a7c">AVAILABLE DISCIPLINES</label><select id="disciplineChoice"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===current?"selected":""}>${esc(x)}</option>`).join("")}</select><button id="confirmDiscipline">Open workspace</button><div id="disciplineError" class="cloud-error">Select a discipline to continue.</div>`);el.querySelector("#confirmDiscipline").onclick=()=>{const v=el.querySelector("#disciplineChoice").value;if(!v){el.querySelector("#disciplineError").style.display="block";return;}resolve(v);};});}
+function showCloudError(message){
+ const el=cloudOverlay("Cloud connection error","The shared CMMS workspace could not be loaded.",`<p class="cloud-error" style="display:block">${esc(message)}</p><button id="retryCloud">Retry</button>`);
+ el.querySelector("#retryCloud").onclick=()=>location.reload();
+}
+async function chooseUserAndDiscipline(options,currentUser={}){
+ return await new Promise(resolve=>{
+  const el=cloudOverlay("Identify your workspace","Enter your name and select your discipline. No account or password is required.",`
+   <label for="localUserName" style="display:block;font-size:11px;font-weight:800;color:#526a7c;margin:12px 0 6px">YOUR NAME</label>
+   <input id="localUserName" type="text" maxlength="100" autocomplete="name" placeholder="Enter your name" value="${esc(currentUser.displayName||"")}" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:9px">
+   <label for="disciplineChoice" style="display:block;font-size:11px;font-weight:800;color:#526a7c;margin:16px 0 6px">DISCIPLINE</label>
+   <select id="disciplineChoice" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===(currentUser.discipline||"")?"selected":""}>${esc(x)}</option>`).join("")}</select>
+   <button id="confirmUser" style="width:100%;margin-top:18px">Open workspace</button>
+   <div id="identityError" class="cloud-error">Enter your name and select a discipline to continue.</div>`);
+  const submit=()=>{const name=el.querySelector("#localUserName").value.trim(),discipline=el.querySelector("#disciplineChoice").value;if(!name||!discipline){el.querySelector("#identityError").style.display="block";return;}resolve({displayName:name,discipline});};
+  el.querySelector("#confirmUser").onclick=submit;
+  el.querySelector("#localUserName").addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
+ });
+}
 async function saveCloudLinks(links){
  if(!CLOUD_READY)return;
  const current=await supabase.from("modec_job_tag_links").select("job_id,tag_id").eq("discipline",CURRENT_DISCIPLINE);
@@ -595,29 +578,31 @@ async function openAuditLog(){
  dlg.querySelector("#closeAudit").onclick=()=>dlg.close();dlg.showModal();
 }
 async function startCloudApp(){
- const entraProfile=readEntraProfile();
- if(!entraProfile){redirectToMicrosoft();return;}
- USER_PROFILE={id:entraProfile.id||"",email:entraProfile.email||"",displayName:entraProfile.displayName||"Microsoft user",photo:entraProfile.photo||""};
- // As in Regulatory Control, admin visibility is a client-side rule, not server authentication.
- IS_ADMIN=USER_PROFILE.email.toLowerCase()==="felippe.braga@modec.com";
- $("modecLoginScreen").hidden=true;document.body.style.overflow="";
+ const savedUser=readLocalUser()||{};
+ USER_PROFILE={id:"",email:"",displayName:savedUser.displayName||"",photo:""};
+ // There is no verified login in this mode. The application is intentionally open to anyone.
+ IS_ADMIN=true;
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();
  if(baseError)throw baseError;
  if(baseRow?.base_compressed){baseCompressed=baseRow.base_compressed;B=await uncompressedJSON(baseCompressed);}
- else{baseCompressed=$("embeddedBase").textContent.trim();B=await uncompressedJSON(baseCompressed);indexBases();if(IS_ADMIN)await publishBase();else throw Error("The administrator has not published the JOB/TAG source base yet.");}
+ else{baseCompressed=$("embeddedBase").textContent.trim();B=await uncompressedJSON(baseCompressed);indexBases();await publishBase();}
  S={...S,links:[],reviewer:USER_PROFILE.displayName,selectedJob:""};indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
- const disciplineKey="modec-job-tag-discipline-"+USER_PROFILE.email.toLowerCase();
- CURRENT_DISCIPLINE=localStorage.getItem(disciplineKey)||"";
- if(!disciplines.includes(CURRENT_DISCIPLINE)){CURRENT_DISCIPLINE=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);localStorage.setItem(disciplineKey,CURRENT_DISCIPLINE);}
+ let identity=savedUser;
+ if(!identity.displayName||!disciplines.includes(identity.discipline)) identity={};
+ identity=await chooseUserAndDiscipline(disciplines,identity);
+ USER_PROFILE.displayName=identity.displayName;
+ CURRENT_DISCIPLINE=identity.discipline;
+ localStorage.setItem(LOCAL_USER_KEY,JSON.stringify(identity));
+ S={...S,reviewer:USER_PROFILE.displayName};
  await loadCloudLinks();CLOUD_READY=true;
- const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").textContent=USER_PROFILE.displayName+(IS_ADMIN?" · ADMIN":"");$("cloudAvatar").src=USER_PROFILE.photo||"";$("cloudAvatar").style.display=USER_PROFILE.photo?"block":"none";$("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("openProject").style.display=IS_ADMIN?"":"none";$("restoreSession").style.display=IS_ADMIN?"":"none";$("importJobs").style.display=IS_ADMIN?"":"none";$("importTags").style.display=IS_ADMIN?"":"none";}
+ const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").textContent=USER_PROFILE.displayName;$("adminRestoreRow").style.display="inline-flex";$("openProject").style.display="";$("restoreSession").style.display="";$("importJobs").style.display="";$("importTags").style.display="";}
  indexBases();renderAll();$("auditBtn").onclick=openAuditLog;
- $("changeDiscipline").onclick=async()=>{const next=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);localStorage.setItem(disciplineKey,next);location.reload();};
- $("logoutCloud").onclick=()=>redirectToMicrosoft("logout");
+ $("changeDiscipline").onclick=async()=>{const next=await chooseUserAndDiscipline(disciplines,{displayName:USER_PROFILE.displayName,discipline:CURRENT_DISCIPLINE});localStorage.setItem(LOCAL_USER_KEY,JSON.stringify(next));location.reload();};
  $("saveStatus").innerHTML='<span class="save-indicator"></span>Connected to MODEC cloud';
 }
+
 function events(){
 $("modecLogo").onerror=logoFallback;$("modecLogo").onload=()=>{$("modecLogo").classList.remove("hidden");$("logoFallback").classList.add("hidden");};if($("modecLogo").complete&&!$("modecLogo").naturalWidth)logoFallback();
 $("jobSearch").addEventListener("input",debounce(()=>renderJobs()));$("jobFilter").onchange=()=>renderJobs();
@@ -646,7 +631,7 @@ window.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCa
 window.addEventListener("beforeunload",()=>{try{localStorage.setItem("modec-job-tag-state-"+fingerprint,JSON.stringify(projectObject().state));}catch(e){}});
 }
 
-events();busy("Connecting to MODEC cloud…","Authenticating your Microsoft account and loading the shared JOB/TAG workspace.");
+events();busy("Connecting to MODEC cloud…","Loading the shared JOB/TAG workspace.");
 try{await startCloudApp();initCanvas();ready();}
 catch(e){ready();showCloudError(errorText(e));console.error(e); }
 </script></body></html>
