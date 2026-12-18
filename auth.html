@@ -10,6 +10,7 @@
 
     <title>Microsoft Authentication</title>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script
         src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"
     ></script>
@@ -213,6 +214,10 @@
     const MICROSOFT_TENANT_ID =
         "73d27a24-8a3e-417d-b34c-b2dc4ba5c26f";
 
+    const SUPABASE_URL = "https://cahmisfyxjewdoayxqok.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_M2FM67W6LDIjFjN_Y5OiIA_prOCWUC2";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
     /*
      * Because this code is inside auth.html, this produces:
      *
@@ -288,6 +293,8 @@
     const LOGIN_SUCCESS_KEY =
         "gdm_microsoft_login_success";
 
+    const PENDING_ID_TOKEN_KEY = "modec_pending_entra_id_token";
+
     const authStatus =
         document.getElementById("authStatus");
 
@@ -347,6 +354,7 @@
     }
 
     function showError(error) {
+        try { sessionStorage.removeItem(PENDING_ID_TOKEN_KEY); } catch (_) {}
         console.error(
             "Microsoft authentication error:",
             error
@@ -534,7 +542,7 @@
     ) {
         const response = await fetch(
             "https://graph.microsoft.com/v1.0/me" +
-            "?$select=id,displayName,mail,userPrincipalName,jobTitle,department",
+            "?$select=id,displayName,mail,userPrincipalName",
             {
                 headers: {
                     Authorization:
@@ -592,6 +600,14 @@
             "Loading your Microsoft profile..."
         );
 
+        // Preserve the ID token from the primary Entra login redirect.
+        // Graph User.Read may require a second redirect; that response can
+        // replace the first MSAL result, so the ID token must survive it.
+        if (redirectResult?.idToken) {
+            sessionStorage.setItem(PENDING_ID_TOKEN_KEY, redirectResult.idToken);
+        }
+        let idToken = redirectResult?.idToken || sessionStorage.getItem(PENDING_ID_TOKEN_KEY) || null;
+
         const accessToken =
             await acquireGraphToken(
                 account,
@@ -609,6 +625,16 @@
             await getMicrosoftProfile(
                 accessToken
             );
+
+        if (!idToken) {
+            throw new Error("Microsoft did not return an OpenID ID token. Confirm that openid/profile/email scopes are enabled and retry the corporate sign-in.");
+        }
+        setStatus("Creating secure MODEC cloud session...");
+        const { data: cloudAuth, error: cloudAuthError } = await supabaseClient.auth.signInWithIdToken({ provider: "azure", token: idToken });
+        if (cloudAuthError || !cloudAuth?.session) {
+            throw cloudAuthError || new Error("Supabase did not create an authenticated session.");
+        }
+        sessionStorage.removeItem(PENDING_ID_TOKEN_KEY);
 
         const displayName =
             profile.displayName ||
@@ -634,8 +660,6 @@
             displayName,
             email,
             photo,
-            jobTitle: profile.jobTitle || "",
-            department: profile.department || "",
 
             tenantId:
                 account.tenantId || ""
@@ -660,7 +684,7 @@
         );
 
         setStatus(
-            "Authentication successful. Returning to the registration form..."
+            "Authentication successful. Opening your MODEC cloud workspace..."
         );
 
         window.location.replace(
@@ -712,6 +736,7 @@
                 sessionStorage.removeItem(
                     LOGIN_SUCCESS_KEY
                 );
+                sessionStorage.removeItem(PENDING_ID_TOKEN_KEY);
 
                 if (account) {
                     await microsoftApplication
