@@ -164,7 +164,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // MODEC JOB × TAG Cloud — public browser configuration only.
 const SUPABASE_URL = "https://cahmisfyxjewdoayxqok.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_M2FM67W6LDIjFjN_Y5OiIA_prOCWUC2";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    storageKey: "modec-job-tag-auth"
+  }
+});
 let AUTH_USER=null, USER_PROFILE=null, CURRENT_DISCIPLINE="", IS_ADMIN=false, CLOUD_READY=false, cloudSaveQueue=Promise.resolve();
 
 // All processing is local. Only the logo URL is requested by the browser.
@@ -560,7 +567,7 @@ async function openAuditLog(){
  dlg.querySelector("#closeAudit").onclick=()=>dlg.close();dlg.showModal();
 }
 async function startCloudApp(){
- const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session){showLogin();return;}AUTH_USER=session.user;$("modecLoginScreen").hidden=true;document.body.style.overflow="";
+ const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session){showLogin("No active MODEC cloud session was found in this browser. Please sign in again. If this repeats, verify that auth.html and CMMS-jobs.html use the same domain and HTTPS.");return;}AUTH_USER=session.user;$("modecLoginScreen").hidden=true;document.body.style.overflow="";
  let entraProfile=null;try{entraProfile=JSON.parse(sessionStorage.getItem("gdm_microsoft_profile")||"null");}catch{}
  if(!entraProfile)throw Error("Microsoft profile is missing. Please sign in again.");
  const entraEmail=String(entraProfile.email||"").trim().toLowerCase(),sessionEmail=String(AUTH_USER.email||"").trim().toLowerCase();
