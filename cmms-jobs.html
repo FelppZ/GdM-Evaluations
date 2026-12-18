@@ -214,7 +214,7 @@ const fmt=n=>Number(n).toLocaleString("en-US");
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const FORMAT="MODEC_JOB_TAG_PROJECT";
 let B,baseCompressed="",fingerprint="",J=[],T=[],JM=new Map(),TM=new Map(),PM=new Map(),CH=new Map(),LC=new Map(),LM=new Map();
-let S={projectName:"GDM - JOB x TAG",reviewer:"",selectedJob:"",links:[],jobControls:{},motion:!matchMedia("(prefers-reduced-motion: reduce)").matches};\nlet hierarchyLinks=[];
+let S={projectName:"GDM - JOB x TAG",reviewer:"",selectedJob:"",links:[],jobControls:{},motion:!matchMedia("(prefers-reduced-motion: reduce)").matches};
 let selected=new Set(),linkSelected=new Set(),undoStack=[],tagResults=[],visibleRows=[],linkResults=[],page=0,linkPage=0,tagMode="hierarchy",expandedJobs=new Set(),expanded=new Set(),collapsed=new Set(),forceCollapse=false,expandAll=false,filters={},saveTimer,dbPromise;
 const pageSize=100;
 function toast(message,type=""){const d=document.createElement("div");d.className="toast "+type;d.textContent=message;$("toasts").append(d);if($("toasts").showPopover)try{if($("toasts").matches(":popover-open"))$("toasts").hidePopover();$("toasts").showPopover();}catch(e){}setTimeout(()=>d.remove(),type==="error"?9000:5500);}
