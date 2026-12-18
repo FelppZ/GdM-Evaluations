@@ -2,7 +2,7 @@
 
 <html lang="en">
 <head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>GDM - CMMS EVALUATION | MODEC — v4</title>
+<title>JOB × TAG Link Studio | MODEC — v4</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#dce2e8;--green:#00bf63;--green2:#009e52;--blue:#2563eb;--dark:#0b0f19;--ease:cubic-bezier(.2,.8,.2,1);--font:"Bahnschrift Light","Segoe UI",Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:#f8fafc;color:var(--ink);font:14px var(--font)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}input,select,textarea{padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);cursor:pointer}button{transition:background .2s,transform .2s,box-shadow .2s}h1,h2,h3,p{margin-top:0}.hidden,[hidden]{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.mono{font-family:Consolas,"Courier New",monospace}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.fill{flex:1;min-width:160px}.full{width:100%}.btn{border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);padding:9px 14px;display:inline-flex;gap:7px;align-items:center;justify-content:center}.btn:hover{background:#f1f5f9;transform:translateY(-1px)}.btn.green{background:var(--green);border-color:var(--green);color:white}.btn.green:hover{background:var(--green2);box-shadow:0 5px 12px #00bf6326}.btn.blue{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{color:#dc2626}.btn.sm{font-size:12px;padding:6px 10px}.iconbtn{border:0;background:none;font-size:21px;padding:4px 8px;border-radius:6px}.iconbtn:hover{background:#f1f5f9}.label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:6px}.empty{text-align:center;color:var(--muted);padding:30px 18px}.pill{border-radius:99px;font-size:11px;padding:3px 8px;background:#eff6ff;color:#1d4ed8}.pill.cancelled{background:#fff1f2;color:#b91c1c}
@@ -510,35 +510,57 @@ async function openProjectFile(file,mode="all"){
    const hint=$("loadingHint");if(hint)hint.textContent="Loading the latest shared base to preserve other disciplines and global TAGs…";
    const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).single();if(baseError)throw baseError;if(!baseRow?.base_compressed)throw Error("The current shared JOB/TAG base could not be found in the cloud.");
    const current=await uncompressedJSON(baseRow.base_compressed);checkBase(current.jobs,"jobs");checkBase(current.tags,"tags");
-   const keptJobs=current.jobs.rows.filter(row=>restoreDisciplineOf(current.jobs,row)!==scope);
-   const usedJobIds=new Set(keptJobs.map(row=>row.id));let generated=1;const incomingIdMap=new Map();
-   const replacementJobs=incoming.jobs.rows.filter(row=>restoreDisciplineOf(incoming.jobs,row)===scope).map(row=>{
-    let id=row.id;if(usedJobIds.has(id)){do{id="JIMP"+String(generated++).padStart(8,"0");}while(usedJobIds.has(id));}
-    usedJobIds.add(id);incomingIdMap.set(row.id,id);return {...row,id};
-   });
-   const mergedJobs={...current.jobs,rows:[...keptJobs,...replacementJobs]};
-   const currentTagIds=new Map(current.tags.rows.map(row=>[String(getField(current.tags,row,"Tag_Number")).trim(),row.id]));
-   const incomingTagNumbers=new Map(incoming.tags.rows.map(row=>[row.id,String(getField(incoming.tags,row,"Tag_Number")).trim()]));
+   // Incremental discipline import: merge incoming JOBs and links into the current cloud state.
+   const mergedJobs=current.jobs.rows.slice();
+   const currentJobByDescription=new Map(mergedJobs.filter(row=>restoreDisciplineOf(current.jobs,row)===scope).map(row=>[getField(current.jobs,row,"Job Description").trim().toLowerCase(),row]));
+   const usedJobIds=new Set(mergedJobs.map(row=>row.id));let generated=1;const incomingIdMap=new Map();
+   for(const sourceRow of incoming.jobs.rows.filter(row=>restoreDisciplineOf(incoming.jobs,row)===scope)){
+    const description=getField(incoming.jobs,sourceRow,"Job Description").trim();if(!description)throw Error("An incoming JOB has no Job Description.");
+    const match=currentJobByDescription.get(description.toLowerCase());
+    if(match){
+     incomingIdMap.set(sourceRow.id,match.id);
+     // Preserve all existing values; only fill fields that are currently blank.
+     for(let i=0;i<current.jobs.headers.length;i++){
+      const header=current.jobs.headers[i],oldValue=String(match.v[i]??"").trim(),incomingIndex=incoming.jobs.headers.indexOf(header);
+      if(!oldValue&&incomingIndex>=0){const value=String(sourceRow.v[incomingIndex]??"");if(value.trim())match.v[i]=value;}
+     }
+    }else{
+     let id=sourceRow.id;if(usedJobIds.has(id)){do{id="JIMP"+String(generated++).padStart(8,"0");}while(usedJobIds.has(id));}
+     usedJobIds.add(id);incomingIdMap.set(sourceRow.id,id);
+     const values=current.jobs.headers.map(header=>{const ix=incoming.jobs.headers.indexOf(header);return ix<0?"":String(sourceRow.v[ix]??"");});
+     const row={id,r:sourceRow.r,v:values};mergedJobs.push(row);currentJobByDescription.set(description.toLowerCase(),row);
+    }
+   }
+   const mergedJobBase={...current.jobs,rows:mergedJobs};
+   const currentTagIds=new Map(current.tags.rows.map(row=>[String(getField(current.tags,row,"Tag_Number")).trim().toLowerCase(),row.id]));
+   const incomingTagNumbers=new Map(incoming.tags.rows.map(row=>[row.id,String(getField(incoming.tags,row,"Tag_Number")).trim().toLowerCase()]));
    const tagIdMap=new Map();for(const [incomingId,tagNumber] of incomingTagNumbers){const currentId=currentTagIds.get(tagNumber);if(currentId)tagIdMap.set(incomingId,currentId);}
-   uploadLinks=incomingState.links.filter(link=>jobDiscipline.get(link.jobId)===scope).map(link=>{
+   const {data:cloudLinks,error:cloudLinksError}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").eq("discipline",scope);
+   if(cloudLinksError)throw cloudLinksError;
+   const linkMap=new Map((cloudLinks||[]).map(link=>[link.job_id+"\u0000"+link.tag_id,{discipline:scope,jobId:link.job_id,tagId:link.tag_id,createdAt:link.created_at||"",reviewer:link.reviewer||"",reviewStatus:link.review_status||"Draft",reviewedAt:link.reviewed_at||"",note:link.note||""}]));
+   let addedLinks=0;
+   for(const link of incomingState.links.filter(link=>jobDiscipline.get(link.jobId)===scope)){
     const mappedJob=incomingIdMap.get(link.jobId),mappedTag=tagIdMap.get(link.tagId);
     if(!mappedJob)throw Error(`Could not map JOB ${link.jobId} into the merged base.`);
-    if(!mappedTag)throw Error(`TAG ${getField(incoming.tags,incomingTagById.get(link.tagId),"Tag_Number")} from the backup does not exist in the current global TAG base. Update the global TAG base first.`);
-    return {discipline:scope,jobId:mappedJob,tagId:mappedTag,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt};
-   });
-   nextBase={...current,jobs:mergedJobs,tags:current.tags};checkBase(nextBase.jobs,"jobs");packed=await compressedJSON(nextBase);
+    if(!mappedTag)throw Error(`TAG ${getField(incoming.tags,incomingTagById.get(link.tagId),"Tag_Number")} from the Excel import does not exist in the current global TAG base. Update the global TAG base first.`);
+    const pair=mappedJob+"\u0000"+mappedTag;
+    if(!linkMap.has(pair)){linkMap.set(pair,{discipline:scope,jobId:mappedJob,tagId:mappedTag,createdAt:link.createdAt||new Date().toISOString(),reviewer:link.reviewer||USER_PROFILE?.displayName||"",reviewStatus:"Draft",reviewedAt:""});addedLinks++;}
+   }
+   uploadLinks=[...linkMap.values()];
+   nextBase={...current,jobs:mergedJobBase,tags:current.tags};checkBase(nextBase.jobs,"jobs");packed=await compressedJSON(nextBase);
    disciplines=[...new Set([...current.jobs.rows.map(row=>restoreDisciplineOf(current.jobs,row)),scope].filter(Boolean))];
+   var mergeStats={addedJobs:mergedJobs.length-current.jobs.rows.length,addedLinks,keptJobs:current.jobs.rows.filter(row=>restoreDisciplineOf(current.jobs,row)===scope).length,keptLinks:(cloudLinks||[]).length};
   }else{
    uploadLinks=incomingState.links.map(link=>({discipline:jobDiscipline.get(link.jobId),jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt}));
   }
-  const ok=await confirmAction(mode==="all"?`This will replace the entire shared JOB/TAG base and all discipline links.\n\nJOBs: ${fmt(nextBase.jobs.rows.length)}\nTAGs: ${fmt(nextBase.tags.rows.length)}\nLinks: ${fmt(uploadLinks.length)}\nDisciplines: ${disciplines.length}\n\nContinue?`:`This will replace only ${scope}. Other disciplines and the current global TAG base will be preserved.\n\nJOBs in ${scope}: ${fmt(nextBase.jobs.rows.filter(row=>restoreDisciplineOf(nextBase.jobs,row)===scope).length)}\nLinks to import: ${fmt(uploadLinks.length)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Confirm general upload":"Confirm discipline upload");
+  const ok=await confirmAction(mode==="all"?`This will replace the entire shared JOB/TAG base and all discipline links.\n\nJOBs: ${fmt(nextBase.jobs.rows.length)}\nTAGs: ${fmt(nextBase.tags.rows.length)}\nLinks: ${fmt(uploadLinks.length)}\nDisciplines: ${disciplines.length}\n\nContinue?`:`Incremental import for ${scope}. Existing JOBs and links are preserved; missing rows are never deleted.\n\nNew JOBs: ${fmt(mergeStats?.addedJobs||0)}\nNew links: ${fmt(mergeStats?.addedLinks||0)}\nExisting JOBs retained: ${fmt(mergeStats?.keptJobs||0)}\nExisting links retained: ${fmt(mergeStats?.keptLinks||0)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Confirm general upload":"Confirm discipline upload");
   if(!ok)return;
   const hint=$("loadingHint");if(hint)hint.textContent="Committing the update to the MODEC cloud…";
   const {error}=await supabase.rpc("modec_admin_restore_upload",{p_mode:mode,p_scope:scope,p_base_compressed:packed,p_disciplines:disciplines,p_links:uploadLinks});if(error)throw error;
   const currentLinks=mode==="all"?uploadLinks.filter(link=>link.discipline===CURRENT_DISCIPLINE):CURRENT_DISCIPLINE===scope?uploadLinks: S.links.map(link=>({...link,discipline:CURRENT_DISCIPLINE}));
   const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
   selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];page=0;linkPage=0;indexBases();renderAll();scheduleSave();
-  toast(mode==="all"?"General upload completed. All disciplines were replaced.":`Upload completed. ${scope} was updated; other disciplines and global TAGs were preserved.`,"good");
+  toast(mode==="all"?"General upload completed. All disciplines were replaced.":`Incremental import completed for ${scope}: ${fmt(mergeStats?.addedJobs||0)} new JOBs and ${fmt(mergeStats?.addedLinks||0)} new links. Existing data was preserved.`,"good");
  });
 }
 async function restoreSession(){await task("Looking for a saved local session...",async()=>{const obj=await dbRead();if(!obj){toast("No complete local session was found in this browser.");return;}ready();if(!await confirmAction(`Restore the session saved at ${obj.savedAt||"an unknown date"}?\nThis replaces the current project.`,"Restore session"))return;busy("Restoring session...");await loadProjectObject(obj);toast("Local session restored.","good");});}
