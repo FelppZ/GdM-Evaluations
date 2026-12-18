@@ -2,7 +2,7 @@
 
 <html lang="en">
 <head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>GDM - CMMS JOB TAGGING | MODEC</title>
+<title>CMMS EVALUATION | MODEC</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#dce2e8;--green:#00bf63;--green2:#009e52;--blue:#2563eb;--dark:#0b0f19;--ease:cubic-bezier(.2,.8,.2,1);--font:"Bahnschrift Light","Segoe UI",Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:#f8fafc;color:var(--ink);font:14px var(--font)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}input,select,textarea{padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);cursor:pointer}button{transition:background .2s,transform .2s,box-shadow .2s}h1,h2,h3,p{margin-top:0}.hidden,[hidden]{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.mono{font-family:Consolas,"Courier New",monospace}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.fill{flex:1;min-width:160px}.full{width:100%}.btn{border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);padding:9px 14px;display:inline-flex;gap:7px;align-items:center;justify-content:center}.btn:hover{background:#f1f5f9;transform:translateY(-1px)}.btn.green{background:var(--green);border-color:var(--green);color:white}.btn.green:hover{background:var(--green2);box-shadow:0 5px 12px #00bf6326}.btn.blue{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{color:#dc2626}.btn.sm{font-size:12px;padding:6px 10px}.iconbtn{border:0;background:none;font-size:21px;padding:4px 8px;border-radius:6px}.iconbtn:hover{background:#f1f5f9}.label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:6px}.empty{text-align:center;color:var(--muted);padding:30px 18px}.pill{border-radius:99px;font-size:11px;padding:3px 8px;background:#eff6ff;color:#1d4ed8}.pill.cancelled{background:#fff1f2;color:#b91c1c}
@@ -81,6 +81,22 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 @media(max-width:760px){header{height:auto;min-height:72px;padding:12px 15px}.layout{display:block}aside{position:static;width:auto;height:auto;min-height:0;border-bottom:1px solid #334155;display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:15px 20px}.progress-title{width:100%}.ring{width:65px;height:65px;margin:0}.percent{font-size:17px}.progress-copy{text-align:left;margin-top:4px}.progress-ratio{text-align:left;font-size:18px}.progress-bar{display:none}main{padding:21px 14px 40px}#cloudTopbar{margin:10px 12px 0}.cloud-user{font-size:11px}}
 
 
+
+/* Smooth admin restore experience */
+.restore-mode-window{width:min(760px,94vw);padding:28px;overflow:visible}
+.restore-kicker{font-size:10px;font-weight:850;letter-spacing:.16em;color:#0878b9}
+.restore-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 8px}
+.restore-choice{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;min-height:205px;padding:20px;border:1px solid #dce5ed;border-radius:15px;background:linear-gradient(145deg,#fff,#f7fbfe);color:#10243a;cursor:pointer;transition:transform .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease),background .28s var(--ease)}
+.restore-choice:hover{transform:translateY(-4px);border-color:#7dbbd8;box-shadow:0 14px 30px #0b426018;background:#fff}
+.restore-choice:active{transform:translateY(-1px) scale(.99)}
+.restore-choice:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
+.restore-choice-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e8f4fa;color:#0878b9;font-size:23px;transition:transform .3s var(--ease),background .3s}
+.restore-choice:hover .restore-choice-icon{transform:rotate(-7deg) scale(1.08);background:#d8eef8}
+.restore-choice strong{font-size:16px}.restore-choice span:not(.restore-choice-icon){font-size:12px;line-height:1.65;color:#64778b}.restore-choice em{font-size:10px;font-style:normal;font-weight:800;color:#07805f;margin-top:auto;letter-spacing:.03em}
+#loading{transition:opacity .25s var(--ease),transform .25s var(--ease)}#loading[open]{animation:restoreDialogIn .32s var(--ease)}
+@keyframes restoreDialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:620px){.restore-mode-window{padding:20px}.restore-choice-grid{grid-template-columns:1fr}.restore-choice{min-height:165px}}
+
 </style></head>
 <body>
 
@@ -119,7 +135,7 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 </div></div></dialog>
 <dialog aria-labelledby="allLinksTitle" id="allLinksWindow"><div class="row between"><h2 id="allLinksTitle">All JOB × TAG links</h2><button aria-label="Close links" class="iconbtn" id="closeAllLinks">×</button></div><div class="row"><input aria-label="Search links" class="fill" id="allLinksSearch" placeholder="Search JOB or TAG..."/><span class="small muted" id="allLinksCount"></span><button class="btn sm danger" disabled="" id="deleteLinks">Remove selected</button></div><div class="scroll"><table><thead><tr><th style="width:35px"><input aria-label="Select displayed links" id="allLinksCheck" type="checkbox"/></th><th>JOB</th><th>JOB DESCRIPTION</th><th>TAG</th><th>TAG DESCRIPTION</th></tr></thead><tbody id="allLinksBody"></tbody></table></div><div class="row between"><button class="btn sm" id="linksPrev">← Previous</button><span class="small muted" id="linksPageInfo"></span><button class="btn sm" id="linksNext">Next →</button></div><div class="row" style="justify-content:flex-end;margin-top:15px"><button class="btn green" id="linksExport">Export Excel</button></div></dialog>
 <dialog class="simple-window" id="settingsWindow"><div class="row between"><h2>Project &amp; settings</h2><button aria-label="Close settings" class="iconbtn" id="closeSettings">×</button></div><div class="settings-grid"><label>Project name<input id="projectName"/></label><label>Default responsible person<input id="defaultReviewer"/></label></div>
-<h3>Save and restore</h3><div class="row"><button class="btn" id="settingsSave">Save project (.json)</button><span id="adminRestoreRow" style="display:none"><button class="btn" id="openProject">Restore JSON backup · Admin</button></span><button class="btn" id="restoreSession">Restore local session</button></div>
+<h3>Save and restore</h3><div class="row"><button class="btn" id="settingsSave">Save project (.json)</button><span id="adminRestoreRow" style="display:none"><button class="btn blue" id="openProject">Upload JSON backup · Admin</button></span><button class="btn" id="restoreSession">Restore local session</button></div><p class="small muted" style="margin:9px 0 0">Choose a full-project replacement or update only one discipline while keeping the remaining disciplines and the global TAG base.</p>
 <h3>Data sources</h3><p class="muted small" id="sourceSummary"></p><div class="row"><button class="btn" id="importJobs">Replace JOB base</button><button class="btn" id="importTags">Replace TAG base</button></div><div class="notice">Replacing a base clears all links to avoid incorrect associations. Save a project backup first. Project files from the previous version are supported.</div>
 <h3>Animation</h3><label class="row small"><input id="motionToggle" type="checkbox"/>Enable smooth animations</label>
 <h3>Excel export</h3><p class="small muted">One worksheet, exactly four columns: JOB / JOB DESCRIPTION / TAG / TAG DESCRIPTION. Source metadata and notes remain in your project backup, not in the Excel export.</p></dialog>
@@ -130,6 +146,14 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 <h3>Cloud operation</h3><p>Use a current version of Edge or Chrome. Your selected discipline is synchronized to Supabase, and changes are attributed to the name entered by the user. The name is not verified. Local browser storage is retained as a recovery layer.  The MODEC logo is loaded from the supplied URL and visually blended into the dark header without a white panel. A white wordmark is shown if it cannot load. Source descriptions and technical identifiers are retained as supplied.</p><p>Ctrl+S saves the project. Ctrl+Z undoes the most recent link operation when focus is outside an input. Local browser storage may be blocked or cleared; save the JSON project as your backup.</p>
 <div class="notice">The export is a preparation file, not an approved SAP import layout. The responsible maintenance function should confirm equipment applicability and preventive maintenance requirements before use.</div></dialog>
 <dialog id="confirmWindow"></dialog>
+<dialog class="simple-window restore-mode-window" id="restoreModeWindow">
+ <div class="row between"><div><div class="restore-kicker">ADMIN · JSON RESTORE</div><h2 style="margin:5px 0 6px">Choose upload scope</h2><p class="small muted" style="margin:0">Select how the backup should be applied to the shared CMMS.</p></div><button aria-label="Close" class="iconbtn" id="closeRestoreMode">×</button></div>
+ <div class="restore-choice-grid">
+  <button class="restore-choice" id="restoreAllMode" type="button"><span class="restore-choice-icon">▦</span><strong>General upload</strong><span>Replace the complete JOB base, TAG base and all JOB × TAG links.</span><em>Replaces every discipline</em></button>
+  <button class="restore-choice" id="restoreDisciplineMode" type="button"><span class="restore-choice-icon">◫</span><strong>Single-discipline upload</strong><span>Replace only one discipline's JOBs and links. Keep other disciplines and the current global TAG base.</span><em>Other disciplines remain untouched</em></button>
+ </div>
+ <div class="notice">A database backup is recommended before a general upload. The selected operation is committed to the cloud as one database transaction.</div>
+</dialog>
 <dialog id="loading"><div class="spinner"></div><strong id="loadingText">Preparing your JOBs...</strong><div id="loadingHint">Processing locally. Please wait.</div></dialog>
 <div aria-live="polite" id="toasts" popover="manual" role="status"></div>
 <input accept=".json" hidden="" id="projectFile" type="file"/><input accept=".xlsx" hidden="" id="jobsFile" type="file"/><input accept=".xlsx" hidden="" id="tagsFile" type="file"/>
@@ -387,9 +411,65 @@ $("saveStatus").innerHTML=cloud?'<span class="save-indicator"></span>Cloud synch
 
 function safeName(s){return String(s).replace(/[^a-zA-Z0-9_\-]/g,"_").slice(0,80)||"JOB_TAG";}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-async function saveProject(){await task("Preparing project backup...",async()=>{S.projectName=$("projectName").value||S.projectName;download(new Blob([JSON.stringify(projectObject())],{type:"application/json"}),safeName(S.projectName)+"_project.json");scheduleSave();toast("Project backup prepared. Keep the JSON file with your working files.","good");});}
-async function openProjectFile(file){if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can restore a JSON backup.","error");return;}if(file.size>150*1024*1024){toast("The project exceeds 150 MB.","error");return;}if(S.links.length&&!await confirmAction("Opening this project will replace the current bases and links. Save your project first.","Open project"))return;
-await task("Opening project...",async()=>{const backup=JSON.parse(await file.text());await loadProjectObject(backup);const jobDisciplines={};for(const row of B.jobs.rows){const f=n=>getField(B.jobs,row,n);jobDisciplines[row.id]=String(f("Discipline")||"").trim();}const restoredLinks=S.links.map(l=>({...l,discipline:jobDisciplines[l.jobId]||""})).filter(l=>l.discipline);const disciplines=[...new Set(Object.values(jobDisciplines).filter(Boolean))];const del=await supabase.from("modec_job_tag_links").delete().not("job_id","is",null);if(del.error)throw del.error;const base=await supabase.from("modec_job_tag_base").upsert({id:1,base_compressed:baseCompressed,updated_at:new Date().toISOString()});if(base.error)throw base.error;if(disciplines.length){const ds=await supabase.from("modec_job_tag_disciplines").upsert(disciplines.map(name=>({name})),{onConflict:"name"});if(ds.error)throw ds.error;}if(restoredLinks.length){const rows=restoredLinks.map(l=>({discipline:l.discipline,job_id:l.jobId,tag_id:l.tagId,created_at:l.createdAt||"",reviewer:l.reviewer||USER_PROFILE.displayName,note:l.note||"",review_status:l.reviewStatus||"Draft",reviewed_at:l.reviewedAt||""}));const ins=await supabase.from("modec_job_tag_links").insert(rows);if(ins.error)throw ins.error;}toast("Project restored to the MODEC cloud.","good");});}
+async function saveProject(){await task("Preparing project backup...",async()=>{S.projectName=$("projectName").value||S.projectName;const backup=projectObject();if(IS_ADMIN&&CLOUD_READY){const allLinks=[];for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").order("discipline").order("job_id").order("tag_id").range(offset,offset+999);if(error)throw error;allLinks.push(...(data||[]));if(!data||data.length<1000)break;}backup.state.links=allLinks.map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",note:x.note||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));backup.state.linksScope="all";}else{backup.state.linksScope="discipline";backup.state.discipline=CURRENT_DISCIPLINE;}download(new Blob([JSON.stringify(backup)],{type:"application/json"}),safeName(S.projectName)+"_project.json");scheduleSave();toast(IS_ADMIN&&CLOUD_READY?`Full project backup prepared: ${fmt(backup.state.links.length)} links across all disciplines.`:"Current discipline backup prepared.","good");});}
+function restoreDisciplineOf(base,row){return String(getField(base,row,"Discipline")||"").trim();}
+function chooseRestoreDiscipline(options){return new Promise(resolve=>{
+ const dlg=document.createElement("dialog");dlg.className="simple-window";dlg.style.width="min(500px,92vw)";
+ dlg.innerHTML=`<div class="row between"><h2 style="margin:0">Select discipline</h2><button class="iconbtn" id="cancelRestoreDiscipline" aria-label="Close">×</button></div><p class="small muted" style="margin:12px 0 8px">The backup contains more than one discipline. Select the one to replace.</p><label class="small" for="restoreDisciplineSelect">DISCIPLINE</label><select id="restoreDisciplineSelect" style="width:100%;margin-top:7px"><option value="">Choose a discipline</option>${options.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="modal-actions"><button class="btn" id="cancelRestoreDiscipline2">Cancel</button><button class="btn green" id="confirmRestoreDiscipline">Continue</button></div>`;
+ document.body.append(dlg);let done=false;const finish=v=>{if(done)return;done=true;dlg.close();dlg.remove();resolve(v);};dlg.querySelectorAll("#cancelRestoreDiscipline,#cancelRestoreDiscipline2").forEach(b=>b.onclick=()=>finish(null));dlg.querySelector("#confirmRestoreDiscipline").onclick=()=>finish(dlg.querySelector("#restoreDisciplineSelect").value||null);dlg.addEventListener("cancel",e=>{e.preventDefault();finish(null);});dlg.showModal();
+});}
+async function openProjectFile(file,mode="all"){
+ if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can upload a JSON backup.","error");return;}if(file.size>150*1024*1024){toast("The project exceeds 150 MB.","error");return;}
+ await task(mode==="all"?"Validating full project backup…":"Preparing discipline update…",async()=>{
+  const backup=JSON.parse(await file.text());if(!backup||backup.format!==FORMAT||backup.version!==1||typeof backup.baseCompressed!=="string")throw Error("This is not a compatible JOB × TAG Link Studio project.");
+  const incoming=await uncompressedJSON(backup.baseCompressed),incomingState=sanitizeState(backup.state);checkBase(incoming.jobs,"jobs");checkBase(incoming.tags,"tags");
+  const incomingJobById=new Map(incoming.jobs.rows.map(row=>[row.id,row]));const incomingTagById=new Map(incoming.tags.rows.map(row=>[row.id,row]));
+  const incomingDisciplines=[...new Set(incoming.jobs.rows.map(row=>restoreDisciplineOf(incoming.jobs,row)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  if(!incomingDisciplines.length)throw Error("No discipline was found in the backup's JOB base.");
+  if(mode==="all"&&incomingDisciplines.length>1&&backup.state?.linksScope!=="all")throw Error("This backup contains multiple disciplines but does not certify that its link list is complete. Open the current CMMS as administrator and create a new full project backup before using General upload. You can still use Single-discipline upload.");
+  let scope=null;if(mode==="discipline"){
+   scope=incomingDisciplines.length===1?incomingDisciplines[0]:await chooseRestoreDiscipline(incomingDisciplines);
+   if(!scope)return;
+   if(!incoming.jobs.rows.some(row=>restoreDisciplineOf(incoming.jobs,row)===scope))throw Error("The selected discipline has no JOB records in this backup.");
+  }
+  const jobDiscipline=new Map(incoming.jobs.rows.map(row=>[row.id,restoreDisciplineOf(incoming.jobs,row)]));
+  const seenBackupLinks=new Set();for(const link of incomingState.links){if(!incomingJobById.has(link.jobId))throw Error(`Backup link references an unknown JOB ID: ${link.jobId}`);if(!incomingTagById.has(link.tagId))throw Error(`Backup link references an unknown TAG ID: ${link.tagId}`);if(!jobDiscipline.get(link.jobId))throw Error(`JOB ${link.jobId} has no Discipline value.`);const pair=link.jobId+"\u0000"+link.tagId;if(seenBackupLinks.has(pair))throw Error(`Duplicate JOB × TAG association in backup: ${link.jobId} / ${link.tagId}`);seenBackupLinks.add(pair);}
+  let nextBase=incoming,packed=backup.baseCompressed,uploadLinks=[],disciplines=incomingDisciplines;
+  if(mode==="discipline"){
+   const hint=$("loadingHint");if(hint)hint.textContent="Loading the latest shared base to preserve other disciplines and global TAGs…";
+   const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).single();if(baseError)throw baseError;if(!baseRow?.base_compressed)throw Error("The current shared JOB/TAG base could not be found in the cloud.");
+   const current=await uncompressedJSON(baseRow.base_compressed);checkBase(current.jobs,"jobs");checkBase(current.tags,"tags");
+   const keptJobs=current.jobs.rows.filter(row=>restoreDisciplineOf(current.jobs,row)!==scope);
+   const usedJobIds=new Set(keptJobs.map(row=>row.id));let generated=1;const incomingIdMap=new Map();
+   const replacementJobs=incoming.jobs.rows.filter(row=>restoreDisciplineOf(incoming.jobs,row)===scope).map(row=>{
+    let id=row.id;if(usedJobIds.has(id)){do{id="JIMP"+String(generated++).padStart(8,"0");}while(usedJobIds.has(id));}
+    usedJobIds.add(id);incomingIdMap.set(row.id,id);return {...row,id};
+   });
+   const mergedJobs={...current.jobs,rows:[...keptJobs,...replacementJobs]};
+   const currentTagIds=new Map(current.tags.rows.map(row=>[String(getField(current.tags,row,"Tag_Number")).trim(),row.id]));
+   const incomingTagNumbers=new Map(incoming.tags.rows.map(row=>[row.id,String(getField(incoming.tags,row,"Tag_Number")).trim()]));
+   const tagIdMap=new Map();for(const [incomingId,tagNumber] of incomingTagNumbers){const currentId=currentTagIds.get(tagNumber);if(currentId)tagIdMap.set(incomingId,currentId);}
+   uploadLinks=incomingState.links.filter(link=>jobDiscipline.get(link.jobId)===scope).map(link=>{
+    const mappedJob=incomingIdMap.get(link.jobId),mappedTag=tagIdMap.get(link.tagId);
+    if(!mappedJob)throw Error(`Could not map JOB ${link.jobId} into the merged base.`);
+    if(!mappedTag)throw Error(`TAG ${getField(incoming.tags,incomingTagById.get(link.tagId),"Tag_Number")} from the backup does not exist in the current global TAG base. Update the global TAG base first.`);
+    return {discipline:scope,jobId:mappedJob,tagId:mappedTag,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",note:link.note,reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt};
+   });
+   nextBase={...current,jobs:mergedJobs,tags:current.tags};checkBase(nextBase.jobs,"jobs");packed=await compressedJSON(nextBase);
+   disciplines=[...new Set([...current.jobs.rows.map(row=>restoreDisciplineOf(current.jobs,row)),scope].filter(Boolean))];
+  }else{
+   uploadLinks=incomingState.links.map(link=>({discipline:jobDiscipline.get(link.jobId),jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",note:link.note,reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt}));
+  }
+  const ok=await confirmAction(mode==="all"?`This will replace the entire shared JOB/TAG base and all discipline links.\n\nJOBs: ${fmt(nextBase.jobs.rows.length)}\nTAGs: ${fmt(nextBase.tags.rows.length)}\nLinks: ${fmt(uploadLinks.length)}\nDisciplines: ${disciplines.length}\n\nContinue?`:`This will replace only ${scope}. Other disciplines and the current global TAG base will be preserved.\n\nJOBs in ${scope}: ${fmt(nextBase.jobs.rows.filter(row=>restoreDisciplineOf(nextBase.jobs,row)===scope).length)}\nLinks to import: ${fmt(uploadLinks.length)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Confirm general upload":"Confirm discipline upload");
+  if(!ok)return;
+  const hint=$("loadingHint");if(hint)hint.textContent="Committing the update to the MODEC cloud…";
+  const {error}=await supabase.rpc("modec_admin_restore_upload",{p_mode:mode,p_scope:scope,p_base_compressed:packed,p_disciplines:disciplines,p_links:uploadLinks});if(error)throw error;
+  const currentLinks=mode==="all"?uploadLinks.filter(link=>link.discipline===CURRENT_DISCIPLINE):CURRENT_DISCIPLINE===scope?uploadLinks: S.links.map(link=>({...link,discipline:CURRENT_DISCIPLINE}));
+  const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",note:link.note||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
+  selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];page=0;linkPage=0;indexBases();renderAll();scheduleSave();
+  toast(mode==="all"?"General upload completed. All disciplines were replaced.":`Upload completed. ${scope} was updated; other disciplines and global TAGs were preserved.`,"good");
+ });
+}
 async function restoreSession(){await task("Looking for a saved local session...",async()=>{const obj=await dbRead();if(!obj){toast("No complete local session was found in this browser.");return;}ready();if(!await confirmAction(`Restore the session saved at ${obj.savedAt||"an unknown date"}?\nThis replaces the current project.`,"Restore session"))return;busy("Restoring session...");await loadProjectObject(obj);toast("Local session restored.","good");});}
 async function importBase(file,kind){
 if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can publish source bases.","error");return;}if(!await confirmAction(`Replace the ${kind==="jobs"?"JOB":"TAG"} base with ${file.name}?\n\nAll links will be cleared to prevent associations with different records. Save a project backup before continuing.`,"Replace base"))return;
@@ -693,7 +773,10 @@ $("exportBtn").onclick=exportExcel;$("linksExport").onclick=exportExcel;$("saveB
 $("settingsBtn").onclick=()=>{renderSettings();$("settingsWindow").showModal();};$("closeSettings").onclick=()=>{$("settingsWindow").close();};
 $("projectName").onchange=()=>{S.projectName=$("projectName").value||S.projectName;scheduleSave();};$("defaultReviewer").onchange=()=>{S.reviewer=$("defaultReviewer").value;$("reviewer").value=S.reviewer;scheduleSave();};
 $("motionToggle").onchange=e=>{setMotion(e.target.checked);scheduleSave();};$("helpBtn").onclick=()=>{$("helpWindow").showModal();};$("closeHelp").onclick=()=>{$("helpWindow").close();};
-$("openProject").onclick=()=>{$("projectFile").click();};$("projectFile").onchange=e=>{openProjectFile(e.target.files[0]);e.target.value="";};
+$("openProject").onclick=()=>{$("restoreModeWindow").showModal();};$("closeRestoreMode").onclick=()=>$("restoreModeWindow").close();
+$("restoreAllMode").onclick=()=>{$("restoreModeWindow").close();$("projectFile").dataset.mode="all";$("projectFile").click();};
+$("restoreDisciplineMode").onclick=()=>{$("restoreModeWindow").close();$("projectFile").dataset.mode="discipline";$("projectFile").click();};
+$("projectFile").onchange=e=>{const f=e.target.files[0],mode=e.target.dataset.mode||"all";openProjectFile(f,mode);e.target.value="";};
 $("restoreSession").onclick=restoreSession;$("importJobs").onclick=()=>{$("jobsFile").click();};$("importTags").onclick=()=>{$("tagsFile").click();};$("jobsFile").onchange=e=>{importBase(e.target.files[0],"jobs");e.target.value="";};$("tagsFile").onchange=e=>{importBase(e.target.files[0],"tags");e.target.value="";};
 $("loading").addEventListener("cancel",e=>e.preventDefault());
 window.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();saveProject();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.target.closest("input,textarea,select")){e.preventDefault();undo();}});
