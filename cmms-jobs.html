@@ -97,7 +97,7 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 @keyframes restoreDialogIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:620px){.restore-mode-window{padding:20px}.restore-choice-grid{grid-template-columns:1fr}.restore-choice{min-height:165px}}
 
-</style></head>
+.main-tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}.main-tab{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:7px;color:var(--muted);font-size:12px}.main-tab.active{background:#172033;color:#fff;border-color:#172033}.na-pill{display:inline-flex;padding:3px 7px;border-radius:20px;background:#fff7ed;color:#9a3412;font-size:10px;font-weight:700}.cancel-pill{display:inline-flex;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:700}.hier-job{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:#fff;overflow:hidden}.hier-job-head{padding:13px 15px;background:#f8fafc;font-weight:700}.hier-disc{padding:10px 16px 12px 28px;border-top:1px solid #edf2f7}.hier-disc-title{font-size:12px;font-weight:700;color:#334155;margin-bottom:7px}.hier-tag{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:12px;padding:6px 0;border-top:1px solid #f1f5f9;font-size:12px}@media(max-width:760px){.main-tabs{overflow:auto}.hier-tag{grid-template-columns:1fr;gap:2px}}\n</style></head>
 <body>
 
 <header><canvas id="headerCanvas"></canvas><div class="headerinner">
@@ -110,15 +110,15 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 <aside aria-label="Activity progress">
 <div class="progress-title">Activity progress</div>
 <div class="ring"><svg aria-hidden="true" viewbox="0 0 140 140"><circle class="track" cx="70" cy="70" r="58"></circle><circle class="value" cx="70" cy="70" id="progressRing" r="58"></circle></svg><div class="percent" id="progressPercent">0%</div></div>
-<div><div class="progress-ratio" id="progressRatio">0 / 0</div><div class="progress-copy">JOBs with linked TAGs<br/>÷ Total JOB records</div></div>
+<div><div class="progress-ratio" id="progressRatio">0 / 0</div><div class="progress-copy">Active JOBs with linked TAGs<br/>÷ Applicable, non-cancelled JOBs</div></div>
 <div class="progress-bar"><span id="progressBar"></span></div>
 </aside>
 <main>
 <div class="pagetitle"><h1>Maintenance JOBs</h1><p>Click a JOB to expand its linked TAGs. Use Add TAGs to select items from any hierarchy level.</p></div>
-<div class="toolbar"><input aria-label="Search JOBs" class="fill" id="jobSearch" placeholder="Search JOB code, description, family or template..."/><select aria-label="Filter JOBs" id="jobFilter"><option value="all">All JOBs</option><option value="pending">No linked TAGs</option><option value="linked">With linked TAGs</option><option value="active">Not cancelled</option><option value="cancelled">Cancelled</option></select><span class="small muted" id="jobCount"></span><button class="btn sm" disabled="" id="undoBtn">Undo</button></div>
+<div class="main-tabs"><button class="main-tab active" data-main-view="jobs">Operational JOBs</button><button class="main-tab" data-main-view="hierarchy">JOB × Discipline × TAG hierarchy</button></div><section id="jobsView"><div class="toolbar"><input aria-label="Search JOBs" class="fill" id="jobSearch" placeholder="Search JOB code, description, family or template..."/><select aria-label="Filter JOBs" id="jobFilter"><option value="all">All JOBs</option><option value="pending">No linked TAGs</option><option value="linked">With linked TAGs</option><option value="active">Not cancelled</option><option value="cancelled">Cancelled</option></select><span class="small muted" id="jobCount"></span><label id="includeNAWrap" class="small" hidden><input type="checkbox" id="includeNotApplicable"/> Include not-applicable JOBs</label><button class="btn sm" disabled="" id="undoBtn">Undo</button></div>
 <div class="jobs-header"><span>JOB</span><span>Description</span><span>Frequency</span><span style="text-align:right">Action</span></div>
 <div class="job-list" id="jobList"></div>
-<div class="footerline"><span id="saveStatus">Local session • save your project as a backup.</span><span>Progress counts JOB records with at least one linked TAG.</span></div>
+</section><section id="hierarchyView" hidden><div class="toolbar"><input class="fill" id="hierarchySearch" placeholder="Search JOB, discipline, TAG or description..."/><span class="small muted" id="hierarchyCount"></span></div><div id="jobHierarchy" class="job-list"></div></section><div class="footerline"><span id="saveStatus">Local session • save your project as a backup.</span><span>Progress excludes not-applicable and cancelled JOBs.</span></div>
 </main></div>
 <dialog aria-labelledby="tagWindowTitle" id="tagWindow"><div class="window">
 <div class="window-head"><div class="row between"><div class="fill"><h2 id="tagWindowTitle">JOB</h2><div id="tagJobDescription"></div><div class="job-window-meta" id="tagJobMeta"></div></div><button aria-label="Close TAG selector" class="iconbtn" id="closeTags">×</button></div></div>
@@ -131,17 +131,17 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 <div class="pager"><button class="btn sm" id="tagPrev">← Previous</button><span id="tagPageInfo"></span><button class="btn sm" id="tagNext">Next →</button></div>
 </div>
 <div class="window-foot"><div class="row between" style="margin-bottom:9px"><span class="selection" id="selectionCount">No TAGs selected</span><label class="permission hidden" id="cancelPermission"><input id="allowCancelled" type="checkbox"/>Allow links to this cancelled JOB</label></div>
-<div class="row"><input aria-label="Responsible person" id="reviewer" placeholder="Responsible person"/><input aria-label="Link note" class="note" id="linkNote" placeholder="Optional note (project only)"/><button class="btn sm" id="clearSelection">Clear selection</button><button class="btn green" disabled="" id="linkSelected">Link selected TAGs</button><button class="btn danger hidden" disabled="" id="unlinkSelected">Unlink selected TAGs</button></div>
+<div class="row"><input aria-label="Responsible person" id="reviewer" placeholder="Responsible person"/><button class="btn sm" id="clearSelection">Clear selection</button><button class="btn green" disabled="" id="linkSelected">Link selected TAGs</button><button class="btn danger hidden" disabled="" id="unlinkSelected">Unlink selected TAGs</button></div>
 </div></div></dialog>
 <dialog aria-labelledby="allLinksTitle" id="allLinksWindow"><div class="row between"><h2 id="allLinksTitle">All JOB × TAG links</h2><button aria-label="Close links" class="iconbtn" id="closeAllLinks">×</button></div><div class="row"><input aria-label="Search links" class="fill" id="allLinksSearch" placeholder="Search JOB or TAG..."/><span class="small muted" id="allLinksCount"></span><button class="btn sm danger" disabled="" id="deleteLinks">Remove selected</button></div><div class="scroll"><table><thead><tr><th style="width:35px"><input aria-label="Select displayed links" id="allLinksCheck" type="checkbox"/></th><th>JOB</th><th>JOB DESCRIPTION</th><th>TAG</th><th>TAG DESCRIPTION</th></tr></thead><tbody id="allLinksBody"></tbody></table></div><div class="row between"><button class="btn sm" id="linksPrev">← Previous</button><span class="small muted" id="linksPageInfo"></span><button class="btn sm" id="linksNext">Next →</button></div><div class="row" style="justify-content:flex-end;margin-top:15px"><button class="btn green" id="linksExport">Export Excel</button></div></dialog>
 <dialog class="simple-window" id="settingsWindow"><div class="row between"><h2>Project &amp; settings</h2><button aria-label="Close settings" class="iconbtn" id="closeSettings">×</button></div><div class="settings-grid"><label>Project name<input id="projectName"/></label><label>Default responsible person<input id="defaultReviewer"/></label></div>
 <h3>Save and restore</h3><div class="row"><button class="btn" id="settingsSave">Save project (.json)</button><span id="adminRestoreRow" style="display:none"><button class="btn blue" id="openProject">Upload JSON backup · Admin</button></span><button class="btn" id="restoreSession">Restore local session</button></div><p class="small muted" style="margin:9px 0 0">Choose a full-project replacement or update only one discipline while keeping the remaining disciplines and the global TAG base.</p>
 <h3>Data sources</h3><p class="muted small" id="sourceSummary"></p><div class="row"><button class="btn" id="importJobs">Replace JOB base</button><button class="btn" id="importTags">Replace TAG base</button></div><div class="notice">Replacing a base clears all links to avoid incorrect associations. Save a project backup first. Project files from the previous version are supported.</div>
-<h3>Animation</h3><label class="row small"><input id="motionToggle" type="checkbox"/>Enable smooth animations</label>
-<h3>Excel export</h3><p class="small muted">One worksheet, exactly four columns: JOB / JOB DESCRIPTION / TAG / TAG DESCRIPTION. Source metadata and notes remain in your project backup, not in the Excel export.</p></dialog>
+<div id="adminControlsSection"><h3>Applicability &amp; JOB status · Admin</h3><p class="small muted">Upload a CSV with columns Discipline and JOB (JOB ID, code or full description). Not-applicable JOBs are excluded from operational lists and progress unless the administrator enables their visibility.</p><div class="row"><button class="btn" id="uploadNAList">Upload not-applicable list (.csv)</button><input id="naListFile" type="file" accept=".csv,.txt" hidden/><button class="btn" id="manageNA">Manage JOB applicability</button></div><p class="small muted">Cancellation status can be overridden without changing the source workbook.</p></div><h3>Animation</h3><label class="row small"><input id="motionToggle" type="checkbox"/>Enable smooth animations</label>
+<h3>Excel export</h3><p class="small muted">One worksheet, exactly four columns: JOB / JOB DESCRIPTION / TAG / TAG DESCRIPTION. Source metadata remains in your project backup, not in the Excel export.</p></dialog>
 <dialog class="simple-window" id="helpWindow"><div class="row between"><h2>Quick guide</h2><button aria-label="Close help" class="iconbtn" id="closeHelp">×</button></div>
 <ol><li>Click a <strong>JOB row</strong> to expand all its linked TAGs and descriptions. Use the <strong>trash icon</strong> to remove one association.</li><li>Click <strong>Add TAGs</strong> to open the selector. Expand the hierarchy, or search to reveal matching items and their ancestor branches.</li><li>Switch to <strong>List</strong> for TAG + Description only. <strong>Linked TAGs</strong> shows the items already associated with the open JOB.</li><li>Select TAGs and click <strong>Link selected TAGs</strong>. Confirm the batch.</li><li>Export the four-column Excel file, and save a JSON project to keep working later.</li></ol>
-<h3>Progress</h3><p>JOB records with at least one linked TAG ÷ total JOB records × 100. This measures association progress, not maintenance execution or technical approval. Source variants remain separate; identical JOB codes may have different revisions, families or templates.</p>
+<h3>Progress</h3><p>Active JOB records with at least one linked TAG ÷ applicable, non-cancelled JOB records × 100. Not-applicable and cancelled JOBs are excluded from progress. This measures association progress, not maintenance execution or technical approval. Source variants remain separate; identical JOB codes may have different revisions, families or templates.</p>
 <h3>Selection and status</h3><p>All hierarchy levels are selectable, including system/subsystem headers, packages, equipment and instruments. The default filter shows all levels and statuses; optional filters can narrow the results. Selections persist inside the same JOB. Switching JOBs clears the selection. Cancelled JOBs require explicit permission. Non-standard TAG statuses, non-operational CTR statuses or missing SAP numbers trigger a confirmation warning, not a hierarchy-level block.</p>
 <h3>Cloud operation</h3><p>Use a current version of Edge or Chrome. Your selected discipline is synchronized to Supabase, and changes are attributed to the name entered by the user. The name is not verified. Local browser storage is retained as a recovery layer.  The MODEC logo is loaded from the supplied URL and visually blended into the dark header without a white panel. A white wordmark is shown if it cannot load. Source descriptions and technical identifiers are retained as supplied.</p><p>Ctrl+S saves the project. Ctrl+Z undoes the most recent link operation when focus is outside an input. Local browser storage may be blocked or cleared; save the JSON project as your backup.</p>
 <div class="notice">The export is a preparation file, not an approved SAP import layout. The responsible maintenance function should confirm equipment applicability and preventive maintenance requirements before use.</div></dialog>
@@ -214,7 +214,7 @@ const fmt=n=>Number(n).toLocaleString("en-US");
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const FORMAT="MODEC_JOB_TAG_PROJECT";
 let B,baseCompressed="",fingerprint="",J=[],T=[],JM=new Map(),TM=new Map(),PM=new Map(),CH=new Map(),LC=new Map(),LM=new Map();
-let S={projectName:"GDM - JOB x TAG",reviewer:"",selectedJob:"",links:[],motion:!matchMedia("(prefers-reduced-motion: reduce)").matches};
+let S={projectName:"GDM - JOB x TAG",reviewer:"",selectedJob:"",links:[],jobControls:{},motion:!matchMedia("(prefers-reduced-motion: reduce)").matches};\nlet hierarchyLinks=[];
 let selected=new Set(),linkSelected=new Set(),undoStack=[],tagResults=[],visibleRows=[],linkResults=[],page=0,linkPage=0,tagMode="hierarchy",expandedJobs=new Set(),expanded=new Set(),collapsed=new Set(),forceCollapse=false,expandAll=false,filters={},saveTimer,dbPromise;
 const pageSize=100;
 function toast(message,type=""){const d=document.createElement("div");d.className="toast "+type;d.textContent=message;$("toasts").append(d);if($("toasts").showPopover)try{if($("toasts").matches(":popover-open"))$("toasts").hidePopover();$("toasts").showPopover();}catch(e){}setTimeout(()=>d.remove(),type==="error"?9000:5500);}
@@ -256,7 +256,11 @@ function choices(id,values,label){const old=$(id).value,unique=[...new Set(value
 function key(jobId,tagId){return jobId+"|"+tagId;}
 function rebuildLinks(){LM=new Map();LC=new Map();for(const l of S.links){const k=key(l.jobId,l.tagId);if(!JM.has(l.jobId)||!TM.has(l.tagId))throw Error("The project contains a link whose JOB or TAG is missing from the base.");if(LM.has(k))throw Error("The project contains duplicate links.");LM.set(k,l);LC.set(l.jobId,(LC.get(l.jobId)||0)+1);}}
 function currentJob(){return JM.get(S.selectedJob);}
-function progressValues(){const scoped=J.filter(j=>j.discipline===CURRENT_DISCIPLINE),linked=scoped.filter(j=>(LC.get(j.id)||0)>0).length,total=scoped.length;return {linked,total,percent:total?linked/total*100:0};}
+function controlKey(discipline,jobId){return String(discipline||"")+"|"+String(jobId||"");}
+function jobControl(j){return S.jobControls?.[controlKey(j.discipline,j.id)]||{};}
+function isNotApplicable(j){return !!jobControl(j).notApplicable;}
+function isCancelled(j){const c=jobControl(j);return typeof c.cancelled==="boolean"?c.cancelled:!!j.cancelled;}
+function progressValues(){const scoped=J.filter(j=>j.discipline===CURRENT_DISCIPLINE&&!isCancelled(j)&&(!isNotApplicable(j)||(IS_ADMIN&&$("includeNotApplicable")?.checked))),linked=scoped.filter(j=>(LC.get(j.id)||0)>0).length,total=scoped.length;return {linked,total,percent:total?linked/total*100:0};}
 function refreshProgress(){const p=progressValues(),text=(Number(p.percent.toFixed(1))).toLocaleString("en-US")+"%";$("progressPercent").textContent=text;$("progressRatio").textContent=fmt(p.linked)+" / "+fmt(p.total);$("progressRing").style.strokeDashoffset=String(364.425*(1-p.percent/100));$("progressBar").style.width=p.percent+"%";$("undoBtn").disabled=!undoStack.length;}
 function trashIcon(){return '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';}
 function trashButton(jobId,t){return `<button class="trash-button" data-remove-job="${esc(jobId)}" data-remove-tag="${esc(t.id)}" aria-label="Remove ${esc(t.tag)} from this JOB" title="Remove TAG link">${trashIcon()}</button>`;}
@@ -266,15 +270,15 @@ return `<div class="job-linked-title"><strong>Linked TAGs</strong><span class="s
 }
 function renderJobs(updated=""){
 const q=norm($("jobSearch").value).split(/\s+/).filter(Boolean),filter=$("jobFilter").value;
-const rows=J.filter(j=>j.discipline===CURRENT_DISCIPLINE&&q.every(t=>j.search.includes(t))&&(filter==="all"||(filter==="pending"&&!LC.has(j.id))||(filter==="linked"&&LC.has(j.id))||(filter==="active"&&!j.cancelled)||(filter==="cancelled"&&j.cancelled)));
+const rows=J.filter(j=>j.discipline===CURRENT_DISCIPLINE&&(!isNotApplicable(j)||(IS_ADMIN&&$("includeNotApplicable")?.checked))&&q.every(t=>j.search.includes(t))&&(filter==="all"||(filter==="pending"&&!LC.has(j.id))||(filter==="linked"&&LC.has(j.id))||(filter==="active"&&!isCancelled(j))||(filter==="cancelled"&&isCancelled(j))));
 const byJob=new Map();for(const l of S.links){if(!byJob.has(l.jobId))byJob.set(l.jobId,[]);byJob.get(l.jobId).push(l);}
 $("jobCount").textContent=fmt(rows.length)+" JOB records";
 $("jobList").innerHTML=rows.length?rows.map((j,i)=>{const n=LC.get(j.id)||0,opened=expandedJobs.has(j.id);return `<section class="job-card${opened?" expanded":""}${updated===j.id?" updated":""}" style="animation-delay:${Math.min(i,15)*12}ms">
 <div class="job-row"><button class="job-summary" data-toggle-job="${esc(j.id)}" aria-expanded="${opened}" aria-controls="job-links-${esc(j.id)}" title="${opened?"Collapse":"Expand"} linked TAGs">
-<span><span class="code mono"><span class="job-chevron" aria-hidden="true">${opened?"▾":"▸"}</span>${esc(j.code)}</span><span class="small muted block">Revision: ${esc(j.revision||"—")}</span>${j.cancelled?'<span class="pill cancelled">Cancelled</span>':""}</span>
+<span><span class="code mono"><span class="job-chevron" aria-hidden="true">${opened?"▾":"▸"}</span>${esc(j.code)}</span><span class="small muted block">Revision: ${esc(j.revision||"—")}</span>${isCancelled(j)?'<span class="cancel-pill">Cancelled</span>':""}${isNotApplicable(j)?'<span class="na-pill">Not applicable</span>':""}</span>
 <span><span class="job-description block">${esc(jobDescription(j))}</span><span class="job-meta block">${esc(j.family)}${j.type?" • "+esc(j.type):""}${j.template&&j.template!=="---"?" • "+esc(j.template):""} • Source row ${j.r}</span></span>
 <span class="frequency">${esc(j.frequency||"—")}</span></button>
-<div class="job-action"><div class="link-count ${n?"linked":""}">${n?fmt(n)+" TAG"+(n===1?"":"s")+" linked":"No linked TAGs"}</div><button class="btn green sm" data-job="${esc(j.id)}">Add TAGs</button></div></div>
+<div class="job-action"><div class="link-count ${n?"linked":""}">${n?fmt(n)+" TAG"+(n===1?"":"s")+" linked":"No linked TAGs"}</div><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn green sm" data-job="${esc(j.id)}">Add TAGs</button>${IS_ADMIN?`<button class="btn sm" data-toggle-cancel="${esc(j.id)}">${isCancelled(j)?"Reactivate":"Cancel JOB"}</button><button class="btn sm" data-toggle-na="${esc(j.id)}">${isNotApplicable(j)?"Restore applicability":"Not applicable"}</button>`:""}</div></div></div>
 <div class="job-linked-panel" id="job-links-${esc(j.id)}" ${opened?"":"hidden"}>${opened?linkedJobContent(j,byJob.get(j.id)||[]):""}</div></section>`;}).join(""):'<div class="empty">No JOB records match your search.</div>';
 }
 function toggleJob(jobId){
@@ -290,11 +294,11 @@ const removed=S.links.filter(l=>key(l.jobId,l.tagId)===k);if(!removed.length)ret
 S.links=S.links.filter(l=>key(l.jobId,l.tagId)!==k);linkSelected.delete(k);if(S.selectedJob===jobId)selected.delete(tagId);
 remember({type:"remove",links:removed});afterLinkChange(jobId);toast("TAG link removed. You can undo this operation.");
 }
-function refreshWindowHeader(){const j=currentJob();if(!j)return;$("tagWindowTitle").textContent=j.code;$("tagJobDescription").textContent=jobDescription(j);$("tagJobMeta").textContent=`Revision ${j.revision||"—"} • ${j.frequency||"No frequency"} • ${j.family} • ${j.template||"No template"} • Source row ${j.r}`;$("linkedTabCount").textContent="("+fmt(LC.get(j.id)||0)+")";$("cancelPermission").classList.toggle("hidden",!j.cancelled);}
+function refreshWindowHeader(){const j=currentJob();if(!j)return;$("tagWindowTitle").textContent=j.code;$("tagJobDescription").textContent=jobDescription(j);$("tagJobMeta").textContent=`Revision ${j.revision||"—"} • ${j.frequency||"No frequency"} • ${j.family} • ${j.template||"No template"} • Source row ${j.r}`;$("linkedTabCount").textContent="("+fmt(LC.get(j.id)||0)+")";$("cancelPermission").classList.toggle("hidden",!isCancelled(j));}
 function openJob(id){
 if(!JM.has(id))return;S.selectedJob=id;selected.clear();page=0;tagMode="hierarchy";expandAll=false;expanded.clear();collapsed.clear();forceCollapse=false;
 for(const t of CH.get("")||[])expanded.add(t.path);
-clearFilters(false);$("allowCancelled").checked=false;$("reviewer").value=S.reviewer;$("linkNote").value="";refreshWindowHeader();refreshTags();$("tagWindow").showModal();scheduleSave();
+clearFilters(false);$("allowCancelled").checked=false;$("reviewer").value=S.reviewer;refreshWindowHeader();refreshTags();$("tagWindow").showModal();scheduleSave();
 }
 function readFilters(){filters={q:norm($("tagSearch").value).split(/\s+/).filter(Boolean),validation:$("tagValidation").value,location:$("tagLocation").value,func:$("tagClass").value,level:$("tagLevel").value,system:$("tagSystem").value};}
 function passesTag(t){
@@ -346,29 +350,109 @@ function setMode(mode){tagMode=mode;page=0;refreshTags();}
 function selectPage(checked){for(const r of pageRows())if(canSelect(r.t)){if(checked)selected.add(r.t.id);else selected.delete(r.t.id);}renderTagPage();updateSelection();}
 async function selectResults(){const items=tagResults.filter(canSelect);if(items.length>200&&!await confirmAction(`Select ${fmt(items.length)} filtered TAGs across all pages?`,"Select filtered TAGs"))return;for(const t of items)selected.add(t.id);renderTagPage();updateSelection();toast(fmt(items.length)+" TAGs selected.");}
 function remember(op){undoStack.push(op);if(undoStack.length>15)undoStack.shift();}
-function afterLinkChange(updated=S.selectedJob){rebuildLinks();refreshProgress();renderJobs(updated);refreshWindowHeader();if($("tagWindow").open)refreshTags();if($("allLinksWindow").open)renderAllLinks();scheduleSave();}
+function afterLinkChange(updated=S.selectedJob){rebuildLinks();hierarchyLinks=hierarchyLinks.filter(l=>l.discipline!==CURRENT_DISCIPLINE).concat(S.links.map(l=>({discipline:CURRENT_DISCIPLINE,jobId:l.jobId,tagId:l.tagId})));refreshProgress();renderJobs(updated);refreshWindowHeader();if($("tagWindow").open)refreshTags();if($("allLinksWindow").open)renderAllLinks();if(!$("hierarchyView").hidden)renderJobHierarchy();scheduleSave();}
 async function associate(){
 const j=currentJob(),items=[...selected].map(id=>TM.get(id)).filter(newLinkable);if(!j||!items.length)return;
-if(j.cancelled&&!$("allowCancelled").checked){toast("Enable permission to link TAGs to this cancelled JOB.","error");return;}
+if(isCancelled(j)&&!$("allowCancelled").checked){toast("Enable permission to link TAGs to this cancelled JOB.","error");return;}
 const caution=items.filter(t=>!["VALID TAG","VALID TAG (UNTAGGED EQPT)"].includes(t.validation)||t.ctr!=="OPERATIONAL"||!t.sap);
 let message=`Link ${fmt(items.length)} TAGs to ${j.code}?\n${jobDescription(j)}\nRevision ${j.revision} • Source row ${j.r} • ${j.family}\n\nExisting links will not be duplicated.`;
-if(j.cancelled)message+="\n\nWARNING: this JOB is cancelled. Confirm applicability with the responsible function.";
+if(isCancelled(j))message+="\n\nWARNING: this JOB is cancelled. Confirm applicability with the responsible function.";
 if(caution.length)message+=`\n\n${fmt(caution.length)} TAGs require a status check:\n`+caution.slice(0,5).map(t=>`${t.tag}: ${t.validation} / CTR ${t.ctr||"blank"}${!t.sap?" / no SAP number":""}`).join("\n")+(caution.length>5?"\n...":"");
 if(!await confirmAction(message,"Confirm TAG links"))return;
-const now=new Date().toISOString(),reviewer=$("reviewer").value,note=$("linkNote").value,adds=items.map(t=>({jobId:j.id,tagId:t.id,createdAt:now,reviewer,note,reviewStatus:"Draft",reviewedAt:""}));
+const now=new Date().toISOString(),reviewer=$("reviewer").value,adds=items.map(t=>({jobId:j.id,tagId:t.id,createdAt:now,reviewer,reviewStatus:"Draft",reviewedAt:""}));
 S.links.push(...adds);S.reviewer=reviewer;remember({type:"add",keys:adds.map(l=>key(l.jobId,l.tagId))});selected.clear();afterLinkChange();toast(fmt(adds.length)+" TAG links added.","good");
 }
 async function unlinkSelected(){const keys=new Set([...selected].map(id=>key(S.selectedJob,id))),removed=S.links.filter(l=>keys.has(key(l.jobId,l.tagId)));if(!removed.length)return;if(!await confirmAction(`Remove ${fmt(removed.length)} TAG links from this JOB?`,"Remove TAG links"))return;S.links=S.links.filter(l=>!keys.has(key(l.jobId,l.tagId)));remember({type:"remove",links:removed});selected.clear();afterLinkChange();toast("TAG links removed.");}
 function undo(){const op=undoStack.pop();if(!op)return;if(op.type==="add"){const keys=new Set(op.keys);S.links=S.links.filter(l=>!keys.has(key(l.jobId,l.tagId)));}else if(op.type==="remove")S.links.push(...op.links);selected.clear();linkSelected.clear();afterLinkChange();toast("Last link operation undone.");}
-function allLinkRows(){const q=norm($("allLinksSearch").value).split(/\s+/).filter(Boolean);return S.links.filter(l=>{const j=JM.get(l.jobId),t=TM.get(l.tagId);return q.every(s=>norm(j.description+" "+t.tag+" "+t.description).includes(s));});}
+function allLinkRows(){const q=norm($("allLinksSearch").value).split(/\s+/).filter(Boolean);return S.links.filter(l=>{const j=JM.get(l.jobId),t=TM.get(l.tagId);if(!j||!t||isNotApplicable(j)&&!(IS_ADMIN&&$("includeNotApplicable")?.checked))return false;return q.every(s=>norm(j.description+" "+t.tag+" "+t.description).includes(s));});}
 function renderAllLinks(){linkResults=allLinkRows();const pages=Math.max(1,Math.ceil(linkResults.length/pageSize));linkPage=Math.max(0,Math.min(linkPage,pages-1));const rows=linkResults.slice(linkPage*pageSize,(linkPage+1)*pageSize);
 $("allLinksBody").innerHTML=rows.length?rows.map(l=>{const j=JM.get(l.jobId),t=TM.get(l.tagId),k=key(l.jobId,l.tagId);return `<tr><td><input type="checkbox" data-link="${esc(k)}" ${linkSelected.has(k)?"checked":""} aria-label="Select link ${esc(j.code+" "+t.tag)}"></td><td class="tag-code">${esc(j.code)}</td><td>${esc(jobDescription(j))}</td><td class="tag-code">${esc(t.tag)}</td><td>${esc(t.description)}</td></tr>`;}).join(""):'<tr><td colspan="5" class="empty">No links to display.</td></tr>';
 $("allLinksCount").textContent=fmt(linkResults.length)+" links";$("linksPageInfo").textContent=`Page ${fmt(linkPage+1)} of ${fmt(pages)}`;$("linksPrev").disabled=linkPage===0;$("linksNext").disabled=linkPage+1>=pages;updateAllLinksCheck();
 }
 function updateAllLinksCheck(){const rows=linkResults.slice(linkPage*pageSize,(linkPage+1)*pageSize),n=rows.filter(l=>linkSelected.has(key(l.jobId,l.tagId))).length;$("allLinksCheck").checked=!!rows.length&&n===rows.length;$("allLinksCheck").indeterminate=n>0&&n<rows.length;$("allLinksCheck").disabled=!rows.length;$("deleteLinks").disabled=!linkSelected.size;}
 async function deleteLinks(){const removed=S.links.filter(l=>linkSelected.has(key(l.jobId,l.tagId)));if(!removed.length)return;if(!await confirmAction(`Remove ${fmt(removed.length)} selected JOB × TAG links?`,"Remove links"))return;S.links=S.links.filter(l=>!linkSelected.has(key(l.jobId,l.tagId)));remember({type:"remove",links:removed});linkSelected.clear();selected.clear();afterLinkChange();}
-function renderSettings(){$("projectName").value=S.projectName;$("defaultReviewer").value=S.reviewer;$("motionToggle").checked=S.motion;$("sourceSummary").textContent=`JOBs: ${B.jobs.name} / ${B.jobs.sheet} (${fmt(J.length)} records). TAGs: ${B.tags.name} / ${B.tags.sheet} (${fmt(T.length)} hierarchy records).`;}
-function renderAll(){refreshProgress();renderJobs();renderSettings();refreshWindowHeader();if($("tagWindow").open)refreshTags();if($("allLinksWindow").open)renderAllLinks();setMotion(S.motion);}
+
+function setMainView(view){
+ const jobs=view==="jobs";$("jobsView").hidden=!jobs;$("hierarchyView").hidden=jobs;
+ document.querySelectorAll("[data-main-view]").forEach(b=>b.classList.toggle("active",b.dataset.mainView===view));
+ if(!jobs)renderJobHierarchy();
+}
+function renderJobHierarchy(){
+ const q=norm($("hierarchySearch").value),byKey=new Map();
+ for(const j of J){
+  if(!IS_ADMIN&&j.discipline!==CURRENT_DISCIPLINE)continue;
+  if(isNotApplicable(j)&&!(IS_ADMIN&&$("includeNotApplicable")?.checked))continue;
+  const k=j.code+"|"+j.revision+"|"+jobDescription(j),entry=byKey.get(k)||{code:j.code,revision:j.revision,description:jobDescription(j),rows:[]};
+  entry.rows.push(j);byKey.set(k,entry);
+ }
+ const entries=[...byKey.values()].map(entry=>{
+  const discs=entry.rows.map(j=>({j,links:hierarchyLinks.filter(l=>l.jobId===j.id)}));
+  return {...entry,discs};
+ }).filter(e=>!q||norm(e.code+" "+e.description+" "+e.discs.map(d=>d.j.discipline+" "+d.links.map(l=>{const t=TM.get(l.tagId);return t?t.tag+" "+t.description:"";}).join(" ")).join(" ")).includes(q));
+ $("hierarchyCount").textContent=fmt(entries.length)+" JOB groups · "+fmt(entries.reduce((n,e)=>n+e.discs.length,0))+" discipline records";
+ $("jobHierarchy").innerHTML=entries.length?entries.map(e=>`<article class="hier-job"><div class="hier-job-head"><span class="mono">${esc(e.code)}</span> · Rev ${esc(e.revision||"—")} — ${esc(e.description)}</div>${e.discs.sort((a,b)=>a.j.discipline.localeCompare(b.j.discipline)).map(({j,links})=>`<div class="hier-disc"><div class="hier-disc-title">${esc(j.discipline)} ${isCancelled(j)?'<span class="cancel-pill">Cancelled</span>':''} ${isNotApplicable(j)?'<span class="na-pill">Not applicable</span>':''}</div>${links.length?links.map(l=>{const t=TM.get(l.tagId);return t?`<div class="hier-tag"><strong class="mono">${esc(t.tag)}</strong><span>${esc(t.description)}</span></div>`:"";}).join(""):'<div class="small muted">No TAGs linked to this JOB in this discipline.</div>'}</div>`).join("")}</article>`).join(""):'<div class="empty">No JOBs match your search.</div>';
+}
+async function loadJobControls(){
+ S.jobControls={};
+ for(let offset=0;;offset+=1000){
+  let q=supabase.from("modec_job_tag_job_controls").select("discipline,job_id,not_applicable,cancelled").order("discipline").order("job_id").range(offset,offset+999);
+  if(!IS_ADMIN)q=q.eq("discipline",CURRENT_DISCIPLINE);
+  const {data,error}=await q;if(error)throw error;
+  for(const x of data||[])S.jobControls[controlKey(x.discipline,x.job_id)]={notApplicable:!!x.not_applicable,cancelled:x.cancelled};
+  if(!data||data.length<1000)break;
+ }
+}
+async function loadHierarchyLinks(){
+ hierarchyLinks=[];
+ for(let offset=0;;offset+=1000){
+  let q=supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id").order("discipline").order("job_id").range(offset,offset+999);
+  if(!IS_ADMIN)q=q.eq("discipline",CURRENT_DISCIPLINE);
+  const {data,error}=await q;if(error)throw error;
+  hierarchyLinks.push(...(data||[]));
+  if(!data||data.length<1000)break;
+ }
+}
+async function persistJobControl(j,patch){
+ if(!IS_ADMIN)throw Error("Administrator privileges required.");
+ const k=controlKey(j.discipline,j.id),next={...(S.jobControls[k]||{}),...patch};
+ const row={discipline:j.discipline,job_id:j.id,not_applicable:!!next.notApplicable,cancelled:typeof next.cancelled==="boolean"?next.cancelled:null,updated_by_email:USER_PROFILE?.email||"",updated_at:new Date().toISOString()};
+ const {error}=await supabase.from("modec_job_tag_job_controls").upsert(row,{onConflict:"discipline,job_id"});if(error)throw error;
+ S.jobControls[k]=next;
+ refreshProgress();renderJobs();renderJobHierarchy();scheduleSave();
+}
+async function importNotApplicableCSV(file){
+ if(!IS_ADMIN||!file)return;
+ const raw=await file.text(),lines=raw.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());
+ if(lines.length<2)throw Error("CSV must contain a header and at least one row.");
+ const parseLine=line=>{const out=[];let cur="",quoted=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'){cur+='"';i++;}else if(c==='"')quoted=!quoted;else if((c===","||c===";")&&!quoted){out.push(cur.trim());cur="";}else cur+=c;}out.push(cur.trim());return out;};
+ const headers=parseLine(lines[0]).map(norm),di=headers.findIndex(x=>x==="discipline"),ji=headers.findIndex(x=>["job","job id","job code","job description"].includes(x));
+ if(di<0||ji<0)throw Error("CSV needs columns Discipline and JOB (or JOB ID / JOB code / JOB description).");
+ const updates=[];
+ for(const line of lines.slice(1)){const cells=parseLine(line),discipline=cells[di]||"",needle=norm(cells[ji]||"");if(!discipline||!needle)continue;
+  const matches=J.filter(j=>norm(j.discipline)===norm(discipline)&&(norm(j.id)===needle||norm(j.code)===needle||norm(j.description)===needle||norm(j.description).startsWith(needle+" - ")));
+  if(!matches.length)throw Error("No matching JOB found for "+discipline+" / "+cells[ji]);
+  for(const j of matches)updates.push({j,patch:{notApplicable:true}});
+ }
+ if(!updates.length)throw Error("No applicable rows were found in the CSV.");
+ if(!await confirmAction(`Mark ${fmt(updates.length)} JOB × discipline records as not applicable?\\nThey will disappear from operational views and progress.`, "Import applicability list"))return;
+ const now=new Date().toISOString(),rows=[];
+ for(const x of updates){
+  const k=controlKey(x.j.discipline,x.j.id),next={...(S.jobControls[k]||{}),...x.patch};S.jobControls[k]=next;
+  rows.push({discipline:x.j.discipline,job_id:x.j.id,not_applicable:!!next.notApplicable,cancelled:typeof next.cancelled==="boolean"?next.cancelled:null,updated_by_email:USER_PROFILE?.email||"",updated_at:now});
+ }
+ for(let i=0;i<rows.length;i+=500){const r=await supabase.from("modec_job_tag_job_controls").upsert(rows.slice(i,i+500),{onConflict:"discipline,job_id"});if(r.error)throw r.error;}
+ refreshProgress();renderJobs();renderJobHierarchy();scheduleSave();
+ toast(`${fmt(updates.length)} JOB × discipline records marked not applicable.`,"good");
+}
+function openNAAdmin(){
+ const rows=J.filter(j=>{const c=jobControl(j);return !!c.notApplicable||typeof c.cancelled==="boolean";});
+ const dlg=document.createElement("dialog");dlg.className="simple-window";dlg.innerHTML=`<div class="row between"><h2>JOB applicability &amp; status</h2><button class="iconbtn" id="closeNAAdmin">×</button></div><p class="small muted">Only records with a non-default control are listed. Use the action buttons to restore applicability or change cancellation status.</p><div style="max-height:65vh;overflow:auto"><table><thead><tr><th>JOB</th><th>Discipline</th><th>Applicability</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(j=>`<tr><td><strong>${esc(j.code)}</strong><div>${esc(jobDescription(j))}</div></td><td>${esc(j.discipline)}</td><td>${isNotApplicable(j)?"Not applicable":"Applicable"}</td><td>${isCancelled(j)?"Cancelled":"Active"}</td><td class="admin-control"><button class="btn sm" data-na-restore="${esc(j.id)}">Restore</button><button class="btn sm" data-na-cancel="${esc(j.id)}">${isCancelled(j)?"Reactivate":"Cancel"}</button></td></tr>`).join("")||'<tr><td colspan="5" class="empty">No JOB controls configured.</td></tr>'}</tbody></table></div>`;
+ document.body.append(dlg);dlg.querySelector("#closeNAAdmin").onclick=()=>dlg.close();
+ dlg.querySelector("tbody").onclick=async e=>{const r=e.target.closest("[data-na-restore],[data-na-cancel]");if(!r)return;const j=JM.get(r.dataset.naRestore||r.dataset.naCancel);try{if(r.dataset.naRestore)await persistJobControl(j,{notApplicable:false});else await persistJobControl(j,{cancelled:!isCancelled(j)});dlg.close();openNAAdmin();}catch(err){toast(errorText(err),"error");}};
+ dlg.addEventListener("close",()=>dlg.remove());dlg.showModal();
+}
+function renderSettings(){$("adminControlsSection").style.display=IS_ADMIN?"":"none";$("projectName").value=S.projectName;$("defaultReviewer").value=S.reviewer;$("motionToggle").checked=S.motion;$("sourceSummary").textContent=`JOBs: ${B.jobs.name} / ${B.jobs.sheet} (${fmt(J.length)} records). TAGs: ${B.tags.name} / ${B.tags.sheet} (${fmt(T.length)} hierarchy records).`;}
+function renderAll(){refreshProgress();renderJobs();renderSettings();refreshWindowHeader();if($("tagWindow").open)refreshTags();if($("allLinksWindow").open)renderAllLinks();if(!$("hierarchyView").hidden)renderJobHierarchy();setMotion(S.motion);}
 function toB64(bytes){let s="";for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);}
 function fromB64(text){const s=atob(text),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
 async function compressedJSON(obj){if(!globalThis.CompressionStream)throw Error("This browser lacks native compression. Use a current version of Edge or Chrome.");const bytes=new TextEncoder().encode(JSON.stringify(obj));const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));return toB64(new Uint8Array(await new Response(stream).arrayBuffer()));}
@@ -386,11 +470,11 @@ r.onupgradeneeded=()=>r.result.createObjectStore("projects");r.onsuccess=()=>res
 async function dbRead(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction("projects","readonly").objectStore("projects").get("active");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function dbWrite(obj){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction("projects","readwrite");tx.objectStore("projects").put(obj,"active");tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("Local save was aborted."));});}
 
-function projectObject(){return {format:FORMAT,version:1,savedAt:new Date().toISOString(),baseCompressed,state:{projectName:S.projectName,reviewer:S.reviewer,selectedJob:S.selectedJob,links:S.links,motion:S.motion}};}
+function projectObject(){return {format:FORMAT,version:1,savedAt:new Date().toISOString(),baseCompressed,state:{projectName:S.projectName,reviewer:S.reviewer,selectedJob:S.selectedJob,links:S.links.map(({note,...l})=>l),jobControls:S.jobControls||{},motion:S.motion}};}
 function sanitizeState(s){
 if(!s||!Array.isArray(s.links))throw Error("The project contains no valid link list.");
 return {projectName:String(s.projectName||"GDM - JOB x TAG"),reviewer:String(s.reviewer||""),selectedJob:String(s.selectedJob||""),motion:typeof s.motion==="boolean"?s.motion:S.motion,
-links:s.links.map(l=>{if(!l||typeof l.jobId!=="string"||typeof l.tagId!=="string")throw Error("Invalid project link.");return {jobId:l.jobId,tagId:l.tagId,createdAt:String(l.createdAt||""),reviewer:String(l.reviewer||""),note:String(l.note||""),reviewStatus:["Reviewed","Revisado"].includes(l.reviewStatus)?"Reviewed":"Draft",reviewedAt:String(l.reviewedAt||"")};})};
+jobControls:s.jobControls&&typeof s.jobControls==="object"?s.jobControls:{},links:s.links.map(l=>{if(!l||typeof l.jobId!=="string"||typeof l.tagId!=="string")throw Error("Invalid project link.");return {jobId:l.jobId,tagId:l.tagId,createdAt:String(l.createdAt||""),reviewer:String(l.reviewer||""),reviewStatus:["Reviewed","Revisado"].includes(l.reviewStatus)?"Reviewed":"Draft",reviewedAt:String(l.reviewedAt||"")};})};
 }
 function closeDataWindows(){for(const id of ["tagWindow","allLinksWindow"])if($(id).open)$(id).close();}
 async function loadProjectObject(obj){
@@ -411,7 +495,7 @@ $("saveStatus").innerHTML=cloud?'<span class="save-indicator"></span>Cloud synch
 
 function safeName(s){return String(s).replace(/[^a-zA-Z0-9_\-]/g,"_").slice(0,80)||"JOB_TAG";}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-async function saveProject(){await task("Preparing project backup...",async()=>{S.projectName=$("projectName").value||S.projectName;const backup=projectObject();if(IS_ADMIN&&CLOUD_READY){const allLinks=[];for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").order("discipline").order("job_id").order("tag_id").range(offset,offset+999);if(error)throw error;allLinks.push(...(data||[]));if(!data||data.length<1000)break;}backup.state.links=allLinks.map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",note:x.note||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));backup.state.linksScope="all";}else{backup.state.linksScope="discipline";backup.state.discipline=CURRENT_DISCIPLINE;}download(new Blob([JSON.stringify(backup)],{type:"application/json"}),safeName(S.projectName)+"_project.json");scheduleSave();toast(IS_ADMIN&&CLOUD_READY?`Full project backup prepared: ${fmt(backup.state.links.length)} links across all disciplines.`:"Current discipline backup prepared.","good");});}
+async function saveProject(){await task("Preparing project backup...",async()=>{S.projectName=$("projectName").value||S.projectName;const backup=projectObject();if(IS_ADMIN&&CLOUD_READY){const allLinks=[];for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,review_status,reviewed_at").order("discipline").order("job_id").order("tag_id").range(offset,offset+999);if(error)throw error;allLinks.push(...(data||[]));if(!data||data.length<1000)break;}backup.state.links=allLinks.map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));backup.state.linksScope="all";}else{backup.state.linksScope="discipline";backup.state.discipline=CURRENT_DISCIPLINE;}download(new Blob([JSON.stringify(backup)],{type:"application/json"}),safeName(S.projectName)+"_project.json");scheduleSave();toast(IS_ADMIN&&CLOUD_READY?`Full project backup prepared: ${fmt(backup.state.links.length)} links across all disciplines.`:"Current discipline backup prepared.","good");});}
 function restoreDisciplineOf(base,row){return String(getField(base,row,"Discipline")||"").trim();}
 function chooseRestoreDiscipline(options){return new Promise(resolve=>{
  const dlg=document.createElement("dialog");dlg.className="simple-window";dlg.style.width="min(500px,92vw)";
@@ -434,13 +518,13 @@ async function openProjectFile(file,mode="all"){
   }
   const jobDiscipline=new Map(incoming.jobs.rows.map(row=>[row.id,restoreDisciplineOf(incoming.jobs,row)]));
   const seenBackupLinks=new Set();for(const link of incomingState.links){if(!incomingJobById.has(link.jobId))throw Error(`Backup link references an unknown JOB ID: ${link.jobId}`);if(!incomingTagById.has(link.tagId))throw Error(`Backup link references an unknown TAG ID: ${link.tagId}`);if(!jobDiscipline.get(link.jobId))throw Error(`JOB ${link.jobId} has no Discipline value.`);const pair=link.jobId+"\u0000"+link.tagId;if(seenBackupLinks.has(pair))throw Error(`Duplicate JOB × TAG association in backup: ${link.jobId} / ${link.tagId}`);seenBackupLinks.add(pair);}
-  let nextBase=incoming,packed=backup.baseCompressed,uploadLinks=[],disciplines=incomingDisciplines;
+  let nextBase=incoming,packed=backup.baseCompressed,uploadLinks=[],disciplines=incomingDisciplines,restoreJobIdMap=new Map(incoming.jobs.rows.map(row=>[row.id,row.id]));
   if(mode==="discipline"){
    const hint=$("loadingHint");if(hint)hint.textContent="Loading the latest shared base to preserve other disciplines and global TAGs…";
    const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).single();if(baseError)throw baseError;if(!baseRow?.base_compressed)throw Error("The current shared JOB/TAG base could not be found in the cloud.");
    const current=await uncompressedJSON(baseRow.base_compressed);checkBase(current.jobs,"jobs");checkBase(current.tags,"tags");
    const keptJobs=current.jobs.rows.filter(row=>restoreDisciplineOf(current.jobs,row)!==scope);
-   const usedJobIds=new Set(keptJobs.map(row=>row.id));let generated=1;const incomingIdMap=new Map();
+   const usedJobIds=new Set(keptJobs.map(row=>row.id));let generated=1;const incomingIdMap=restoreJobIdMap;
    const replacementJobs=incoming.jobs.rows.filter(row=>restoreDisciplineOf(incoming.jobs,row)===scope).map(row=>{
     let id=row.id;if(usedJobIds.has(id)){do{id="JIMP"+String(generated++).padStart(8,"0");}while(usedJobIds.has(id));}
     usedJobIds.add(id);incomingIdMap.set(row.id,id);return {...row,id};
@@ -453,20 +537,29 @@ async function openProjectFile(file,mode="all"){
     const mappedJob=incomingIdMap.get(link.jobId),mappedTag=tagIdMap.get(link.tagId);
     if(!mappedJob)throw Error(`Could not map JOB ${link.jobId} into the merged base.`);
     if(!mappedTag)throw Error(`TAG ${getField(incoming.tags,incomingTagById.get(link.tagId),"Tag_Number")} from the backup does not exist in the current global TAG base. Update the global TAG base first.`);
-    return {discipline:scope,jobId:mappedJob,tagId:mappedTag,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",note:link.note,reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt};
+    return {discipline:scope,jobId:mappedJob,tagId:mappedTag,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt};
    });
    nextBase={...current,jobs:mergedJobs,tags:current.tags};checkBase(nextBase.jobs,"jobs");packed=await compressedJSON(nextBase);
    disciplines=[...new Set([...current.jobs.rows.map(row=>restoreDisciplineOf(current.jobs,row)),scope].filter(Boolean))];
   }else{
-   uploadLinks=incomingState.links.map(link=>({discipline:jobDiscipline.get(link.jobId),jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",note:link.note,reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt}));
+   uploadLinks=incomingState.links.map(link=>({discipline:jobDiscipline.get(link.jobId),jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt}));
   }
   const ok=await confirmAction(mode==="all"?`This will replace the entire shared JOB/TAG base and all discipline links.\n\nJOBs: ${fmt(nextBase.jobs.rows.length)}\nTAGs: ${fmt(nextBase.tags.rows.length)}\nLinks: ${fmt(uploadLinks.length)}\nDisciplines: ${disciplines.length}\n\nContinue?`:`This will replace only ${scope}. Other disciplines and the current global TAG base will be preserved.\n\nJOBs in ${scope}: ${fmt(nextBase.jobs.rows.filter(row=>restoreDisciplineOf(nextBase.jobs,row)===scope).length)}\nLinks to import: ${fmt(uploadLinks.length)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Confirm general upload":"Confirm discipline upload");
   if(!ok)return;
   const hint=$("loadingHint");if(hint)hint.textContent="Committing the update to the MODEC cloud…";
   const {error}=await supabase.rpc("modec_admin_restore_upload",{p_mode:mode,p_scope:scope,p_base_compressed:packed,p_disciplines:disciplines,p_links:uploadLinks});if(error)throw error;
+  if(mode==="all"){const d=await supabase.from("modec_job_tag_job_controls").delete().not("job_id","is",null);if(d.error)throw d.error;}
+  else {const d=await supabase.from("modec_job_tag_job_controls").delete().eq("discipline",scope);if(d.error)throw d.error;}
+  const controlRows=Object.entries(incomingState.jobControls||{}).flatMap(([key,value])=>{
+   const sep=key.indexOf("|");if(sep<0)return [];
+   const discipline=key.slice(0,sep),oldId=key.slice(sep+1);if(mode==="discipline"&&discipline!==scope)return [];
+   const jobId=restoreJobIdMap.get(oldId)||oldId;
+   return [{discipline,job_id:jobId,not_applicable:!!value?.notApplicable,cancelled:typeof value?.cancelled==="boolean"?value.cancelled:null,updated_by_email:USER_PROFILE?.email||"",updated_at:new Date().toISOString()}];
+  });
+  for(let i=0;i<controlRows.length;i+=500){const r=await supabase.from("modec_job_tag_job_controls").upsert(controlRows.slice(i,i+500),{onConflict:"discipline,job_id"});if(r.error)throw r.error;}
   const currentLinks=mode==="all"?uploadLinks.filter(link=>link.discipline===CURRENT_DISCIPLINE):CURRENT_DISCIPLINE===scope?uploadLinks: S.links.map(link=>({...link,discipline:CURRENT_DISCIPLINE}));
-  const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",note:link.note||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
-  selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];page=0;linkPage=0;indexBases();renderAll();scheduleSave();
+  const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
+  selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];page=0;linkPage=0;indexBases();await loadJobControls();await loadHierarchyLinks();renderAll();scheduleSave();
   toast(mode==="all"?"General upload completed. All disciplines were replaced.":`Upload completed. ${scope} was updated; other disciplines and global TAGs were preserved.`,"good");
  });
 }
@@ -475,10 +568,10 @@ async function importBase(file,kind){
 if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can publish source bases.","error");return;}if(!await confirmAction(`Replace the ${kind==="jobs"?"JOB":"TAG"} base with ${file.name}?\n\nAll links will be cleared to prevent associations with different records. Save a project backup before continuing.`,"Replace base"))return;
 await task("Reading the new Excel base...",async()=>{const next=await readBaseXlsx(file,kind),nextB={...B,[kind]:next},packed=await compressedJSON(nextB),old={B,S,baseCompressed};
 try{B=nextB;S={...S,selectedJob:"",links:[]};baseCompressed=packed;indexBases();}catch(e){B=old.B;S=old.S;baseCompressed=old.baseCompressed;indexBases();throw e;}
-selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];closeDataWindows();if(CLOUD_READY)await publishBase();renderAll();scheduleSave();toast(`Base imported: ${fmt(next.rows.length)} records. Existing links cleared and cloud base published.`,"good");});
+selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];closeDataWindows();if(CLOUD_READY)await publishBase();if(kind==="jobs"){S.jobControls={};if(CLOUD_READY){const c=await supabase.from("modec_job_tag_job_controls").delete().not("job_id","is",null);if(c.error)throw c.error;}}renderAll();scheduleSave();toast(`Base imported: ${fmt(next.rows.length)} records. Existing links cleared and cloud base published.`,"good");});
 }
 function minimalExportRows(){const byJob=new Map();for(const l of S.links){if(!byJob.has(l.jobId))byJob.set(l.jobId,[]);byJob.get(l.jobId).push(l);}
-const rows=[];for(const j of J)for(const l of byJob.get(j.id)||[]){const t=TM.get(l.tagId);rows.push([j.code,jobDescription(j),t.tag,t.description]);}return rows;}
+const rows=[];for(const j of J){if(isCancelled(j)||isNotApplicable(j)&&!(IS_ADMIN&&$("includeNotApplicable")?.checked))continue;for(const l of byJob.get(j.id)||[]){const t=TM.get(l.tagId);if(t)rows.push([j.code,jobDescription(j),t.tag,t.description]);}}return rows;}
 async function exportExcel(){
 if(!S.links.length&&!await confirmAction("There are no JOB × TAG links yet. Export the empty four-column template?","Export Excel"))return;
 await task("Preparing the four-column Excel file...",async()=>{const sheet={name:"JOB_TAG_LINKS",headers:["JOB","JOB DESCRIPTION","TAG","TAG DESCRIPTION"],rows:minimalExportRows()},blob=await makeWorkbook([sheet]);download(blob,safeName(S.projectName)+"_JOB_TAG_LINKS.xlsx");toast(`Excel prepared: ${fmt(sheet.rows.length)} links, exactly four columns.`,"good");});
@@ -666,7 +759,7 @@ async function saveCloudLinks(links){
  const keep=new Set(links.map(x=>x.jobId+"\u0000"+x.tagId));
  for(const old of current.data||[]){if(!keep.has(old.job_id+"\u0000"+old.tag_id)){const d=await supabase.from("modec_job_tag_links").delete().eq("discipline",CURRENT_DISCIPLINE).eq("job_id",old.job_id).eq("tag_id",old.tag_id);if(d.error)throw d.error;}}
  if(!links.length)return;
- const rows=links.map(x=>({discipline:CURRENT_DISCIPLINE,job_id:x.jobId,tag_id:x.tagId,created_at:x.createdAt||new Date().toISOString(),reviewer:x.reviewer||USER_PROFILE.displayName,note:x.note||"",review_status:x.reviewStatus||"Draft",reviewed_at:x.reviewedAt||""}));
+ const rows=links.map(x=>({discipline:CURRENT_DISCIPLINE,job_id:x.jobId,tag_id:x.tagId,created_at:x.createdAt||new Date().toISOString(),reviewer:x.reviewer||USER_PROFILE.displayName,review_status:x.reviewStatus||"Draft",reviewed_at:x.reviewedAt||""}));
  for(let i=0;i<rows.length;i+=500){const r=await supabase.from("modec_job_tag_links").upsert(rows.slice(i,i+500),{onConflict:"discipline,job_id,tag_id"});if(r.error)throw r.error;}
 }
 async function publishBase(){
@@ -674,12 +767,12 @@ async function publishBase(){
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const base=await supabase.from("modec_job_tag_base").upsert({id:1,base_compressed:baseCompressed,updated_at:new Date().toISOString()});if(base.error)throw base.error;
  if(disciplines.length){const ds=await supabase.from("modec_job_tag_disciplines").upsert(disciplines.map(name=>({name})),{onConflict:"name"});if(ds.error)throw ds.error;}
- const del=await supabase.from("modec_job_tag_links").delete().not("job_id","is",null);if(del.error)throw del.error;
+ const del=await supabase.from("modec_job_tag_links").delete().not("job_id","is",null);if(del.error)throw del.error;hierarchyLinks=[];
 }
 async function loadCloudLinks(){
- const {data,error}=await supabase.from("modec_job_tag_links").select("job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").eq("discipline",CURRENT_DISCIPLINE);
+ const {data,error}=await supabase.from("modec_job_tag_links").select("job_id,tag_id,created_at,reviewer,review_status,reviewed_at").eq("discipline",CURRENT_DISCIPLINE);
  if(error)throw error;
- S.links=(data||[]).map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",note:x.note||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));
+ S.links=(data||[]).map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));
 }
 async function openAuditLog(){
  const q=supabase.from("modec_job_tag_audit").select("discipline,action,job_id,tag_id,changed_email,changed_at,old_data,new_data").order("changed_at",{ascending:false}).limit(150);
@@ -728,7 +821,7 @@ async function startCloudApp(){
  CURRENT_DISCIPLINE=discipline;
  S={...S,reviewer:USER_PROFILE.displayName};
  busy("Loading MODEC workspace…","Retrieving the selected discipline data from Supabase.");
- try { await loadCloudLinks(); CLOUD_READY=true; }
+ try { await loadCloudLinks(); await loadJobControls(); await loadHierarchyLinks(); CLOUD_READY=true; }
  finally { ready(); }
 
  const top=$("cloudTopbar");
@@ -738,7 +831,7 @@ async function startCloudApp(){
   $("cloudUser").textContent=USER_PROFILE.displayName;
   const photo=$("cloudUserPhoto");
   if(photo){if(USER_PROFILE.photo){photo.src=USER_PROFILE.photo;photo.hidden=false;}else photo.hidden=true;}
-  $("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";
+  $("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("includeNAWrap").hidden=!IS_ADMIN;
   if(IS_ADMIN){$("openProject").style.display="";$("restoreSession").style.display="";$("importJobs").style.display="";$("importTags").style.display="";}
  }
  indexBases();renderAll();$("auditBtn").onclick=openAuditLog;
@@ -755,7 +848,13 @@ async function startCloudApp(){
 function events(){
 $("modecLogo").onerror=logoFallback;$("modecLogo").onload=()=>{$("modecLogo").classList.remove("hidden");$("logoFallback").classList.add("hidden");};if($("modecLogo").complete&&!$("modecLogo").naturalWidth)logoFallback();
 $("jobSearch").addEventListener("input",debounce(()=>renderJobs()));$("jobFilter").onchange=()=>renderJobs();
-$("jobList").onclick=e=>{const remove=e.target.closest("[data-remove-tag]");if(remove){removeOneLink(remove.dataset.removeJob,remove.dataset.removeTag);return;}const add=e.target.closest("[data-job]");if(add){expandedJobs.add(add.dataset.job);renderJobs();openJob(add.dataset.job);return;}const toggle=e.target.closest("[data-toggle-job]");if(toggle)toggleJob(toggle.dataset.toggleJob);};
+document.querySelectorAll("[data-main-view]").forEach(b=>b.onclick=()=>setMainView(b.dataset.mainView));
+$("hierarchySearch").addEventListener("input",debounce(renderJobHierarchy));
+$("includeNotApplicable").onchange=()=>{refreshProgress();renderJobs();renderAllLinks();renderJobHierarchy();};
+$("uploadNAList").onclick=()=>$("naListFile").click();
+$("naListFile").onchange=async e=>{const f=e.target.files[0];try{await importNotApplicableCSV(f);}catch(err){toast(errorText(err),"error");}e.target.value="";};
+$("manageNA").onclick=openNAAdmin;
+$("jobList").onclick=e=>{const cancel=e.target.closest("[data-toggle-cancel]");if(cancel){const j=JM.get(cancel.dataset.toggleCancel);persistJobControl(j,{cancelled:!isCancelled(j)}).catch(err=>toast(errorText(err),"error"));return;}const na=e.target.closest("[data-toggle-na]");if(na){const j=JM.get(na.dataset.toggleNa);persistJobControl(j,{notApplicable:!isNotApplicable(j)}).catch(err=>toast(errorText(err),"error"));return;}const remove=e.target.closest("[data-remove-tag]");if(remove){removeOneLink(remove.dataset.removeJob,remove.dataset.removeTag);return;}const add=e.target.closest("[data-job]");if(add){expandedJobs.add(add.dataset.job);renderJobs();openJob(add.dataset.job);return;}const toggle=e.target.closest("[data-toggle-job]");if(toggle)toggleJob(toggle.dataset.toggleJob);};
 $("closeTags").onclick=()=>{$("tagWindow").close();};$("tagWindow").addEventListener("cancel",()=>scheduleSave());
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $("tagSearch").addEventListener("input",debounce(()=>refreshTags(true)));for(const id of ["tagValidation","tagLocation","tagClass","tagLevel","tagSystem"])$(id).onchange=()=>refreshTags(true);
