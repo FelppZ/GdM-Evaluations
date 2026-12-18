@@ -568,18 +568,21 @@ async function openAuditLog(){
 }
 async function startCloudApp(){
  const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session){showLogin("No active MODEC cloud session was found in this browser. Please sign in again. If this repeats, verify that auth.html and CMMS-jobs.html use the same domain and HTTPS.");return;}AUTH_USER=session.user;$("modecLoginScreen").hidden=true;document.body.style.overflow="";
- let entraProfile=null;try{entraProfile=JSON.parse(sessionStorage.getItem("gdm_microsoft_profile")||"null");}catch{}
- if(!entraProfile)throw Error("Microsoft profile is missing. Please sign in again.");
- const entraEmail=String(entraProfile.email||"").trim().toLowerCase(),sessionEmail=String(AUTH_USER.email||"").trim().toLowerCase();
- if(!entraEmail||!sessionEmail||entraEmail!==sessionEmail)throw Error("The Microsoft identity and Supabase session do not match. Sign out and authenticate again.");
- const {data:profile,error:profileError}=await supabase.from("modec_job_tag_profiles").select("id,email,display_name,role,discipline").eq("id",AUTH_USER.id).single();if(profileError)throw Error("Could not load your MODEC profile. Apply the SQL setup and sign in again. "+profileError.message);USER_PROFILE=profile;IS_ADMIN=profile.role==="admin";
+ // Use the active Supabase session as the source of truth.
+ // Do not depend on a separate MODEC/Entra sessionStorage profile to recognize an authenticated user.
+ const authMeta=AUTH_USER.user_metadata||{};
+ const signedInName=authMeta.full_name||authMeta.name||authMeta.display_name||AUTH_USER.email||"User";
+ const {data:profile,error:profileError}=await supabase.from("modec_job_tag_profiles").select("id,email,display_name,role,discipline").eq("id",AUTH_USER.id).maybeSingle();
+ if(profileError)throw Error("Could not load the application access profile. "+profileError.message);
+ if(!profile)throw Error("Your Microsoft login is valid, but your application profile has not been provisioned. Ask the administrator to run the Supabase setup SQL and sign in again.");
+ USER_PROFILE=profile;IS_ADMIN=profile.role==="admin";
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();if(baseError)throw baseError;
  if(baseRow?.base_compressed){baseCompressed=baseRow.base_compressed;B=await uncompressedJSON(baseCompressed);}else{baseCompressed=$("embeddedBase").textContent.trim();B=await uncompressedJSON(baseCompressed);indexBases();if(IS_ADMIN){await publishBase();}else{throw Error("The administrator has not published the JOB/TAG source base yet.");}}
  S={...S,links:[],reviewer:profile.display_name||"",selectedJob:""};indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
  CURRENT_DISCIPLINE=profile.discipline||"";if(!disciplines.includes(CURRENT_DISCIPLINE)){CURRENT_DISCIPLINE=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);const {error}=await supabase.rpc("modec_set_my_discipline",{p_discipline:CURRENT_DISCIPLINE});if(error)throw error;USER_PROFILE.discipline=CURRENT_DISCIPLINE;}
  await loadCloudLinks();CLOUD_READY=true;
- const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").innerHTML=`${esc(entraProfile.displayName||profile.display_name||profile.email)}${IS_ADMIN?" · ADMIN":""}`;$("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("openProject").style.display=IS_ADMIN?"":"none";$("restoreSession").style.display=IS_ADMIN?"":"none";$("importJobs").style.display=IS_ADMIN?"":"none";$("importTags").style.display=IS_ADMIN?"":"none";}
+ const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").innerHTML=`${esc(profile.display_name||signedInName||profile.email)}${IS_ADMIN?" · ADMIN":""}`;$("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("openProject").style.display=IS_ADMIN?"":"none";$("restoreSession").style.display=IS_ADMIN?"":"none";$("importJobs").style.display=IS_ADMIN?"":"none";$("importTags").style.display=IS_ADMIN?"":"none";}
  indexBases();renderAll();
  $("auditBtn").onclick=openAuditLog;
  $("changeDiscipline").onclick=async()=>{const next=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);const {error}=await supabase.rpc("modec_set_my_discipline",{p_discipline:next});if(error){toast(error.message,"error");return;}location.reload();};
