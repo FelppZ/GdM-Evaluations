@@ -542,7 +542,7 @@ async function chooseUserAndDiscipline(options,currentUser={}){
    <select id="disciplineChoice" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===(currentUser.discipline||"")?"selected":""}>${esc(x)}</option>`).join("")}</select>
    <button id="confirmUser" style="width:100%;margin-top:18px">Open workspace</button>
    <div id="identityError" class="cloud-error">Enter your name and select a discipline to continue.</div>`);
-  const submit=()=>{const name=el.querySelector("#localUserName").value.trim(),discipline=el.querySelector("#disciplineChoice").value;if(!name||!discipline){el.querySelector("#identityError").style.display="block";return;}resolve({displayName:name,discipline});};
+  const submit=()=>{const name=el.querySelector("#localUserName").value.trim(),discipline=el.querySelector("#disciplineChoice").value;if(!name||!discipline){el.querySelector("#identityError").style.display="block";return;}el.remove();resolve({displayName:name,discipline});};
   el.querySelector("#confirmUser").onclick=submit;
   el.querySelector("#localUserName").addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
  });
@@ -591,12 +591,17 @@ async function startCloudApp(){
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
  let identity=savedUser;
  if(!identity.displayName||!disciplines.includes(identity.discipline)) identity={};
+ // Close the native modal loader before showing the regular HTML identity overlay.
+ // Native modal dialogs occupy the browser top layer and would otherwise cover this form.
+ ready();
  identity=await chooseUserAndDiscipline(disciplines,identity);
  USER_PROFILE.displayName=identity.displayName;
  CURRENT_DISCIPLINE=identity.discipline;
  localStorage.setItem(LOCAL_USER_KEY,JSON.stringify(identity));
  S={...S,reviewer:USER_PROFILE.displayName};
- await loadCloudLinks();CLOUD_READY=true;
+ busy("Loading MODEC workspace…","Retrieving the selected discipline data from Supabase.");
+ try { await loadCloudLinks(); CLOUD_READY=true; }
+ finally { ready(); }
  const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").textContent=USER_PROFILE.displayName;$("adminRestoreRow").style.display="inline-flex";$("openProject").style.display="";$("restoreSession").style.display="";$("importJobs").style.display="";$("importTags").style.display="";}
  indexBases();renderAll();$("auditBtn").onclick=openAuditLog;
  $("changeDiscipline").onclick=async()=>{const next=await chooseUserAndDiscipline(disciplines,{displayName:USER_PROFILE.displayName,discipline:CURRENT_DISCIPLINE});localStorage.setItem(LOCAL_USER_KEY,JSON.stringify(next));location.reload();};
