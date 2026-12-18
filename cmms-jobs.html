@@ -113,7 +113,7 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 <div class="divider"></div><div class="brand"><div class="brandtitle">JOB × TAG LINK STUDIO</div><div class="brandsub">FPSO GATO DO MATO • PRE-OPS • MAINTENANCE PLANNING</div></div>
 <div class="actions"><button class="btn headerbtn" id="allLinksBtn">All links</button><button class="btn headerbtn" id="saveBtn">Save project</button><button class="btn green" id="exportBtn">Export Excel</button><button aria-label="Project settings" class="btn headerbtn" id="settingsBtn">⚙</button><button aria-label="Help" class="btn headerbtn" id="helpBtn">?</button></div>
 </div></header>
-<div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><span id="cloudUser" class="cloud-user"></span><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change discipline</button><button id="logoutCloud" class="btn sm">Sign out</button></div>
+<div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><span id="cloudUser" class="cloud-user"></span><img id="cloudAvatar" alt="Microsoft profile photo" style="width:34px;height:34px;border-radius:50%;object-fit:cover;display:none"><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change discipline</button><button id="logoutCloud" class="btn sm">Sign out</button></div>
 <div class="layout">
 <aside aria-label="Activity progress">
 <div class="progress-title">Activity progress</div>
@@ -164,15 +164,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // MODEC JOB × TAG Cloud — public browser configuration only.
 const SUPABASE_URL = "https://cahmisfyxjewdoayxqok.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_M2FM67W6LDIjFjN_Y5OiIA_prOCWUC2";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: false,
-    storageKey: "modec-job-tag-auth"
-  }
-});
-let AUTH_USER=null, USER_PROFILE=null, CURRENT_DISCIPLINE="", IS_ADMIN=false, CLOUD_READY=false, cloudSaveQueue=Promise.resolve();
+// Same architecture as Regulatory Control: Microsoft Entra identifies the user;
+// Supabase is accessed with the public key and does not create an Auth session.
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let USER_PROFILE=null, CURRENT_DISCIPLINE="", IS_ADMIN=false, CLOUD_READY=false, cloudSaveQueue=Promise.resolve();
 
 // Corporate identity recognition follows Regulatory Control.
 const ENTRA_PROFILE_KEY = "gdm_microsoft_profile";
@@ -395,7 +390,7 @@ function safeName(s){return String(s).replace(/[^a-zA-Z0-9_\-]/g,"_").slice(0,80
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 async function saveProject(){await task("Preparing project backup...",async()=>{S.projectName=$("projectName").value||S.projectName;download(new Blob([JSON.stringify(projectObject())],{type:"application/json"}),safeName(S.projectName)+"_project.json");scheduleSave();toast("Project backup prepared. Keep the JSON file with your working files.","good");});}
 async function openProjectFile(file){if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can restore a JSON backup.","error");return;}if(file.size>150*1024*1024){toast("The project exceeds 150 MB.","error");return;}if(S.links.length&&!await confirmAction("Opening this project will replace the current bases and links. Save your project first.","Open project"))return;
-await task("Opening project...",async()=>{const backup=JSON.parse(await file.text());await loadProjectObject(backup);const jobDisciplines={};for(const row of B.jobs.rows){const f=n=>getField(B.jobs,row,n);jobDisciplines[row.id]=String(f("Discipline")||"").trim();}const restoredLinks=S.links.map(l=>({...l,discipline:jobDisciplines[l.jobId]||""})).filter(l=>l.discipline);const {error}=await supabase.rpc("modec_admin_restore_snapshot",{p_base_compressed:baseCompressed,p_disciplines:[...new Set(Object.values(jobDisciplines).filter(Boolean))],p_links:restoredLinks});if(error)throw error;toast("Project restored to the MODEC cloud with discipline-scoped links.","good");});}
+await task("Opening project...",async()=>{const backup=JSON.parse(await file.text());await loadProjectObject(backup);const jobDisciplines={};for(const row of B.jobs.rows){const f=n=>getField(B.jobs,row,n);jobDisciplines[row.id]=String(f("Discipline")||"").trim();}const restoredLinks=S.links.map(l=>({...l,discipline:jobDisciplines[l.jobId]||""})).filter(l=>l.discipline);const disciplines=[...new Set(Object.values(jobDisciplines).filter(Boolean))];const del=await supabase.from("modec_job_tag_links").delete().not("job_id","is",null);if(del.error)throw del.error;const base=await supabase.from("modec_job_tag_base").upsert({id:1,base_compressed:baseCompressed,updated_at:new Date().toISOString()});if(base.error)throw base.error;if(disciplines.length){const ds=await supabase.from("modec_job_tag_disciplines").upsert(disciplines.map(name=>({name})),{onConflict:"name"});if(ds.error)throw ds.error;}if(restoredLinks.length){const rows=restoredLinks.map(l=>({discipline:l.discipline,job_id:l.jobId,tag_id:l.tagId,created_at:l.createdAt||"",reviewer:l.reviewer||USER_PROFILE.displayName,note:l.note||"",review_status:l.reviewStatus||"Draft",reviewed_at:l.reviewedAt||""}));const ins=await supabase.from("modec_job_tag_links").insert(rows);if(ins.error)throw ins.error;}toast("Project restored to the MODEC cloud.","good");});}
 async function restoreSession(){await task("Looking for a saved local session...",async()=>{const obj=await dbRead();if(!obj){toast("No complete local session was found in this browser.");return;}ready();if(!await confirmAction(`Restore the session saved at ${obj.savedAt||"an unknown date"}?\nThis replaces the current project.`,"Restore session"))return;busy("Restoring session...");await loadProjectObject(obj);toast("Local session restored.","good");});}
 async function importBase(file,kind){
 if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can publish source bases.","error");return;}if(!await confirmAction(`Replace the ${kind==="jobs"?"JOB":"TAG"} base with ${file.name}?\n\nAll links will be cleared to prevent associations with different records. Save a project backup before continuing.`,"Replace base"))return;
@@ -569,9 +564,28 @@ function showLogin(error=""){const screen=$("modecLoginScreen");screen.hidden=fa
 function showCloudError(message){showLogin("Cloud connection failed: "+message);}
 $("modecMicrosoftLogin").onclick=()=>redirectToMicrosoft();
 async function chooseDiscipline(options,current=""){return await new Promise(resolve=>{const el=cloudOverlay("Choose your discipline","Your JOB list and link workspace are scoped to the discipline you select.",`<label for="disciplineChoice" style="display:block;font-size:11px;font-weight:800;color:#526a7c">AVAILABLE DISCIPLINES</label><select id="disciplineChoice"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===current?"selected":""}>${esc(x)}</option>`).join("")}</select><button id="confirmDiscipline">Open workspace</button><div id="disciplineError" class="cloud-error">Select a discipline to continue.</div>`);el.querySelector("#confirmDiscipline").onclick=()=>{const v=el.querySelector("#disciplineChoice").value;if(!v){el.querySelector("#disciplineError").style.display="block";return;}resolve(v);};});}
-async function saveCloudLinks(links){if(!CLOUD_READY)return;const {error}=await supabase.rpc("modec_save_my_links",{p_links:links});if(error)throw error;}
-async function publishBase(){if(!IS_ADMIN)throw Error("Administrator privileges required.");const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));const {error}=await supabase.rpc("modec_admin_publish_base",{p_base_compressed:baseCompressed,p_disciplines:disciplines});if(error)throw error;}
-async function loadCloudLinks(){const {data,error}=await supabase.from("modec_job_tag_links").select("job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").eq("discipline",CURRENT_DISCIPLINE);if(error)throw error;S.links=(data||[]).map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",note:x.note||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));}
+async function saveCloudLinks(links){
+ if(!CLOUD_READY)return;
+ const current=await supabase.from("modec_job_tag_links").select("job_id,tag_id").eq("discipline",CURRENT_DISCIPLINE);
+ if(current.error)throw current.error;
+ const keep=new Set(links.map(x=>x.jobId+"\u0000"+x.tagId));
+ for(const old of current.data||[]){if(!keep.has(old.job_id+"\u0000"+old.tag_id)){const d=await supabase.from("modec_job_tag_links").delete().eq("discipline",CURRENT_DISCIPLINE).eq("job_id",old.job_id).eq("tag_id",old.tag_id);if(d.error)throw d.error;}}
+ if(!links.length)return;
+ const rows=links.map(x=>({discipline:CURRENT_DISCIPLINE,job_id:x.jobId,tag_id:x.tagId,created_at:x.createdAt||new Date().toISOString(),reviewer:x.reviewer||USER_PROFILE.displayName,note:x.note||"",review_status:x.reviewStatus||"Draft",reviewed_at:x.reviewedAt||""}));
+ for(let i=0;i<rows.length;i+=500){const r=await supabase.from("modec_job_tag_links").upsert(rows.slice(i,i+500),{onConflict:"discipline,job_id,tag_id"});if(r.error)throw r.error;}
+}
+async function publishBase(){
+ if(!IS_ADMIN)throw Error("Administrator privileges required.");
+ const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const base=await supabase.from("modec_job_tag_base").upsert({id:1,base_compressed:baseCompressed,updated_at:new Date().toISOString()});if(base.error)throw base.error;
+ if(disciplines.length){const ds=await supabase.from("modec_job_tag_disciplines").upsert(disciplines.map(name=>({name})),{onConflict:"name"});if(ds.error)throw ds.error;}
+ const del=await supabase.from("modec_job_tag_links").delete().not("job_id","is",null);if(del.error)throw del.error;
+}
+async function loadCloudLinks(){
+ const {data,error}=await supabase.from("modec_job_tag_links").select("job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").eq("discipline",CURRENT_DISCIPLINE);
+ if(error)throw error;
+ S.links=(data||[]).map(x=>({jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",note:x.note||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}));
+}
 async function openAuditLog(){
  const q=supabase.from("modec_job_tag_audit").select("discipline,action,job_id,tag_id,changed_email,changed_at,old_data,new_data").order("changed_at",{ascending:false}).limit(150);
  if(!IS_ADMIN)q.eq("discipline",CURRENT_DISCIPLINE);
@@ -581,84 +595,27 @@ async function openAuditLog(){
  dlg.querySelector("#closeAudit").onclick=()=>dlg.close();dlg.showModal();
 }
 async function startCloudApp(){
- const entraProfile = readEntraProfile();
- if(!entraProfile){ redirectToMicrosoft(); return; }
-
- const {data:{session},error:sessionError}=await supabase.auth.getSession();
- if(sessionError)throw sessionError;
- if(!session){
-   showLogin("Microsoft identity was not found in the active cloud session. Please sign in again.");
-   return;
- }
- AUTH_USER=session.user;
- $("modecLoginScreen").hidden=true;
- document.body.style.overflow="";
-
- // Entra profile is the corporate identity source, as in Regulatory Control.
- // Supabase Auth remains active for secure database access and RLS.
- const {data:profile,error:profileError}=await supabase
-   .from("modec_job_tag_profiles")
-   .select("id,email,display_name,role,discipline")
-   .eq("id",AUTH_USER.id)
-   .maybeSingle();
- if(profileError)throw Error("Could not load the application access profile. "+profileError.message);
- if(!profile)throw Error("Microsoft authentication succeeded, but this user has no MODEC application profile. Ask the administrator to provision the user.");
-
- USER_PROFILE=profile;
- IS_ADMIN=profile.role==="admin";
-
+ const entraProfile=readEntraProfile();
+ if(!entraProfile){redirectToMicrosoft();return;}
+ USER_PROFILE={id:entraProfile.id||"",email:entraProfile.email||"",displayName:entraProfile.displayName||"Microsoft user",photo:entraProfile.photo||""};
+ // As in Regulatory Control, admin visibility is a client-side rule, not server authentication.
+ IS_ADMIN=USER_PROFILE.email.toLowerCase()==="felippe.braga@modec.com";
+ $("modecLoginScreen").hidden=true;document.body.style.overflow="";
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();
  if(baseError)throw baseError;
- if(baseRow?.base_compressed){
-   baseCompressed=baseRow.base_compressed;
-   B=await uncompressedJSON(baseCompressed);
- }else{
-   baseCompressed=$("embeddedBase").textContent.trim();
-   B=await uncompressedJSON(baseCompressed);
-   indexBases();
-   if(IS_ADMIN){ await publishBase(); }
-   else{ throw Error("The administrator has not published the JOB/TAG source base yet."); }
- }
-
- S={...S,links:[],reviewer:profile.display_name||entraProfile.displayName||profile.email||"",selectedJob:""};
- indexBases();
-
+ if(baseRow?.base_compressed){baseCompressed=baseRow.base_compressed;B=await uncompressedJSON(baseCompressed);}
+ else{baseCompressed=$("embeddedBase").textContent.trim();B=await uncompressedJSON(baseCompressed);indexBases();if(IS_ADMIN)await publishBase();else throw Error("The administrator has not published the JOB/TAG source base yet.");}
+ S={...S,links:[],reviewer:USER_PROFILE.displayName,selectedJob:""};indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
- CURRENT_DISCIPLINE=profile.discipline||"";
- if(!disciplines.includes(CURRENT_DISCIPLINE)){
-   CURRENT_DISCIPLINE=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);
-   const {error}=await supabase.rpc("modec_set_my_discipline",{p_discipline:CURRENT_DISCIPLINE});
-   if(error)throw error;
-   USER_PROFILE.discipline=CURRENT_DISCIPLINE;
- }
-
- await loadCloudLinks();
- CLOUD_READY=true;
- const top=$("cloudTopbar");
- if(top){
-   top.hidden=false;
-   $("cloudDiscipline").textContent=CURRENT_DISCIPLINE;
-   $("cloudUser").innerHTML=`${esc(entraProfile.displayName||profile.display_name||profile.email)}${IS_ADMIN?" · ADMIN":""}`;
-   $("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";
-   $("openProject").style.display=IS_ADMIN?"":"none";
-   $("restoreSession").style.display=IS_ADMIN?"":"none";
-   $("importJobs").style.display=IS_ADMIN?"":"none";
-   $("importTags").style.display=IS_ADMIN?"":"none";
- }
- indexBases();
- renderAll();
- $("auditBtn").onclick=openAuditLog;
- $("changeDiscipline").onclick=async()=>{
-   const next=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);
-   const {error}=await supabase.rpc("modec_set_my_discipline",{p_discipline:next});
-   if(error){toast(error.message,"error");return;}
-   location.reload();
- };
- $("logoutCloud").onclick=async()=>{
-   await supabase.auth.signOut();
-   redirectToMicrosoft("logout");
- };
+ const disciplineKey="modec-job-tag-discipline-"+USER_PROFILE.email.toLowerCase();
+ CURRENT_DISCIPLINE=localStorage.getItem(disciplineKey)||"";
+ if(!disciplines.includes(CURRENT_DISCIPLINE)){CURRENT_DISCIPLINE=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);localStorage.setItem(disciplineKey,CURRENT_DISCIPLINE);}
+ await loadCloudLinks();CLOUD_READY=true;
+ const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").textContent=USER_PROFILE.displayName+(IS_ADMIN?" · ADMIN":"");$("cloudAvatar").src=USER_PROFILE.photo||"";$("cloudAvatar").style.display=USER_PROFILE.photo?"block":"none";$("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("openProject").style.display=IS_ADMIN?"":"none";$("restoreSession").style.display=IS_ADMIN?"":"none";$("importJobs").style.display=IS_ADMIN?"":"none";$("importTags").style.display=IS_ADMIN?"":"none";}
+ indexBases();renderAll();$("auditBtn").onclick=openAuditLog;
+ $("changeDiscipline").onclick=async()=>{const next=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);localStorage.setItem(disciplineKey,next);location.reload();};
+ $("logoutCloud").onclick=()=>redirectToMicrosoft("logout");
  $("saveStatus").innerHTML='<span class="save-indicator"></span>Connected to MODEC cloud';
 }
 function events(){
