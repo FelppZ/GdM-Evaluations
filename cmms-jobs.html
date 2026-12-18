@@ -60,8 +60,54 @@ input,select,textarea{border-radius:9px;border-color:#d5e0e9} .job-card,.panel,.
 .cloud-card{width:min(100%,480px);padding:34px;background:#fff;border:1px solid #ffffff40;border-radius:22px;box-shadow:0 28px 90px #00101f66;color:#10243a}.cloud-kicker{font-size:10px;font-weight:850;letter-spacing:.18em;color:#0780ad;text-transform:uppercase}.cloud-card h1{font-size:27px;letter-spacing:-.04em;margin:10px 0}.cloud-card p{color:#617487;line-height:1.6;font-size:13px}.cloud-card select{width:100%;margin:10px 0 14px;padding:13px}.cloud-card button{width:100%;padding:13px;border:0;border-radius:10px;background:#0878b9;color:#fff;font-weight:800}.cloud-card .secondary{background:#edf4f8;color:#17415c;margin-top:8px}.cloud-card .cloud-error{color:#b42318;background:#fff1f0;padding:10px;border-radius:8px;font-size:12px;display:none;margin-top:12px}
 #adminRestoreRow{display:none}
 @media(max-width:700px){header{height:auto;min-height:72px;padding:12px}.cloud-user{font-size:0}.cloud-user img{width:32px;height:32px}}
+
+/* Regulatory Control visual language — shared MODEC design system */
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--green:#10b981;--green2:#047857;--blue:#2563eb;--dark:#0b0f19;--font:"Bahnschrift Light","Segoe UI",Arial,sans-serif;--sh:0 8px 24px rgba(15,23,42,.08);--sh2:0 20px 55px rgba(15,23,42,.18)}
+body{background:linear-gradient(135deg,#f7fafc,#fff 45%,#f3f7ff);color:var(--ink);font-family:var(--font)}
+header{height:72px;background:#0b0f19;padding:0 24px;box-shadow:0 8px 25px rgba(0,0,0,.25)}
+.headerinner{gap:16px}.logobox{width:133px;height:43px}.brandtitle{font-size:17px;letter-spacing:1.5px}.brandsub{font-size:10px;letter-spacing:1.4px;color:#9fb3d6}
+.layout{min-height:calc(100vh - 72px)}aside{width:290px;background:#172033;color:#cbd5e1;border-right:0;padding:22px 20px;top:72px;height:calc(100vh - 72px);box-shadow:4px 0 18px rgba(15,23,42,.06)}
+.progress-title{color:#a9b8cb;letter-spacing:1.5px;font-weight:700}.ring .track{stroke:#334155}.ring .value{stroke:#60a5fa}.percent{color:#fff}.progress-ratio{color:#fff}.progress-copy{color:#a9b8cb}.progress-bar{background:#334155}.progress-bar span{background:linear-gradient(90deg,#2563eb,#60a5fa)}
+main{padding:26px 30px 60px;max-width:none}.pagetitle h1{font-size:26px;letter-spacing:-.02em}.pagetitle p{font-size:13px;color:#64748b}
+.job-list{border:1px solid #e2e8f0;padding:9px;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+.job-card{border:1px solid #e2e8f0;border-radius:13px;margin-bottom:9px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.025)}.job-card:hover{border-color:#93c5fd;box-shadow:0 8px 22px rgba(37,99,235,.09)}.job-card.expanded{border-color:#93c5fd;box-shadow:0 8px 22px rgba(37,99,235,.09)}
+.job-summary:hover{background:#f8fbff}.job-chevron{color:#2563eb}.job-linked-panel{background:#f8fbff;border-top:1px solid #e2e8f0}.job-linked-table thead th{background:#eff6ff}.job-linked-table tbody tr:hover{background:#eff6ff}
+.btn{border-radius:9px;font-weight:650}.btn.green{background:#10b981;border-color:#10b981}.btn.green:hover{background:#047857}.btn.blue{background:#2563eb;border-color:#2563eb}
+input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:#2563eb}
+#cloudTopbar{margin:14px 22px 0;padding:12px 16px;border-radius:13px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 5px 18px rgba(15,23,42,.05)}
+.cloud-chip{background:#eff6ff;color:#1d4ed8}.cloud-dot{background:#10b981}.cloud-user{color:#475569}
+.window,.simple-window{border-radius:16px;box-shadow:0 20px 55px rgba(15,23,42,.18)}
+@media(max-width:1050px){aside{width:240px;padding:20px 16px}main{padding:22px 20px}}
+@media(max-width:760px){header{height:auto;min-height:72px;padding:12px 15px}.layout{display:block}aside{position:static;width:auto;height:auto;min-height:0;border-bottom:1px solid #334155;display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:15px 20px}.progress-title{width:100%}.ring{width:65px;height:65px;margin:0}.percent{font-size:17px}.progress-copy{text-align:left;margin-top:4px}.progress-ratio{text-align:left;font-size:18px}.progress-bar{display:none}main{padding:21px 14px 40px}#cloudTopbar{margin:10px 12px 0}.cloud-user{font-size:11px}}
+
+/* Embedded MODEC sign-in screen */
+#modecLoginScreen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#f4f7fb}
+#modecLoginScreen[hidden]{display:none!important}
+.modec-login-shell{width:min(1180px,100%);min-height:min(680px,calc(100vh - 48px));display:grid;grid-template-columns:1.04fr .96fr;background:#fff;border:1px solid #e2e8f0;border-radius:24px;overflow:hidden;box-shadow:0 30px 90px rgba(9,35,65,.15);animation:appear .55s var(--ease) both}
+.modec-login-brand{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:580px;padding:clamp(30px,5vw,62px);color:#fff;background:linear-gradient(130deg,#061a36 0%,#073c78 42%,#087eb4 100%);overflow:hidden}
+.modec-login-brand:before{content:"";position:absolute;z-index:-1;inset:-30%;background:linear-gradient(115deg,transparent 22%,rgba(53,169,255,.34) 42%,rgba(86,210,255,.14) 52%,transparent 70%);background-size:220% 220%;animation:modecGradient 12s ease-in-out infinite alternate;transform:rotate(-12deg)}
+.modec-login-brand:after{content:"";position:absolute;z-index:-1;inset:auto -18% -25% auto;width:78%;height:78%;border-radius:50%;background:radial-gradient(circle,rgba(32,174,255,.42),transparent 68%);filter:blur(18px);animation:modecOrb 9s ease-in-out infinite alternate}
+.modec-login-grid{position:absolute;inset:0;z-index:-1;opacity:.14;background-image:linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px);background-size:46px 46px;mask-image:linear-gradient(130deg,#000,transparent 75%)}
+.modec-login-logo{width:170px;height:62px;display:flex;align-items:center;justify-content:flex-start}.modec-login-logo img{max-width:100%;max-height:100%;object-fit:contain;filter:none;background:#fff;padding:7px 10px;border-radius:4px}
+.modec-login-title{margin:auto 0}.modec-login-title h1{font-size:clamp(36px,4.8vw,58px);line-height:1.04;letter-spacing:-.045em;margin:0;font-weight:650}.modec-login-footer{font-size:10px;letter-spacing:.14em;color:#c2def3;text-transform:uppercase}
+.modec-login-auth{display:flex;align-items:center;justify-content:center;padding:clamp(30px,5vw,72px);background:linear-gradient(145deg,#fff,#f9fbfe)}.modec-login-content{width:min(390px,100%)}.modec-login-content h2{font-size:30px;letter-spacing:-.04em;margin:0 0 28px;color:#10243a}
+.modec-ms-btn{width:100%;min-height:58px;display:flex;align-items:center;justify-content:center;gap:13px;padding:14px 18px;border:1px solid #cfd9e4;border-radius:10px;background:#fff;color:#172b42;font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(18,45,74,.06);transition:transform .2s,box-shadow .2s,border-color .2s;cursor:pointer}.modec-ms-btn:hover{transform:translateY(-2px);border-color:#7daed0;box-shadow:0 12px 26px rgba(18,74,115,.13)}
+.modec-ms-logo{display:grid;grid-template-columns:10px 10px;grid-template-rows:10px 10px;gap:2px}.modec-ms-logo i:nth-child(1){background:#f25022}.modec-ms-logo i:nth-child(2){background:#7fba00}.modec-ms-logo i:nth-child(3){background:#00a4ef}.modec-ms-logo i:nth-child(4){background:#ffb900}
+#modecLoginError{display:none;margin-top:16px;padding:12px;border-radius:8px;background:#fff1f2;color:#9f1239;font-size:12px;line-height:1.5}#modecLoginError.visible{display:block}
+@keyframes modecGradient{0%{background-position:0% 50%;transform:rotate(-12deg) translateX(-2%)}100%{background-position:100% 50%;transform:rotate(-12deg) translateX(3%)}}@keyframes modecOrb{0%{transform:translate(-5%,0) scale(.9)}100%{transform:translate(10%,-8%) scale(1.12)}}
+@media(max-width:760px){#modecLoginScreen{padding:0;background:#fff}.modec-login-shell{min-height:100vh;border:0;border-radius:0;grid-template-columns:1fr;grid-template-rows:minmax(245px,35vh) 1fr;box-shadow:none}.modec-login-brand{min-height:245px;padding:25px 28px}.modec-login-logo{width:135px;height:48px}.modec-login-title h1{font-size:32px}.modec-login-footer{font-size:8px}.modec-login-auth{padding:38px 28px;align-items:flex-start}.modec-login-content h2{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.modec-login-shell,.modec-login-brand:before,.modec-login-brand:after{animation:none!important}}
+
 </style></head>
 <body>
+
+<section id="modecLoginScreen" hidden aria-label="MODEC sign in">
+ <div class="modec-login-shell">
+  <section class="modec-login-brand"><div class="modec-login-grid"></div><div class="modec-login-logo"><img src="https://i0.wp.com/gcci.gy/wp-content/uploads/2025/01/logo-MODEC-1-Faneeza-Karim.png?ssl=1" alt="MODEC"></div><div class="modec-login-title"><h1>JOB × TAG<br>Link Studio</h1></div><div class="modec-login-footer">MODEC · GATO DO MATO</div></section>
+  <section class="modec-login-auth"><div class="modec-login-content"><h2>Sign in</h2><button class="modec-ms-btn" id="modecMicrosoftLogin" type="button"><span class="modec-ms-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Continue with Microsoft</span></button><div id="modecLoginError" role="alert"></div></div></section>
+ </div>
+</section>
+
 <header><canvas id="headerCanvas"></canvas><div class="headerinner">
 <div class="logobox"><img alt="MODEC" id="modecLogo" src="https://i0.wp.com/gcci.gy/wp-content/uploads/2025/01/logo-MODEC-1-Faneeza-Karim.png?ssl=1"/><span class="wordmark hidden" id="logoFallback">MODEC</span></div>
 <div class="divider"></div><div class="brand"><div class="brandtitle">JOB × TAG LINK STUDIO</div><div class="brandsub">FPSO GATO DO MATO • PRE-OPS • MAINTENANCE PLANNING</div></div>
@@ -498,8 +544,9 @@ function debounce(fn,ms=180){let t;return (...args)=>{clearTimeout(t);t=setTimeo
 function logoFallback(){const img=$("modecLogo");img.classList.add("hidden");$("logoFallback").classList.remove("hidden");}
 
 function cloudOverlay(title,subtitle,body){let el=document.getElementById("cloudOverlay");if(!el){el=document.createElement("div");el.id="cloudOverlay";el.className="cloud-overlay";document.body.append(el);}el.innerHTML=`<section class="cloud-card"><div class="cloud-kicker">MODEC · JOB × TAG LINK STUDIO</div><h1>${title}</h1><p>${subtitle}</p>${body}</section>`;return el;}
-function showCloudError(message){const el=cloudOverlay("Workspace unavailable","The cloud connection could not be completed. Check the configuration and try again.",`<div class="cloud-error" style="display:block">${esc(message)}</div><button id="retryCloud">Retry connection</button><button class="secondary" id="loginCloud">Sign in with Microsoft</button>`);el.querySelector("#retryCloud").onclick=()=>location.reload();el.querySelector("#loginCloud").onclick=()=>location.href="./auth.html?return_to="+encodeURIComponent(location.href);}
-function showLogin(){const el=cloudOverlay("Your workspace, connected.","Sign in with your MODEC Microsoft account. Your activity is attributed to your corporate identity.",`<button id="loginCloud">Continue with Microsoft</button><p style="margin-top:16px;font-size:11px">Secure corporate sign-in · Supabase Auth · Microsoft Entra ID</p>`);el.querySelector("#loginCloud").onclick=()=>location.href="./auth.html?return_to="+encodeURIComponent(location.href);}
+function showLogin(error=""){const screen=$("modecLoginScreen");screen.hidden=false;const msg=$("modecLoginError");msg.textContent=error||"";msg.classList.toggle("visible",!!error);document.body.style.overflow="hidden";}
+function showCloudError(message){showLogin("Cloud connection failed: "+message);}
+$("modecMicrosoftLogin").onclick=()=>{const u=new URL("./auth.html",location.href);u.searchParams.set("return_to",location.href);location.assign(u.href);};
 async function chooseDiscipline(options,current=""){return await new Promise(resolve=>{const el=cloudOverlay("Choose your discipline","Your JOB list and link workspace are scoped to the discipline you select.",`<label for="disciplineChoice" style="display:block;font-size:11px;font-weight:800;color:#526a7c">AVAILABLE DISCIPLINES</label><select id="disciplineChoice"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===current?"selected":""}>${esc(x)}</option>`).join("")}</select><button id="confirmDiscipline">Open workspace</button><div id="disciplineError" class="cloud-error">Select a discipline to continue.</div>`);el.querySelector("#confirmDiscipline").onclick=()=>{const v=el.querySelector("#disciplineChoice").value;if(!v){el.querySelector("#disciplineError").style.display="block";return;}resolve(v);};});}
 async function saveCloudLinks(links){if(!CLOUD_READY)return;const {error}=await supabase.rpc("modec_save_my_links",{p_links:links});if(error)throw error;}
 async function publishBase(){if(!IS_ADMIN)throw Error("Administrator privileges required.");const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));const {error}=await supabase.rpc("modec_admin_publish_base",{p_base_compressed:baseCompressed,p_disciplines:disciplines});if(error)throw error;}
@@ -513,7 +560,11 @@ async function openAuditLog(){
  dlg.querySelector("#closeAudit").onclick=()=>dlg.close();dlg.showModal();
 }
 async function startCloudApp(){
- const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session){showLogin();return;}AUTH_USER=session.user;
+ const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session){showLogin();return;}AUTH_USER=session.user;$("modecLoginScreen").hidden=true;document.body.style.overflow="";
+ let entraProfile=null;try{entraProfile=JSON.parse(sessionStorage.getItem("gdm_microsoft_profile")||"null");}catch{}
+ if(!entraProfile)throw Error("Microsoft profile is missing. Please sign in again.");
+ const entraEmail=String(entraProfile.email||"").trim().toLowerCase(),sessionEmail=String(AUTH_USER.email||"").trim().toLowerCase();
+ if(!entraEmail||!sessionEmail||entraEmail!==sessionEmail)throw Error("The Microsoft identity and Supabase session do not match. Sign out and authenticate again.");
  const {data:profile,error:profileError}=await supabase.from("modec_job_tag_profiles").select("id,email,display_name,role,discipline").eq("id",AUTH_USER.id).single();if(profileError)throw Error("Could not load your MODEC profile. Apply the SQL setup and sign in again. "+profileError.message);USER_PROFILE=profile;IS_ADMIN=profile.role==="admin";
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();if(baseError)throw baseError;
  if(baseRow?.base_compressed){baseCompressed=baseRow.base_compressed;B=await uncompressedJSON(baseCompressed);}else{baseCompressed=$("embeddedBase").textContent.trim();B=await uncompressedJSON(baseCompressed);indexBases();if(IS_ADMIN){await publishBase();}else{throw Error("The administrator has not published the JOB/TAG source base yet.");}}
@@ -521,7 +572,7 @@ async function startCloudApp(){
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
  CURRENT_DISCIPLINE=profile.discipline||"";if(!disciplines.includes(CURRENT_DISCIPLINE)){CURRENT_DISCIPLINE=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);const {error}=await supabase.rpc("modec_set_my_discipline",{p_discipline:CURRENT_DISCIPLINE});if(error)throw error;USER_PROFILE.discipline=CURRENT_DISCIPLINE;}
  await loadCloudLinks();CLOUD_READY=true;
- const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").innerHTML=`${esc(profile.display_name||profile.email)}${IS_ADMIN?" · ADMIN":""}`;$("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("openProject").style.display=IS_ADMIN?"":"none";$("restoreSession").style.display=IS_ADMIN?"":"none";$("importJobs").style.display=IS_ADMIN?"":"none";$("importTags").style.display=IS_ADMIN?"":"none";}
+ const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").innerHTML=`${esc(entraProfile.displayName||profile.display_name||profile.email)}${IS_ADMIN?" · ADMIN":""}`;$("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";$("openProject").style.display=IS_ADMIN?"":"none";$("restoreSession").style.display=IS_ADMIN?"":"none";$("importJobs").style.display=IS_ADMIN?"":"none";$("importTags").style.display=IS_ADMIN?"":"none";}
  indexBases();renderAll();
  $("auditBtn").onclick=openAuditLog;
  $("changeDiscipline").onclick=async()=>{const next=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);const {error}=await supabase.rpc("modec_set_my_discipline",{p_discipline:next});if(error){toast(error.message,"error");return;}location.reload();};
