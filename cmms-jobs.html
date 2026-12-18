@@ -89,7 +89,7 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 <div class="divider"></div><div class="brand"><div class="brandtitle">JOB × TAG LINK STUDIO</div><div class="brandsub">FPSO GATO DO MATO • PRE-OPS • MAINTENANCE PLANNING</div></div>
 <div class="actions"><button class="btn headerbtn" id="allLinksBtn">All links</button><button class="btn headerbtn" id="saveBtn">Save project</button><button class="btn green" id="exportBtn">Export Excel</button><button aria-label="Project settings" class="btn headerbtn" id="settingsBtn">⚙</button><button aria-label="Help" class="btn headerbtn" id="helpBtn">?</button></div>
 </div></header>
-<div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><span id="cloudUser" class="cloud-user"></span><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change user / discipline</button></div>
+<div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><img id="cloudUserPhoto" alt="" hidden style="width:30px;height:30px;border-radius:50%;object-fit:cover"><span id="cloudUser" class="cloud-user"></span><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change discipline</button><button id="logoutMicrosoft" class="btn sm">Sign out</button></div>
 <div class="layout">
 <aside aria-label="Activity progress">
 <div class="progress-title">Activity progress</div>
@@ -140,15 +140,45 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // MODEC JOB × TAG Cloud — public browser configuration only.
 const SUPABASE_URL = "https://cahmisfyxjewdoayxqok.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_M2FM67W6LDIjFjN_Y5OiIA_prOCWUC2";
-// Open workspace mode: no Microsoft Entra or Supabase Auth login is used.
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Microsoft Entra identifies the user. Supabase is used only as the public-key data backend.
+const fetchWithTimeout = (url, options={}) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  const externalSignal = options.signal;
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", () => controller.abort(), {once:true});
+  }
+  return fetch(url, {...options, signal:controller.signal})
+    .catch(error => {
+      if (error?.name === "AbortError") throw new Error("Supabase did not respond within 25 seconds. Check the connection and try again.");
+      throw error;
+    })
+    .finally(() => clearTimeout(timer));
+};
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  global: { fetch: fetchWithTimeout }
+});
 let USER_PROFILE=null, CURRENT_DISCIPLINE="", IS_ADMIN=false, CLOUD_READY=false, cloudSaveQueue=Promise.resolve();
 
-// Local user identification only: no Microsoft or Supabase Auth session.
-const LOCAL_USER_KEY = "modec-job-tag-local-user";
-function readLocalUser(){
-  try { return JSON.parse(localStorage.getItem(LOCAL_USER_KEY) || "null"); }
+const PROFILE_STORAGE_KEY = "gdm_microsoft_profile";
+const DISCIPLINE_STORAGE_PREFIX = "modec-job-tag-discipline:";
+const AUTH_URL = new URL("./auth.html", window.location.href).href;
+function readMicrosoftProfile(){
+  try { return JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) || "null"); }
   catch { return null; }
+}
+function savedDiscipline(email){
+  return localStorage.getItem(DISCIPLINE_STORAGE_PREFIX + String(email||"").toLowerCase()) || "";
+}
+function saveDiscipline(email, discipline){
+  localStorage.setItem(DISCIPLINE_STORAGE_PREFIX + String(email||"").toLowerCase(), discipline);
+}
+function redirectToMicrosoft(action="login"){
+  const target = new URL(AUTH_URL);
+  if (action === "logout") target.searchParams.set("action","logout");
+  else target.searchParams.set("return_to", window.location.href);
+  window.location.replace(target.href);
 }
 
 
@@ -533,18 +563,20 @@ function showCloudError(message){
  const el=cloudOverlay("Cloud connection error","The shared CMMS workspace could not be loaded.",`<p class="cloud-error" style="display:block">${esc(message)}</p><button id="retryCloud">Retry</button>`);
  el.querySelector("#retryCloud").onclick=()=>location.reload();
 }
-async function chooseUserAndDiscipline(options,currentUser={}){
+async function chooseDiscipline(options,current=""){
  return await new Promise(resolve=>{
-  const el=cloudOverlay("Identify your workspace","Enter your name and select your discipline. No account or password is required.",`
-   <label for="localUserName" style="display:block;font-size:11px;font-weight:800;color:#526a7c;margin:12px 0 6px">YOUR NAME</label>
-   <input id="localUserName" type="text" maxlength="100" autocomplete="name" placeholder="Enter your name" value="${esc(currentUser.displayName||"")}" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:9px">
-   <label for="disciplineChoice" style="display:block;font-size:11px;font-weight:800;color:#526a7c;margin:16px 0 6px">DISCIPLINE</label>
-   <select id="disciplineChoice" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===(currentUser.discipline||"")?"selected":""}>${esc(x)}</option>`).join("")}</select>
-   <button id="confirmUser" style="width:100%;margin-top:18px">Open workspace</button>
-   <div id="identityError" class="cloud-error">Enter your name and select a discipline to continue.</div>`);
-  const submit=()=>{const name=el.querySelector("#localUserName").value.trim(),discipline=el.querySelector("#disciplineChoice").value;if(!name||!discipline){el.querySelector("#identityError").style.display="block";return;}el.remove();resolve({displayName:name,discipline});};
-  el.querySelector("#confirmUser").onclick=submit;
-  el.querySelector("#localUserName").addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
+  const el=cloudOverlay("Select your discipline","Your Microsoft account has been verified. Select the discipline for your CMMS workspace.",`
+   <div style="display:flex;align-items:center;gap:12px;margin:16px 0 20px">
+    ${USER_PROFILE?.photo ? `<img src="${USER_PROFILE.photo}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">` : ""}
+    <div style="text-align:left"><strong>${esc(USER_PROFILE?.displayName||"Microsoft user")}</strong><div class="small muted">${esc(USER_PROFILE?.email||"")}</div></div>
+   </div>
+   <label for="disciplineChoice" style="display:block;font-size:11px;font-weight:800;color:#526a7c;margin:12px 0 6px">DISCIPLINE</label>
+   <select id="disciplineChoice" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px"><option value="">Select a discipline</option>${options.map(x=>`<option value="${esc(x)}" ${x===current?"selected":""}>${esc(x)}</option>`).join("")}</select>
+   <button id="confirmDiscipline" style="width:100%;margin-top:18px">Open workspace</button>
+   <div id="disciplineError" class="cloud-error">Select a discipline to continue.</div>`);
+  const submit=()=>{const discipline=el.querySelector("#disciplineChoice").value;if(!discipline){el.querySelector("#disciplineError").style.display="block";return;}el.remove();resolve(discipline);};
+  el.querySelector("#confirmDiscipline").onclick=submit;
+  el.querySelector("#disciplineChoice").addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
  });
 }
 async function saveCloudLinks(links){
@@ -578,33 +610,65 @@ async function openAuditLog(){
  dlg.querySelector("#closeAudit").onclick=()=>dlg.close();dlg.showModal();
 }
 async function startCloudApp(){
- const savedUser=readLocalUser()||{};
- USER_PROFILE={id:"",email:"",displayName:savedUser.displayName||"",photo:""};
- // There is no verified login in this mode. The application is intentionally open to anyone.
- IS_ADMIN=true;
+ const entraProfile=readMicrosoftProfile();
+ if(!entraProfile?.email || !entraProfile?.displayName){
+  ready();
+  redirectToMicrosoft("login");
+  return;
+ }
+ USER_PROFILE={
+  id:entraProfile.id||"",
+  email:String(entraProfile.email).trim().toLowerCase(),
+  displayName:entraProfile.displayName,
+  photo:entraProfile.photo||""
+ };
+ // Frontend administrator convenience only; this is not server-enforced authorization.
+ IS_ADMIN=USER_PROFILE.email==="felippe.braga@modec.com";
+
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();
  if(baseError)throw baseError;
  if(baseRow?.base_compressed){baseCompressed=baseRow.base_compressed;B=await uncompressedJSON(baseCompressed);}
- else{baseCompressed=$("embeddedBase").textContent.trim();B=await uncompressedJSON(baseCompressed);indexBases();await publishBase();}
+ else{
+  baseCompressed=$("embeddedBase").textContent.trim();
+  B=await uncompressedJSON(baseCompressed);
+  indexBases();
+  if(IS_ADMIN) await publishBase();
+  else throw Error("The administrator has not published the JOB/TAG source base yet.");
+ }
  S={...S,links:[],reviewer:USER_PROFILE.displayName,selectedJob:""};indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
- let identity=savedUser;
- if(!identity.displayName||!disciplines.includes(identity.discipline)) identity={};
- // Close the native modal loader before showing the regular HTML identity overlay.
- // Native modal dialogs occupy the browser top layer and would otherwise cover this form.
- ready();
- identity=await chooseUserAndDiscipline(disciplines,identity);
- USER_PROFILE.displayName=identity.displayName;
- CURRENT_DISCIPLINE=identity.discipline;
- localStorage.setItem(LOCAL_USER_KEY,JSON.stringify(identity));
+ let discipline=savedDiscipline(USER_PROFILE.email);
+ if(!disciplines.includes(discipline)){
+  // Close the native loading dialog before displaying the HTML discipline selector.
+  ready();
+  discipline=await chooseDiscipline(disciplines,discipline);
+  saveDiscipline(USER_PROFILE.email,discipline);
+ }
+ CURRENT_DISCIPLINE=discipline;
  S={...S,reviewer:USER_PROFILE.displayName};
  busy("Loading MODEC workspace…","Retrieving the selected discipline data from Supabase.");
  try { await loadCloudLinks(); CLOUD_READY=true; }
  finally { ready(); }
- const top=$("cloudTopbar");if(top){top.hidden=false;$("cloudDiscipline").textContent=CURRENT_DISCIPLINE;$("cloudUser").textContent=USER_PROFILE.displayName;$("adminRestoreRow").style.display="inline-flex";$("openProject").style.display="";$("restoreSession").style.display="";$("importJobs").style.display="";$("importTags").style.display="";}
+
+ const top=$("cloudTopbar");
+ if(top){
+  top.hidden=false;
+  $("cloudDiscipline").textContent=CURRENT_DISCIPLINE;
+  $("cloudUser").textContent=USER_PROFILE.displayName;
+  const photo=$("cloudUserPhoto");
+  if(photo){if(USER_PROFILE.photo){photo.src=USER_PROFILE.photo;photo.hidden=false;}else photo.hidden=true;}
+  $("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";
+  if(IS_ADMIN){$("openProject").style.display="";$("restoreSession").style.display="";$("importJobs").style.display="";$("importTags").style.display="";}
+ }
  indexBases();renderAll();$("auditBtn").onclick=openAuditLog;
- $("changeDiscipline").onclick=async()=>{const next=await chooseUserAndDiscipline(disciplines,{displayName:USER_PROFILE.displayName,discipline:CURRENT_DISCIPLINE});localStorage.setItem(LOCAL_USER_KEY,JSON.stringify(next));location.reload();};
+ $("changeDiscipline").onclick=async()=>{
+  ready();
+  const next=await chooseDiscipline(disciplines,CURRENT_DISCIPLINE);
+  saveDiscipline(USER_PROFILE.email,next);
+  location.reload();
+ };
+ $("logoutMicrosoft").onclick=()=>redirectToMicrosoft("logout");
  $("saveStatus").innerHTML='<span class="save-indicator"></span>Connected to MODEC cloud';
 }
 
@@ -636,7 +700,21 @@ window.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCa
 window.addEventListener("beforeunload",()=>{try{localStorage.setItem("modec-job-tag-state-"+fingerprint,JSON.stringify(projectObject().state));}catch(e){}});
 }
 
-events();busy("Connecting to MODEC cloud…","Loading the shared JOB/TAG workspace.");
-try{await startCloudApp();initCanvas();ready();}
-catch(e){ready();showCloudError(errorText(e));console.error(e); }
+events();
+try{
+ const existingProfile=readMicrosoftProfile();
+ if(!existingProfile?.email){
+  ready();
+  redirectToMicrosoft("login");
+ }else{
+  busy("Connecting to MODEC cloud…","Loading the shared JOB/TAG workspace.");
+  await startCloudApp();
+  initCanvas();
+  ready();
+ }
+}catch(e){
+ ready();
+ showCloudError(errorText(e));
+ console.error(e);
+}
 </script></body></html>
