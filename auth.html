@@ -13,9 +13,6 @@
     <script
         src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"
     ></script>
-    <script
-        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
-    ></script>
 
     <script>
         /* CDN de reserva caso o da Microsoft esteja bloqueado/indisponível */
@@ -215,88 +212,6 @@
 
     const MICROSOFT_TENANT_ID =
         "73d27a24-8a3e-417d-b34c-b2dc4ba5c26f";
-
-    /*
-     * Supabase Auth is required by CMMS-jobs.html for RLS-protected
-     * database access. Microsoft Entra remains the identity provider.
-     *
-     * The Azure provider must be enabled in Supabase Auth and configured
-     * with the same Microsoft Application (client) ID.
-     */
-    const SUPABASE_URL =
-        "https://cahmisfyxjewdoayxqok.supabase.co";
-
-    const SUPABASE_PUBLISHABLE_KEY =
-        "sb_publishable_M2FM67W6LDIjFjN_Y5OiIA_prOCWUC2";
-
-    const SUPABASE_STORAGE_KEY =
-        "modec-job-tag-auth";
-
-    let supabaseClient = null;
-
-    function initializeSupabase() {
-        if (!window.supabase?.createClient) {
-            throw new Error(
-                "Supabase library was not loaded. Check the CDN, network connection or corporate proxy."
-            );
-        }
-
-        supabaseClient = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_PUBLISHABLE_KEY,
-            {
-                auth: {
-                    persistSession: true,
-                    autoRefreshToken: true,
-                    detectSessionInUrl: false,
-                    storageKey: SUPABASE_STORAGE_KEY
-                }
-            }
-        );
-    }
-
-    async function establishSupabaseSession(redirectResult, account) {
-        let idToken = redirectResult?.idToken || null;
-
-        /*
-         * If MSAL returned an existing account without an ID token,
-         * request an ID token silently. The Graph access token is NOT
-         * interchangeable with this token.
-         */
-        if (!idToken) {
-            const tokenResult = await microsoftApplication.acquireTokenSilent({
-                account,
-                scopes: ["openid", "profile", "email"]
-            });
-            idToken = tokenResult?.idToken || null;
-        }
-
-        if (!idToken) {
-            throw new Error(
-                "Microsoft sign-in completed, but no ID token was returned for Supabase authentication. Sign out and try again."
-            );
-        }
-
-        const { data, error } = await supabaseClient.auth.signInWithIdToken({
-            provider: "azure",
-            token: idToken
-        });
-
-        if (error) {
-            throw new Error(
-                "Microsoft authentication succeeded, but Supabase could not create the secure session. Verify that the Azure provider is enabled in Supabase Auth and uses the same Microsoft Client ID. Details: " +
-                error.message
-            );
-        }
-
-        if (!data?.session) {
-            throw new Error(
-                "Supabase did not return an authenticated session. Check the Azure provider configuration in Supabase Auth."
-            );
-        }
-
-        return data.session;
-    }
 
     /*
      * Because this code is inside auth.html, this produces:
@@ -501,8 +416,6 @@
                 "The MSAL library was not loaded. Check the CDN, network connection or corporate proxy."
             );
         }
-
-        initializeSupabase();
     }
 
     function createInitialsImage(name) {
@@ -676,15 +589,6 @@
         );
 
         setStatus(
-            "Establishing secure cloud session..."
-        );
-
-        await establishSupabaseSession(
-            redirectResult,
-            account
-        );
-
-        setStatus(
             "Loading your Microsoft profile..."
         );
 
@@ -754,7 +658,7 @@
         );
 
         setStatus(
-            "Authentication successful. Returning to the registration form..."
+            "Authentication successful. Returning to MODEC JOB × TAG..."
         );
 
         window.location.replace(
@@ -799,18 +703,6 @@
              * Logout request from index.html.
              */
             if (action === "logout") {
-                if (supabaseClient) {
-                    const { error: signOutError } =
-                        await supabaseClient.auth.signOut();
-
-                    if (signOutError) {
-                        console.warn(
-                            "Supabase sign-out warning:",
-                            signOutError
-                        );
-                    }
-                }
-
                 sessionStorage.removeItem(
                     PROFILE_STORAGE_KEY
                 );
