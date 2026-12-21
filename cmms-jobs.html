@@ -33,7 +33,7 @@ dialog{border:0;border-radius:12px;color:var(--ink);box-shadow:0 25px 85px #0003
 
 /* v3: monochrome logo without a white panel; expandable JOBs. */
 .logobox{background:transparent;border:0;border-radius:0;padding:0;width:133px;height:43px}
-.logobox img{mix-blend-mode:screen;max-width:100%;max-height:100%}
+.logobox img{filter:grayscale(1) invert(1) brightness(1.6);mix-blend-mode:screen;max-width:100%;max-height:100%}
 .logo-fallback{color:#fff}
 .block{display:block}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .job-card{border:1px solid #d1d5db;border-radius:5px;margin-bottom:9px;background:#fff;overflow:hidden;transition:border-color .22s,box-shadow .22s;animation:appear .35s var(--ease) both}
@@ -265,7 +265,7 @@ const req=kind==="jobs"?["Job Description"]:["Tag_Number","SAP_Function_No","Tag
 for(const h of req)if(!base.headers.includes(h))throw Error(`The ${kind==="jobs"?"JOB":"TAG"} base does not contain column ${h}.`);
 if(!base.rows.length)throw Error("The base contains no usable records.");
 const seen=new Set();
-base.rows.forEach((row,i)=>{if(!row||!Array.isArray(row.v))throw Error("Invalid base row.");if(!Number.isInteger(row.r)||row.r<1)throw Error("Invalid source row number.");
+base.rows.forEach((row,i)=>{if(!row||!Array.isArray(row.v))throw Error("Invalid base row.");if(!Number.isInteger(row.r)||row.r<1)row.r=i+2; // Backward compatibility: older cloud bases may not store the original Excel row number.
 if(kind==="tags"){const tag=getField(base,row,"Tag_Number");if(!tag)throw Error("A record has no Tag_Number.");if(seen.has(tag))throw Error(`Duplicate Tag_Number: ${tag}. Resolve the ambiguity before importing.`);seen.add(tag);}
 if(!row.id)row.id=(kind==="jobs"?"J":"T")+String(i+1).padStart(6,"0");
 });if(new Set(base.rows.map(r=>r.id)).size!==base.rows.length)throw Error("Duplicate local IDs in the base.");
