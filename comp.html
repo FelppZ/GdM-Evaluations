@@ -333,7 +333,7 @@ let user=entraProfile?{
   tenantId:entraProfile.tenantId||'',
   role:cachedUser?.id===entraProfile.id?cachedUser.role||'':''
 }:null;
-const isAdmin=()=>!!user&&['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase())&&user.role==='ADMIN';
+const isAdmin=()=>!!user&&user.name.trim().toLowerCase()==='felippe braga'&&user.role==='ADMIN';
 const isFullView=()=>!user||isAdmin()||user.role==='HSEQ';
 let view='dash',F={},chart;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -447,7 +447,7 @@ const initializeSupabase=async()=>{
     .subscribe(status=>setConnection(status==='SUBSCRIBED'));
 };
 // Supabase initialization is started by startApp() after Entra profile validation.
-const snapshot=()=>{const n=new Date(),t=totals(),pct=t.base?Number((t.CO/t.base*100).toFixed(1)):0;w('monthly/'+ym(n.getFullYear(),n.getMonth()),{co:t.CO,base:t.base,pct,by:user.name,at:Date.now()})};
+const snapshot=async()=>{const n=new Date(),t=totals(),pct=t.base?Number((t.CO/t.base*100).toFixed(1)):0;return await w('monthly/'+ym(n.getFullYear(),n.getMonth()),{co:t.CO,base:t.base,pct,by:user.name,at:Date.now()})};
 /* ---------- user ---------- */
 function setUser(){
   $('#un').textContent=user?user.name:'—';
@@ -475,7 +475,7 @@ function askUser(){
     <select class="sel" id="f2" name="role" aria-label="Role / Department" required>
       <option value="">Select role / department</option>
       ${ROLES.map(r=>`<option value="${r}" ${user.role===r?'selected':''}>${r}</option>`).join('')}
-      ${['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase())?`<option value="ADMIN" ${user.role==='ADMIN'?'selected':''}>ADMIN</option>`:''}
+      ${user.name.trim().toLowerCase()==='felippe braga'?`<option value="ADMIN" ${user.role==='ADMIN'?'selected':''}>ADMIN</option>`:''}
     </select>
     <button class="btn" style="width:100%;margin-top:10px" id="go" type="submit">SAVE ROLE</button>
     <button class="btn g" style="width:100%;margin-top:10px" id="signout" type="button">SIGN OUT</button>
@@ -486,7 +486,7 @@ function askUser(){
   const go=async e=>{
     e.preventDefault();const r=roleInput.value;
     if(!r){roleInput.setCustomValidity('Select your role / department.');roleInput.reportValidity();roleInput.focus();return}
-    if(r==='ADMIN'&&!['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase())){roleInput.value='';toast('ADMIN is reserved for Felippe Braga, Vanderson and Diego');return}
+    if(r==='ADMIN'&&user.name.trim().toLowerCase()!=='felippe braga'){roleInput.value='';toast('ADMIN is reserved for Felippe Braga');return}
     roleInput.setCustomValidity('');
     user={...user,role:r};localStorage.setItem('rcUser',JSON.stringify(user));
     submit.disabled=true;submit.textContent='SAVING...';
@@ -758,15 +758,15 @@ if(isAdmin()){
   const btn=$('#bulk-apply'),progress=showSaveProgress();btn.disabled=true;btn.textContent='SAVING…';
   try{const ok=await w('',changes,(done,total)=>progress.update(done,total));if(!ok)throw new Error('Save failed');
    ids.forEach(i=>{const patch={by:user.name,at:stamp};if(role)patch.role=role==='__NONE__'?'':role;if(status)patch.st=status;rows[i]={...(rows[i]||{}),...patch}});
-   selected.clear();snapshot();sidebar();toast(`${ids.length} line(s) updated`);table();
+   selected.clear();const snap=await snapshot();sidebar();toast(snap?`${ids.length} line(s) updated`:`${ids.length} lines saved; monthly snapshot could not be saved`);table();
   }catch(err){console.error('Bulk update failed:',err);toast('Could not apply bulk changes. Please retry.');btn.disabled=false;btn.textContent='APPLY TO SELECTED'}finally{progress.close()}
  };
 }
 }
 function bindMod(){const f=F[view],on=(s,k,ev='input')=>{const e=$(s);e&&e.addEventListener(ev,()=>{f[k]=e.value;f.page=0;table()})};on('#fq','q');on('#fs','src','change');on('#fd','std','change');on('#ft','st','change');on('#fa','ap','change');table()}
 /* edits */
-const save=(id,i,o)=>{const p=`mods/${id}/rows/${i}/`,u={by:user.name,at:Date.now()},r=((S.mods[id]=S.mods[id]||{}).rows=S.mods[id].rows||{});r[i]={...(r[i]||{}),...o,...u};const x={};Object.entries({...o,...u}).forEach(([k,v])=>x[p+k]=v);w('',x)};
-$('#mn').addEventListener('change',e=>{const t=e.target,tr=t.closest('tr,[data-task-card]');if(!tr||!t.dataset.f)return;const i=+tr.dataset.i,k=t.dataset.f,id=tr.dataset.mid||view;save(id,i,{[k]:t.value});if(k==='st'){t.className='st st-'+t.value;snapshot();sidebar();if(view==='tasks')render(true)}if(k==='role'){sidebar();if(!isFullView())render(true)}toast(k==='st'?'Status → '+t.value:k==='role'?'Assigned to '+(t.value||'nobody'):'Saved')});
+const save=async(id,i,o)=>{const p=`mods/${id}/rows/${i}/`,u={by:user.name,at:Date.now()},m=(S.mods[id]=S.mods[id]||{}),r=(m.rows=m.rows||{}),previous=r[i]?{...r[i]}:null;r[i]={...(r[i]||{}),...o,...u};const x={};Object.entries({...o,...u}).forEach(([k,v])=>x[p+k]=v);const ok=await w('',x);if(!ok){if(previous)r[i]=previous;else delete r[i];return false}return true};
+$('#mn').addEventListener('change',async e=>{const t=e.target,tr=t.closest('tr,[data-task-card]');if(!tr||!t.dataset.f)return;const i=+tr.dataset.i,k=t.dataset.f,id=tr.dataset.mid||view,oldValue=t.dataset.f==='st'?(S.mods[id]?.rows?.[i]?.st||''):(S.mods[id]?.rows?.[i]?.[k]||'');t.disabled=true;const ok=await save(id,i,{[k]:t.value});t.disabled=false;if(!ok){toast('Save failed. Your change was not stored; check database permissions and try again.');render(true);return}if(k==='st'){t.className='st st-'+t.value;const snap=await snapshot();if(!snap)toast('Status saved, but monthly progress snapshot could not be saved.');sidebar();if(view==='tasks')render(true)}if(k==='role'){sidebar();if(!isFullView())render(true)}toast(k==='st'?'Status → '+t.value:k==='role'?'Assigned to '+(t.value||'nobody'):'Saved')});
 $('#mn').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),c=e.target.closest('[data-c]'),t=e.target.closest('.t');if(a)wizard(a.dataset.add);else if(c)comments(+c.dataset.c,c.dataset.mid||view);else if(t)go(t.dataset.v)});
 /* ---------- monthly targets (ADMIN only) ---------- */
 function monthlyGoalsModal(){
@@ -1135,7 +1135,7 @@ async function startApp(){
     if(savedRole)user.role=savedRole;
   }
   if(user.role&&!ROLES.includes(user.role)&&user.role!=='ADMIN')user.role='';
-  if(user.role==='ADMIN'&&!['felippe braga','vanderson','diego'].includes(user.name.trim().toLowerCase()))user.role='';
+  if(user.role==='ADMIN'&&user.name.trim().toLowerCase()!=='felippe braga')user.role='';
   localStorage.setItem('rcUser',JSON.stringify(user));
   setUser();
   if(user&&!isFullView())view='tasks';
