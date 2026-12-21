@@ -33,7 +33,7 @@ dialog{border:0;border-radius:12px;color:var(--ink);box-shadow:0 25px 85px #0003
 
 /* v3: monochrome logo without a white panel; expandable JOBs. */
 .logobox{background:transparent;border:0;border-radius:0;padding:0;width:133px;height:43px}
-.logobox img{mix-blend-mode:screen;max-width:100%;max-height:100%}
+.logobox img{filter:grayscale(1) invert(1) brightness(1.6);mix-blend-mode:screen;max-width:100%;max-height:100%}
 .logo-fallback{color:#fff}
 .block{display:block}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .job-card{border:1px solid #d1d5db;border-radius:5px;margin-bottom:9px;background:#fff;overflow:hidden;transition:border-color .22s,box-shadow .22s;animation:appear .35s var(--ease) both}
@@ -714,43 +714,100 @@ function cell(row,map,name){const i=map.get(String(name).trim().toLowerCase());r
 async function importDisciplineExcel(file){
  if(!IS_ADMIN||!CLOUD_READY)throw Error("Excel import requires the connected administrator workspace.");
  await task("Reading discipline workbook…",async()=>{
-  const sheets=await readWorkbookSheets(file),jobSheet=sheets["Job Description"],linkSheet=sheets["Link Job Tag"];
-  if(!jobSheet||!linkSheet)throw Error("Workbook format not recognized. Required sheets: 'Job Description' and 'Link Job Tag'.");
-  const jobHeader=jobSheet.find(r=>r.values.some(v=>String(v).trim().toLowerCase()==="job_description__name")&&r.values.some(v=>String(v).trim().toLowerCase()==="title"));
-  const linkHeader=linkSheet.find(r=>{const h=headerMap(r);return h.has("sap function number (tag)")&&h.has("job description code");});
+  const sheets=await readWorkbookSheets(file);
+  const jobSheet=sheets["Job Description"]||sheets["Mech JD"];
+  const linkSheet=sheets["Link Job Tag"];
+  if(!jobSheet||!linkSheet)throw Error("Workbook format not recognized. Required sheets: 'Job Description' or 'Mech JD', and 'Link Job Tag'.");
+  const findHeader=(rows,required)=>rows.find(r=>required.every(h=>headerMap(r).has(h)));
+  const jobHeader=findHeader(jobSheet,
+    jobSheet===sheets["Mech JD"]?["document_number","title"]:["job_description__name","title"]);
+  const linkHeader=findHeader(linkSheet,["sap function number (tag)","job description code"]);
   if(!jobHeader||!linkHeader)throw Error("Required column headers were not found in the workbook.");
-  const jm=headerMap(jobHeader),lm=headerMap(linkHeader),jobTitles=new Map(),jobsFromSheet=[];
-  for(const r of jobSheet){if(r.row<=jobHeader.row)continue;const code=cell(r,jm,"job_description__name"),title=cell(r,jm,"title");if(title){jobsFromSheet.push({code,title});}}
-  const linksRaw=[];for(const r of linkSheet){if(r.row<=linkHeader.row)continue;const tag=cell(r,lm,"SAP FUNCTION NUMBER (TAG)"),job=cell(r,lm,"JOB DESCRIPTION CODE");if(tag&&job)linksRaw.push({tag,job,description:cell(r,lm,"JOB DESCRIPTION DESCRIPTION")});}
+  const jm=headerMap(jobHeader),lm=headerMap(linkHeader);
+  const jobsFromSheet=[],jobAliases=new Map();
+  const normKey=v=>String(v??"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+  for(const r of jobSheet){
+   if(r.row<=jobHeader.row)continue;
+   const title=cell(r,jm,"title");
+   if(!title)continue;
+   const doc=cell(r,jm,"document_number");
+   const sapDoc=cell(r,jm,"sap_document_number");
+   const jobCode=cell(r,jm,"job_description__name");
+   const workCenter=cell(r,jm,"work_center");
+   const item={title,doc,sapDoc,jobCode,workCenter};
+   jobsFromSheet.push(item);
+   for(const alias of [title,doc,sapDoc,jobCode])if(alias)jobAliases.set(normKey(alias),title);
+  }
+  const linksRaw=[];
+  for(const r of linkSheet){
+   if(r.row<=linkHeader.row)continue;
+   const tag=cell(r,lm,"SAP FUNCTION NUMBER (TAG)");
+   const jobCode=cell(r,lm,"JOB DESCRIPTION CODE");
+   const jobText=cell(r,lm,"JOB DESCRIPTION TEXT")||cell(r,lm,"JOB DESCRIPTION DESCRIPTION");
+   if(tag&&(jobText||jobCode))linksRaw.push({tag,jobCode,jobText,jobRef:jobText||jobCode});
+  }
   if(!jobsFromSheet.length&&!linksRaw.length)throw Error("No JOB or JOB × TAG records were found in the workbook.");
-  const suggested=file.name.replace(/\.xlsx$/i,"").replace(/^MP\s*/i,"").replace(/[_-]+/g," ").trim();
-  const discipline=prompt("Discipline name for this workbook:",suggested);
-  if(!discipline||!discipline.trim())return;const scope=discipline.trim();
+  const suggested=(file.name.replace(/\.xlsx$/i,"").replace(/^MP\s*/i,"").replace(/[_-]+/g," ").trim());
+  const initial=(CURRENT_DISCIPLINE&&CURRENT_DISCIPLINE!=="All")?CURRENT_DISCIPLINE:suggested;
+  const discipline=prompt("Select/confirm the discipline for this workbook:",initial);
+  if(!discipline||!discipline.trim())return;
+  const scope=discipline.trim();
   const {data:baseRow,error:baseErr}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).single();if(baseErr)throw baseErr;
   const current=await uncompressedJSON(baseRow.base_compressed);checkBase(current.jobs,"jobs");checkBase(current.tags,"tags");
-  const headers=current.jobs.headers,jobDescIx=headers.indexOf("Job Description"),discIx=headers.indexOf("Discipline");if(jobDescIx<0||discIx<0)throw Error("JOB base is missing Job Description or Discipline columns.");
+  const headers=current.jobs.headers,jobDescIx=headers.indexOf("Job Description"),discIx=headers.indexOf("Discipline");
+  if(jobDescIx<0||discIx<0)throw Error("JOB base is missing Job Description or Discipline columns.");
   const mergedJobs=current.jobs.rows.slice(),usedIds=new Set(mergedJobs.map(r=>r.id)),existingJobs=new Map();
-  for(const r of mergedJobs){if(restoreDisciplineOf(current.jobs,r)===scope){const key=String(r.v[jobDescIx]||"").trim().toLowerCase();if(key)existingJobs.set(key,r);}}
-  let addedJobs=0,keptJobs=0,seq=1;const titleToId=new Map();
-  const incomingTitles=new Map();for(const x of jobsFromSheet)incomingTitles.set(x.title.trim().toLowerCase(),x.title.trim());for(const x of linksRaw)incomingTitles.set(x.job.trim().toLowerCase(),x.job.trim());
-  for(const title of incomingTitles.values()){
-   const key=title.toLowerCase(),match=existingJobs.get(key);
-   if(match){titleToId.set(key,match.id);keptJobs++;continue;}
-   let id;do{id="JX"+String(seq++).padStart(8,"0");}while(usedIds.has(id));usedIds.add(id);
-   const values=headers.map(()=>"");values[jobDescIx]=title;values[discIx]=scope;mergedJobs.push({id,r:0,v:values});existingJobs.set(key,mergedJobs[mergedJobs.length-1]);titleToId.set(key,id);addedJobs++;
+  let nextSourceRow=Math.max(0,...mergedJobs.map(r=>Number(r.r)||0))+1;
+  for(const r of mergedJobs){
+   if(restoreDisciplineOf(current.jobs,r)===scope){
+    const key=normKey(r.v[jobDescIx]);if(key)existingJobs.set(key,r);
+   }
   }
-  const tagByNumber=new Map(current.tags.rows.map(r=>[String(getField(current.tags,r,"Tag_Number")||"").trim().toLowerCase(),r.id]));
+  let addedJobs=0,keptJobs=0,seq=1;const titleToId=new Map();
+  const incomingTitles=new Map();
+  for(const x of jobsFromSheet)incomingTitles.set(normKey(x.title),x);
+  for(const x of linksRaw){
+   const resolved=jobAliases.get(normKey(x.jobRef))||jobAliases.get(normKey(x.jobCode))||x.jobRef||x.jobCode;
+   if(resolved&&!incomingTitles.has(normKey(resolved)))incomingTitles.set(normKey(resolved),{title:resolved});
+  }
+  for(const x of incomingTitles.values()){
+   const title=x.title.trim(),key=normKey(title);let match=existingJobs.get(key);
+   if(match){
+    titleToId.set(key,match.id);keptJobs++;
+    // Complement only empty fields from the workbook; never overwrite values already maintained in CMMS.
+    if(x.workCenter&&headers.includes("Planner Group")){
+     const ix=headers.indexOf("Planner Group");if(!String(match.v[ix]||"").trim())match.v[ix]=x.workCenter;
+    }
+   }else{
+    let id;do{id="JX"+String(seq++).padStart(8,"0");}while(usedIds.has(id));
+    usedIds.add(id);const values=headers.map(()=>"");values[jobDescIx]=title;values[discIx]=scope;
+    if(x.workCenter&&headers.includes("Planner Group"))values[headers.indexOf("Planner Group")]=x.workCenter;
+    match={id,r:nextSourceRow++,v:values};mergedJobs.push(match);existingJobs.set(key,match);addedJobs++;
+   }
+   titleToId.set(key,match.id);
+   for(const alias of [x.title,x.doc,x.sapDoc,x.jobCode])if(alias)titleToId.set(normKey(alias),match.id);
+  }
+  const tagByNumber=new Map(current.tags.rows.map(r=>[normKey(getField(current.tags,r,"Tag_Number")),r.id]));
   const {data:cloudLinks,error:linkErr}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").eq("discipline",scope);if(linkErr)throw linkErr;
   const linkMap=new Map((cloudLinks||[]).map(x=>[x.job_id+"\u0000"+x.tag_id,{discipline:scope,jobId:x.job_id,tagId:x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||"",note:x.note||""}]));
-  let addedLinks=0,unmatchedTags=new Set(),unknownJobs=new Set();
-  for(const x of linksRaw){const jobId=titleToId.get(x.job.toLowerCase()),tagId=tagByNumber.get(x.tag.toLowerCase());if(!jobId){unknownJobs.add(x.job);continue;}if(!tagId){unmatchedTags.add(x.tag);continue;}const key=jobId+"\u0000"+tagId;if(!linkMap.has(key)){linkMap.set(key,{discipline:scope,jobId,tagId,createdAt:new Date().toISOString(),reviewer:USER_PROFILE?.displayName||"",reviewStatus:"Draft",reviewedAt:""});addedLinks++;}}
+  let addedLinks=0,unmatchedTags=new Set(),unknownJobs=new Set(),duplicateRows=0;
+  const incomingLinkKeys=new Set();
+  for(const x of linksRaw){
+   const jobId=titleToId.get(normKey(x.jobRef))||titleToId.get(normKey(x.jobCode))||titleToId.get(normKey(jobAliases.get(normKey(x.jobRef))||""));
+   const tagId=tagByNumber.get(normKey(x.tag));
+   if(!jobId){unknownJobs.add(x.jobRef||x.jobCode);continue;}
+   if(!tagId){unmatchedTags.add(x.tag);continue;}
+   const key=jobId+"\u0000"+tagId;
+   if(incomingLinkKeys.has(key)){duplicateRows++;continue;}incomingLinkKeys.add(key);
+   if(!linkMap.has(key)){linkMap.set(key,{discipline:scope,jobId,tagId,createdAt:new Date().toISOString(),reviewer:USER_PROFILE?.displayName||"",reviewStatus:"Draft",reviewedAt:""});addedLinks++;}
+  }
   const nextBase={...current,jobs:{...current.jobs,rows:mergedJobs},tags:current.tags};const packed=await compressedJSON(nextBase);
   const disciplines=[...new Set([...mergedJobs.map(r=>restoreDisciplineOf(nextBase.jobs,r)),scope].filter(Boolean))];const allLinks=[...linkMap.values()];
-  const warning=unmatchedTags.size?`\n\nTAGs not found in global TAG base: ${unmatchedTags.size}. These associations were skipped; no TAG base rows were created.`:"";
-  const ok=await confirmAction(`Incremental Excel import · ${scope}\n\nNew JOBs: ${fmt(addedJobs)}\nExisting JOBs retained: ${fmt(keptJobs)}\nNew JOB × TAG links: ${fmt(addedLinks)}\nExisting links retained: ${fmt(linkMap.size-addedLinks)}\nJOBs without TAG links remain in the base.${warning}\n\nNo existing JOBs or links will be deleted. Continue?`,"Confirm Excel import");if(!ok)return;
+  const warning=(unmatchedTags.size?`\n\nTAGs not found in global TAG base: ${unmatchedTags.size}. These associations will be skipped.`:"")+(unknownJobs.size?`\nJOB references not matched: ${unknownJobs.size}.`:"");
+  const ok=await confirmAction(`Incremental Excel import · ${scope}\n\nNew JOBs: ${fmt(addedJobs)}\nExisting JOBs retained: ${fmt(keptJobs)}\nNew JOB × TAG links: ${fmt(addedLinks)}\nExisting links retained: ${fmt(linkMap.size-addedLinks)}\nDuplicate rows ignored: ${fmt(duplicateRows)}\nJOBs without TAG links remain in the base.${warning}\n\nNo existing JOBs or links will be deleted. Continue?`,"Confirm Excel import");if(!ok)return;
   const {error}=await supabase.rpc("modec_admin_restore_upload",{p_mode:"discipline",p_scope:scope,p_base_compressed:packed,p_disciplines:disciplines,p_links:allLinks});if(error)throw error;
   B=nextBase;baseCompressed=packed;indexBases();await loadHierarchyLinks();if(CURRENT_DISCIPLINE===scope){await loadCloudLinks();await loadCloudJobStatuses();}renderAll();
-  toast(`Excel import completed for ${scope}: ${fmt(addedJobs)} JOBs and ${fmt(addedLinks)} links added. ${fmt(unmatchedTags.size)} unmatched TAGs skipped.`,"good");
+  toast(`Excel import completed for ${scope}: ${fmt(addedJobs)} JOBs and ${fmt(addedLinks)} links added. ${fmt(unmatchedTags.size)} unmatched TAGs, ${fmt(unknownJobs.size)} JOB references skipped.`,"good");
  });
 }
 async function sheetXML(sheet){
