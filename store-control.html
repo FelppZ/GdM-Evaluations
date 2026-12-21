@@ -17771,18 +17771,20 @@ ${createHTMLTable(
 </script>
 <div id="mcGate">
 <div class="mcCard">
-<div class="mcKicker">MODEC · MATERIAL CONTROL · MICROSOFT ENTRA</div>
+<div class="mcKicker">MODEC · MATERIAL CONTROL · MICROSOFT</div>
 <h2>Acesso Microsoft</h2>
-<p id="mcGateMessage">Verificando a sessão Microsoft e a conexão segura dos dados…</p>
+<p id="mcGateMessage">Verificando o perfil Microsoft e a autorização dos dados…</p>
 <div class="mcRow">
 <button hidden="" id="mcMicrosoftLogin" type="button">Entrar com Microsoft</button>
-<button class="secondary" id="mcMicrosoftSwitch" type="button">Selecionar conta Microsoft</button>
+<button class="secondary" id="mcMicrosoftSwitch" type="button">Trocar conta Microsoft</button>
 </div>
 <button class="secondary" id="mcGateSignOut" type="button">Sair do Microsoft</button>
 <small>
-      A identificação inicial usa a mesma página auth.html e o perfil
-      gdm_microsoft_profile de html2.txt. Não há usuário/senha próprios.
-      Os dados só são liberados após sessão Azure/Supabase válida e autorização no banco.
+      O login usa auth.html e o perfil gdm_microsoft_profile, como em html2.txt.
+      Publique esta página ao lado do auth.html existente e use a mesma aba.
+      Não há formulário de senha nem um segundo login OAuth nesta aplicação.
+      O perfil do navegador não concede permissão ao banco: a sessão e as
+      políticas de acesso do Supabase continuam obrigatórias para os dados.
     </small>
 <noscript><p>Ative JavaScript para usar esta aplicação.</p></noscript>
 </div>
@@ -17801,36 +17803,36 @@ ${createHTMLTable(
 </div>
 </div>
 <script>
-/* MODEC Material Control — Microsoft portal + Azure SSO + protected Supabase.
-   Portal redirect and gdm_microsoft_profile follow html2.txt.
-   A browser profile is NOT authorization: data loads only with a validated
-   Supabase Azure session and server-side membership. No password form. */
+/* MODEC Material Control — portal login copied from html2.txt.
+   Login contract: sibling auth.html, sessionStorage["gdm_microsoft_profile"],
+   return_to, and action=logout. No second OAuth or password login is started.
+   auth.html is an external dependency and was not supplied with html2.txt.
+   Portal profile is display data only, NOT a credential for Supabase.
+   Existing validated-session, RLS, membership, revision-control and private
+   evidence requirements are preserved. Without an authorized backend session,
+   the interface stays blocked; do not weaken RLS to make the profile a token. */
 (function () {
   "use strict";
   const CONFIG = {
     url: "https://mehlgcajtkdxxttbbgfa.supabase.co",
     key: "sb_publishable_CjKB-MkDU0d38bmJqoQBJw_NGo4f6DR",
-    bucket: "modec-material-evidence",
-    microsoftAuthUrl: "https://felppz.github.io/GdM-Evaluations/auth.html"
+    bucket: "modec-material-evidence"
   };
   const PROFILE_STORAGE_KEY = "gdm_microsoft_profile";
+  const AUTH_URL = new URL("./auth.html", window.location.href).href;
   const PORTAL_ATTEMPT_KEY = "modec-material-microsoft-portal-attempt";
-  const AZURE_ATTEMPT_KEY = "modec-material-azure-sso-attempt";
   let microsoftProfile = null;
-  function readMicrosoftProfile() {
-    try {
-      const value = JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) || "null");
-      if (!value || typeof value !== "object" || typeof value.email !== "string"
-          || typeof value.displayName !== "string" || !value.email.trim() || !value.displayName.trim())
-        return null;
-      return {
-        id: typeof value.id === "string" ? value.id : "",
-        email: value.email.trim().toLowerCase(),
-        displayName: value.displayName.trim(),
-        photo: typeof value.photo === "string" ? value.photo : ""
-      };
-    } catch (_) { return null; }
-  }
+function readMicrosoftProfile(){
+  try { return JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) || "null"); }
+  catch { return null; }
+}
+function redirectToMicrosoft(action="login"){
+  const target = new URL(AUTH_URL);
+  if (action === "logout") target.searchParams.set("action","logout");
+  else target.searchParams.set("return_to", window.location.href);
+  window.location.replace(target.href);
+}
+
   function sessionValue(key) {
     try { return sessionStorage.getItem(key); } catch (_) { return null; }
   }
@@ -17844,62 +17846,27 @@ ${createHTMLTable(
     const timestamp = Number(sessionValue(key));
     return Number.isFinite(timestamp) && timestamp > 0 && Date.now() - timestamp < 600000;
   }
-  function returnUrl() {
-    const target = new URL(window.location.href);
-    ["code","error","error_code","error_description"].forEach(key => target.searchParams.delete(key));
-    if (/access_token|refresh_token|error_description/.test(target.hash)) target.hash = "";
-    return target.href;
+  function validPortalProfile(profile) {
+    return !!profile && typeof profile === "object"
+      && typeof profile.email === "string" && !!profile.email.trim()
+      && typeof profile.displayName === "string" && !!profile.displayName.trim();
   }
-  function onPortalOrigin() {
-    return window.location.origin === new URL(CONFIG.microsoftAuthUrl).origin;
-  }
-  function redirectToMicrosoft(action = "login") {
-    const target = new URL(CONFIG.microsoftAuthUrl);
-    if (action === "logout") target.searchParams.set("action", "logout");
-    else {
-      if (!onPortalOrigin()) {
-        showGate("Publique este HTML em https://felppz.github.io, na mesma origem da página Microsoft. O perfil gdm_microsoft_profile não pode ser lido de localhost, file:// ou outro domínio.", true);
-        status("Publicação na mesma origem necessária", "error");
-        return;
-      }
-      target.searchParams.set("return_to", returnUrl());
-      saveSessionValue(PORTAL_ATTEMPT_KEY, Date.now());
+  function portalCanRun() {
+    if (!/^https?:$/.test(window.location.protocol)) {
+      showGate("Publique este HTML por HTTPS ao lado do auth.html existente. Abrir o arquivo diretamente não compartilha de forma confiável o perfil do portal.", true);
+      status("Publicação web necessária", "error");
+      return false;
     }
-    window.location.replace(target.href);
-  }
-  function hasAzureIdentity(account) {
-    return !!account && (
-      account.app_metadata?.provider === "azure"
-      || (Array.isArray(account.app_metadata?.providers) && account.app_metadata.providers.includes("azure"))
-      || (Array.isArray(account.identities) && account.identities.some(identity => identity.provider === "azure"))
-    );
-  }
-  async function beginAzureSSO(selectAccount = false) {
-    microsoftProfile = readMicrosoftProfile();
-    if (!microsoftProfile) return redirectToMicrosoft("login");
-    if (!client) throw new Error("Supabase library unavailable.");
-    if (!persistentAuthStorage) throw new Error("Allow browser storage for this site before Microsoft SSO. PKCE needs to preserve its verifier across the redirect.");
-    phase = "microsoft";
-    showGate("Conectando a conta Microsoft ao Supabase por SSO…");
-    status("Validando acesso Microsoft", "pending");
-    saveSessionValue(AZURE_ATTEMPT_KEY, Date.now());
     try {
-      const queryParams = { login_hint: microsoftProfile.email };
-      if (selectAccount) queryParams.prompt = "select_account";
-      const result = await client.auth.signInWithOAuth({
-        provider: "azure",
-        options: {
-          redirectTo: returnUrl(), scopes: "email",
-          skipBrowserRedirect: true, queryParams
-        }
-      });
-      if (result.error) throw result.error;
-      if (!result.data?.url) throw new Error("Microsoft authorization URL was not returned.");
-      window.location.assign(result.data.url);
-    } catch (error) {
-      removeSessionValue(AZURE_ATTEMPT_KEY);
-      throw error;
+      const key = "modec-material-session-storage-test";
+      sessionStorage.setItem(key, "1");
+      sessionStorage.removeItem(key);
+    } catch (_) {
+      showGate("O armazenamento da sessão está bloqueado. Permita o armazenamento deste site: o portal precisa gravar gdm_microsoft_profile na mesma origem e aba.", true);
+      status("Armazenamento de sessão indisponível", "error");
+      return false;
     }
+    return true;
   }
 
   const MAP = Object.freeze({
@@ -17914,10 +17881,8 @@ ${createHTMLTable(
   });
   const FIELDS = Object.values(MAP);
   let nativeStorage;
-  let persistentAuthStorage = true;
   try { nativeStorage = window.localStorage; }
   catch (_) {
-    persistentAuthStorage = false;
     const memory = new Map();
     nativeStorage = {
       getItem: key => memory.has(key) ? memory.get(key) : null,
@@ -17960,12 +17925,12 @@ ${createHTMLTable(
     el("mcCloudStatus").textContent = text;
     el("mcCloudStatus").dataset.kind = kind;
     el("mcSaveNow").disabled = !started || operationBusy || !!saveTask || phase === "locked";
-    el("mcSignOut").disabled = !user || operationBusy || activePhotos > 0;
+    el("mcSignOut").disabled = (!user && !microsoftProfile) || operationBusy || activePhotos > 0;
   }
   function showGate(message, allowMicrosoft = false) {
     el("mcGate").hidden = false;
     el("mcMicrosoftLogin").hidden = !allowMicrosoft;
-    el("mcMicrosoftLogin").disabled = !client;
+    el("mcMicrosoftLogin").disabled = false;
     el("mcGateMessage").textContent = message;
     el("mcApp").inert = true;
   }
@@ -18268,9 +18233,6 @@ ${createHTMLTable(
     const checked = await client.auth.getUser();
     if (checked.error || !checked.data.user) throw checked.error || new Error("Session not valid.");
     user = checked.data.user;
-    if (!hasAzureIdentity(user)) {
-      throw new Error("MICROSOFT_SESSION_REQUIRED: use a Microsoft Azure account.");
-    }
     // Only the validated Supabase user determines access, audit and recovery keys.
     // The portal profile is display/re-entry information, never a server permission.
     el("mcUser").textContent = (user.user_metadata?.full_name || user.user_metadata?.name || user.email || user.id)
@@ -18328,6 +18290,7 @@ ${createHTMLTable(
         downloadBackup();
       }
     }
+    if (!portalCanRun()) return;
     phase = "leaving";
     if (client) {
       const result = await client.auth.signOut({ scope: "local" });
@@ -18338,7 +18301,6 @@ ${createHTMLTable(
     }
     removeSessionValue(PROFILE_STORAGE_KEY);
     removeSessionValue(PORTAL_ATTEMPT_KEY);
-    removeSessionValue(AZURE_ATTEMPT_KEY);
     redirectToMicrosoft("logout");
   }
   async function poll() {
@@ -18356,7 +18318,7 @@ ${createHTMLTable(
     registerSnapshot(field, callback) { if (FIELDS.includes(field) && typeof callback === "function") snapshots[field] = callback; },
     requireAccess() {
       if (started && phase === "ready" && user) return true;
-      alert("É necessária uma sessão Microsoft/Supabase autorizada.");
+      alert("É necessário o perfil Microsoft do portal e uma sessão autorizada no Supabase.");
       return false;
     }
   };
@@ -18367,18 +18329,7 @@ ${createHTMLTable(
     catch (error) { handleConnectionError(error); }
     finally { button.disabled = false; }
   });
-  el("mcMicrosoftSwitch").addEventListener("click", async () => {
-    if (activePhotos) return alert("Aguarde a gravação das evidências.");
-    if (started && pending()) {
-      try { await flush(); if (localDirty()) throw new Error("Local changes remain."); }
-      catch (_) {
-        if (!confirm("Baixar backup das alterações não confirmadas antes de trocar de conta?")) return;
-        downloadBackup();
-      }
-    }
-    try { await beginAzureSSO(true); }
-    catch (error) { handleConnectionError(error); }
-  });
+  el("mcMicrosoftSwitch").addEventListener("click", signOut);
   el("mcSaveNow").addEventListener("click", () => flush().catch(() => {}));
   el("mcBackupNow").addEventListener("click", downloadBackup);
   el("mcSignOut").addEventListener("click", signOut);
@@ -18447,57 +18398,65 @@ ${createHTMLTable(
     }
     phase = "microsoft";
     const detail = describe(error);
-    if (user && hasAzureIdentity(user)) {
-      el("mcMicrosoftLogin").textContent = "Verificar acesso novamente";
-      showGate("Microsoft autenticado como " + (user.email || user.id)
-        + ", mas o acesso ao Material Control não foi confirmado. O administrador deve executar o SQL de estrutura e autorizar essa conta em modec_material_members. Detalhe: " + detail, true);
-      status("Aguardando autorização da conta", "error");
+    if (microsoftProfile) {
+      el("mcMicrosoftLogin").textContent = "Verificar autorização novamente";
+      showGate("Perfil Microsoft reconhecido como " + microsoftProfile.email
+        + ", mas o acesso ao Material Control não foi confirmado. O perfil do portal não substitui uma sessão válida do Supabase nem a autorização em modec_material_members. O administrador deve conferir a integração do portal com o backend e as permissões existentes. Nenhuma permissão foi relaxada. Detalhe: " + detail, true);
+      status("Perfil Microsoft presente · dados não autorizados", "error");
     } else {
-      el("mcMicrosoftLogin").textContent = "Conectar com Microsoft";
-      showGate("A conexão Microsoft/Supabase não foi concluída. Habilite o provedor Azure no projeto, configure o tenant corporativo e autorize o endereço de retorno deste HTML. Não há senha própria do Material Control. Detalhe: " + detail, true);
-      status("SSO Microsoft não confirmado", "error");
+      el("mcMicrosoftLogin").textContent = "Entrar com Microsoft";
+      showGate("Não foi possível concluir a entrada. Confira o auth.html ao lado desta página, o parâmetro return_to e o armazenamento do perfil na mesma origem e aba. Detalhe: " + detail, true);
+      status("Entrada Microsoft não confirmada", "error");
     }
   }
   async function connectMicrosoft(interactive = false) {
-    microsoftProfile = readMicrosoftProfile();
-    if (!onPortalOrigin()) {
-      showGate("Publique este HTML em https://felppz.github.io, na mesma origem da página auth.html. sessionStorage não é compartilhado com localhost, file:// ou outros domínios.", true);
-      status("Origem do portal necessária", "error");
+    if (started) {
+      el("mcGate").hidden = true;
       return;
     }
-    if (!microsoftProfile) {
+    if (!portalCanRun()) return;
+    const profile = readMicrosoftProfile();
+    if (!validPortalProfile(profile)) {
+      microsoftProfile = null;
       phase = "microsoft";
       el("mcMicrosoftLogin").textContent = "Entrar com Microsoft";
       if (interactive || !recentAttempt(PORTAL_ATTEMPT_KEY)) {
+        saveSessionValue(PORTAL_ATTEMPT_KEY, Date.now());
         return redirectToMicrosoft("login");
       }
-      showGate("A página Microsoft retornou sem o perfil gdm_microsoft_profile esperado. Use a mesma aba/origem e confira se auth.html aceita o parâmetro return_to. Clique para tentar novamente.", true);
-      status("Aguardando perfil do portal", "error");
+      showGate("O portal retornou sem o perfil gdm_microsoft_profile esperado. Confira se o auth.html aceita return_to e devolve à mesma origem e aba. Clique para tentar novamente.", true);
+      status("Aguardando perfil Microsoft", "error");
       return;
     }
     removeSessionValue(PORTAL_ATTEMPT_KEY);
-    showGate("Perfil Microsoft encontrado. Verificando a sessão segura dos dados…");
-    el("mcMicrosoftLogin").textContent = "Conectar com Microsoft";
+    microsoftProfile = {
+      id: typeof profile.id === "string" ? profile.id : "",
+      email: profile.email.trim().toLowerCase(),
+      displayName: profile.displayName.trim(),
+      photo: typeof profile.photo === "string" ? profile.photo : ""
+    };
+    el("mcUser").textContent = microsoftProfile.displayName + " · " + microsoftProfile.email;
+    showGate("Perfil Microsoft reconhecido. Confirmando a autorização existente para os dados…");
+    status("Perfil Microsoft presente · verificando dados", "pending");
+    el("mcMicrosoftLogin").textContent = "Verificar autorização novamente";
+    if (!client) throw new Error("A biblioteca Supabase não foi carregada.");
     const result = await client.auth.getSession();
     if (result.error) throw result.error;
-    const session = result.data.session;
-    if (session && hasAzureIdentity(session.user)) {
-      removeSessionValue(AZURE_ATTEMPT_KEY);
-      await boot(session);
+    if (!result.data.session) {
+      showGate("O login do portal foi reconhecido, mas não há sessão autorizada no Supabase deste projeto. html2.txt fornece apenas o perfil do navegador, não uma credencial para este banco. O portal/backend precisa fornecer a sessão compatível com as políticas existentes. Não será iniciado outro login nem liberado acesso anônimo.", true);
+      status("Microsoft reconhecido · falta autorização dos dados", "error");
       return;
     }
-    const params = new URL(window.location.href).searchParams;
-    if (!interactive && (recentAttempt(AZURE_ATTEMPT_KEY) || params.has("error") || params.has("error_description"))) {
-      showGate("O perfil Microsoft foi reconhecido, mas ainda falta uma sessão Azure válida para o Supabase. Confira o provedor Azure e os endereços de callback/retorno; clique para reconectar. Não foi concedido acesso anônimo.", true);
-      status("Sessão de dados não confirmada", "error");
-      return;
-    }
-    await beginAzureSSO(false);
+    await boot(result.data.session);
   }
   async function initialize() {
     initHeader();
     if (!window.supabase || !window.supabase.createClient) {
-      showGate("A biblioteca Supabase não foi carregada. Verifique acesso à internet e às bibliotecas CDN. Recarregue a página.");
+      if (!validPortalProfile(readMicrosoftProfile())) {
+        await connectMicrosoft(false);
+        return;
+      }
+      showGate("O perfil Microsoft existe, mas a biblioteca Supabase não foi carregada. Verifique acesso à internet e às bibliotecas CDN. Recarregue a página.", true);
       status("Biblioteca indisponível", "error"); return;
     }
     try { nativeStorage.removeItem("modec-material-auth-v1"); } catch (_) {}
