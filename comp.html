@@ -371,7 +371,9 @@ const applyRemoteRow=row=>{
   if(row.value===null)setNested(S,path,null);
   else setNested(S,path,row.value);
 };
-const w=async(p,o,onProgress)=>{
+// Serialize writes from this browser tab so saves, snapshots and bulk updates
+// cannot issue overlapping mutations against the same rc_data paths.
+const writeNow=async(p,o,onProgress)=>{
   const clean=String(p||'').replace(/^\/+|\/+$/g,'');
   const base=clean?'rc/'+clean:'rc';
   const records=flatten(base,o).filter(x=>x.path);
@@ -417,6 +419,14 @@ const w=async(p,o,onProgress)=>{
     toast('Supabase save error: '+(error?.message||'check connection'));
     return false;
   }
+};
+let writeQueue=Promise.resolve();
+const w=(p,o,onProgress)=>{
+  const task=writeQueue.then(()=>writeNow(p,o,onProgress));
+  // Keep the queue usable after a failed request; return the original failure
+  // result to the caller so the UI can report it.
+  writeQueue=task.catch(()=>{});
+  return task;
 };
 const initializeSupabase=async()=>{
   if(SUPABASE_URL.includes('YOUR-PROJECT')||SUPABASE_ANON_KEY.includes('YOUR_SUPABASE')){
