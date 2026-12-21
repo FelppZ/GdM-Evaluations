@@ -331,6 +331,64 @@ footer{padding:20px;color:#718791;text-align:center}
 #mcApp button[onclick*="resetAllOperationalData" i]{display:none!important}
 #mcSettingsAccount{margin:0 0 12px;overflow-wrap:anywhere}
 @media(max-width:440px){#mcHeader .brand{display:none}}
+</style><style>
+/* Animated login background; reduced-motion users receive a static screen. */
+.mcLoginBrand{background-size:180% 180%;animation:mcLoginGradient 18s ease-in-out infinite}
+.mcLoginTexture{animation:mcLoginGrain 9s steps(5,end) infinite}
+.mcLoginOrbitOne{animation:mcLoginOrbitOne 24s ease-in-out infinite alternate}
+.mcLoginOrbitTwo{animation:mcLoginOrbitTwo 31s ease-in-out infinite alternate}
+.mcLoginOrbitThree{animation:mcLoginOrbitThree 38s ease-in-out infinite alternate}
+@keyframes mcLoginGradient{0%,100%{background-position:0% 10%}50%{background-position:100% 85%}}
+@keyframes mcLoginGrain{0%,100%{transform:translate(0,0) scale(1.08)}25%{transform:translate(-2%,1%) scale(1.08)}
+ 50%{transform:translate(1%,-2%) scale(1.08)}75%{transform:translate(2%,1%) scale(1.08)}}
+@keyframes mcLoginOrbitOne{from{transform:rotate(-36deg) translate(0,0)}to{transform:rotate(-29deg) translate(3%,-3%)}}
+@keyframes mcLoginOrbitTwo{from{transform:rotate(-36deg) translate(0,0)}to{transform:rotate(-41deg) translate(-2%,4%)}}
+@keyframes mcLoginOrbitThree{from{transform:rotate(-36deg) translate(0,0)}to{transform:rotate(-30deg) translate(4%,3%)}}
+#mcGate.mcGateLeaving{animation:mcLoginExit .45s ease both;pointer-events:none}
+@keyframes mcLoginExit{to{opacity:0;transform:translateY(-8px)}}
+#mcGate #mcIdleRecovery{margin:0;width:100%;min-height:49px;border:1px solid #dce0f0;
+ border-radius:9px;background:white;color:var(--mcLoginBlue);font:600 12px "Segoe UI",Arial,sans-serif;cursor:pointer}
+#mcTourLayer{position:fixed;inset:0;z-index:120000;pointer-events:none;font-family:"Segoe UI",Arial,sans-serif}
+.mcTourMask{position:fixed;background:#0b1538b5;pointer-events:auto}
+#mcTourSpotlight{position:fixed;border:2px solid #dfe1ff;border-radius:11px;box-shadow:0 0 0 4px #7b83ff50;
+ pointer-events:none;transition:left .18s,top .18s,width .18s,height .18s}
+#mcTourBlocker{position:fixed;pointer-events:auto;background:transparent;border-radius:11px}
+#mcTourCard{position:fixed;width:min(370px,calc(100vw - 28px));padding:25px 23px 20px;
+ background:white;color:#2d3751;border:1px solid #e0e5f2;border-radius:16px;box-shadow:0 18px 70px #07163166;
+ pointer-events:auto;max-height:calc(100dvh - 28px);overflow:auto;outline:none}
+#mcTourClose{position:absolute;top:9px;right:10px;border:0;background:transparent;color:#8a93ad;
+ width:25px;height:25px;padding:0;font-size:22px;cursor:pointer}
+#mcTourCount{font:700 10px "Segoe UI",Arial,sans-serif;letter-spacing:.1em;color:#727bcc}
+#mcTourTitle{font:700 21px/1.2 "Segoe UI",Arial,sans-serif;color:var(--mcLoginBlue);margin:12px 0 10px}
+#mcTourText{font-size:13px;line-height:1.65;color:#63708d;margin:0}
+#mcTourProgress{display:flex;gap:5px;flex-wrap:wrap;margin:18px 0 0}
+#mcTourProgress span{width:8px;height:5px;border-radius:4px;background:#e6e8f3}
+#mcTourProgress .is-current{width:18px;background:var(--mcLoginBlue)}
+#mcTourProgress .is-done{background:#a6aceb}
+.mcTourControls{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:20px}
+.mcTourControls>div{display:flex;gap:7px}
+#mcTourCard .mcTourControls button{font:600 12px "Segoe UI",Arial,sans-serif;border-radius:8px;
+ padding:10px 12px;border:1px solid #dce0ef;background:white;color:var(--mcLoginBlue);cursor:pointer;white-space:nowrap}
+#mcTourCard #mcTourNext{background:var(--mcLoginBlue);color:white;border-color:var(--mcLoginBlue)}
+#mcTourCard #mcTourSkip{border:0;color:#8790a8;padding:9px 0;background:transparent;font-weight:400}
+#mcTourCard button:disabled{opacity:.45;cursor:wait}
+#mcTourCard button:focus-visible{outline:3px solid #a0a7fa;outline-offset:3px}
+body.mcTourActive #mcToastHost{opacity:0;pointer-events:none}
+@media(max-width:440px){
+ #mcTourCard{padding:23px 18px 18px}
+ #mcTourTitle{font-size:19px}
+ #mcTourCard .mcTourControls button{padding:10px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mcLoginBrand,.mcLoginTexture,.mcLoginOrbit,#mcGate.mcGateLeaving{animation:none!important}
+ #mcTourSpotlight{transition:none!important}
+}
+
+.mcLoginBrand::after{content:"";position:absolute;z-index:-1;inset:-20%;pointer-events:none;
+ background:radial-gradient(ellipse at 28% 30%,#8994ff66 0,transparent 47%);
+ animation:mcLoginGlow 14s ease-in-out infinite alternate}
+@keyframes mcLoginGlow{from{transform:translate(-3%,-2%) rotate(-6deg)}to{transform:translate(8%,5%) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.mcLoginBrand::after{animation:none!important}}
 </style></head>
 <body>
 <header id="mcHeader">
@@ -350,9 +408,6 @@ footer{padding:20px;color:#718791;text-align:center}
 <span aria-live="polite" class="mcVisuallyHidden" id="mcCloudStatus" role="status"></span>
 <span id="mcUser"></span><span id="mcUserEmail"></span>
 </div>
-
-
-
 <button aria-controls="mcSettingsLayer" aria-expanded="false" aria-label="Configurações" id="mcSettingsToggle" title="Configurações" type="button"><svg aria-hidden="true" fill="none" viewbox="0 0 24 24"><path d="M9.6 3h4.8l.5 2.2 1.7 1 2.1-.7 2.4 4.1-1.6 1.5v2l1.6 1.5-2.4 4.1-2.1-.7-1.7 1-.5 2.2H9.6l-.5-2.2-1.7-1-2.1.7-2.4-4.1L4.5 13v-2L2.9 9.6l2.4-4.1 2.1.7 1.7-1L9.6 3Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"></path><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.6"></circle></svg><span aria-hidden="true" class="mcSettingsBusy"></span></button></div>
 </div>
 </header><div hidden="" id="mcLocalNotice">Base global compartilhada · informações no banco e fotos/PDFs no Supabase Storage. Alterações confirmadas são atualizadas para todos por Realtime e verificação periódica. O perfil Microsoft identifica a interface, não a autorização do servidor.</div><div hidden="" id="mcImportNotice"></div>
@@ -365,7 +420,6 @@ footer{padding:20px;color:#718791;text-align:center}
 <button onclick="showTab('stock',this)">Main Stock</button>
 <button onclick="showTab('history',this)">History</button>
 <button onclick="showTab('issues',this)">Commissioning Material Issues</button>
-
 <button onclick="showTab('attachments',this)">Anexos · Fotos / PDF</button></nav><main>
 <section class="tab active" id="dashboard">
 <h2>Dashboard</h2>
@@ -729,7 +783,6 @@ This section displays materials released from positions whose PR Type is differe
 </div>
 </div>
 </section>
-
 <section class="tab" id="attachments">
 <h2>Anexos compartilhados · Fotos e PDF</h2>
 <p class="notice">Todos os usuários acessam o mesmo catálogo. Imagens e PDFs são gravados no Supabase Storage;
@@ -17927,7 +17980,7 @@ ${createHTMLTable(
 <button hidden="" id="mcMicrosoftLogin" type="button"><svg aria-hidden="true" viewbox="0 0 21 21"><path d="M1 1h9v9H1z" fill="#f25022"></path><path d="M11 1h9v9h-9z" fill="#7fba00"></path><path d="M1 11h9v9H1z" fill="#00a4ef"></path><path d="M11 11h9v9h-9z" fill="#ffb900"></path></svg><span id="mcMicrosoftLoginText">Entrar com Microsoft</span></button>
 <button class="mcLoginSecondary" hidden="" id="mcMicrosoftSwitch" type="button">Trocar conta</button>
 <button class="mcLoginSignOut" hidden="" id="mcGateSignOut" type="button">Sair</button>
-</div>
+<button class="mcLoginSecondary" hidden="" id="mcIdleRecovery" type="button">Exportar rascunho antes de entrar</button></div>
 <details hidden="" id="mcLoginDetails">
 <summary>Detalhes da conexão</summary>
 <p id="mcGateMessage">Verificando sua conta…</p>
@@ -17967,7 +18020,6 @@ ${createHTMLTable(
 <summary>Relatórios e exportações</summary><div id="mcSettingsReportsContent"><section class="mcSettingsReports" id="reports">
 <h2>Relatórios e exportações</h2>
 <details class="mcSettingsReportGroup" open=""><summary>Report Period</summary><div class="card">
-
 <p class="notice">
     Full History is selected by default. Select a date range only when
     you want to generate reports for a specific period.
@@ -17993,9 +18045,7 @@ ${createHTMLTable(
     Report period: Full History
   </p>
 </div></details>
-
 <details class="mcSettingsReportGroup"><summary>PR and Receipt Evolution</summary><div class="card">
-
 <p class="notice">
   Select the report period above before generating the report.
   Receipt quantities are displayed separately by unit.
@@ -18017,7 +18067,6 @@ ${createHTMLTable(
 </div>
 </div></details>
 <details class="mcSettingsReportGroup"><summary>Excel Reports</summary><div class="card">
-
 <div class="actions">
 <button class="green" onclick="exportMovements('ENTRADA','normal_receipts_modec.xlsx')">Normal Receipts — Excel</button>
 <button class="green" onclick="exportMovements('ENTRADA_INICIAL','opening_receipts_modec.xlsx')">Opening Receipts — Excel</button>
@@ -18030,7 +18079,6 @@ ${createHTMLTable(
 </div>
 </div></details>
 <details class="mcSettingsReportGroup"><summary>PDF Reports</summary><div class="card">
-
 <div class="actions">
 <button class="orange" onclick="pdfMovements('ENTRADA_INICIAL','Opening Receipts')">Opening Receipts — PDF</button>
 <button class="orange" onclick="pdfMovements('ENTRADA','Normal Receipts')">Normal Receipts — PDF</button>
@@ -18050,10 +18098,32 @@ ${createHTMLTable(
 <summary>Administração</summary>
 <div class="mcSettingsButtons"><button class="mcDanger" disabled="" id="mcResetNow" type="button">Limpar base compartilhada</button></div>
 </details>
-<section class="mcSettingsSection mcSettingsSession"><h3>Sessão</h3><p class="mcSettingsHelp" id="mcSettingsAccount"></p><div class="mcSettingsButtons" id="mcSettingsSessionActions"><button data-mc-settings-action="" disabled="" id="mcSignOut" type="button">Sair</button></div></section>
+<section class="mcSettingsSection" id="mcSettingsHelpSection">
+<h3>Ajuda</h3>
+<div class="mcSettingsButtons"><button disabled="" id="mcTourStart" type="button">Iniciar tour guiado</button></div>
+<p class="mcSettingsHelp">Conheça os recursos sem alterar a base.</p>
+</section><section class="mcSettingsSection mcSettingsSession"><h3>Sessão</h3><p class="mcSettingsHelp" id="mcSettingsAccount"></p><div class="mcSettingsButtons" id="mcSettingsSessionActions"><button data-mc-settings-action="" disabled="" id="mcSignOut" type="button">Sair</button></div></section>
 </div>
 </aside>
-</div><div aria-label="Notificações" class="mcToastHost" id="mcToastHost"></div><script>
+</div><div aria-label="Notificações" class="mcToastHost" id="mcToastHost"></div><div hidden="" id="mcTourLayer">
+<div class="mcTourMask" id="mcTourMaskTop"></div>
+<div class="mcTourMask" id="mcTourMaskLeft"></div>
+<div class="mcTourMask" id="mcTourMaskRight"></div>
+<div class="mcTourMask" id="mcTourMaskBottom"></div>
+<div aria-hidden="true" id="mcTourSpotlight"></div>
+<div aria-hidden="true" id="mcTourBlocker"></div>
+<div aria-describedby="mcTourText" aria-labelledby="mcTourTitle" aria-modal="true" id="mcTourCard" role="dialog" tabindex="-1">
+<button aria-label="Fechar tour" id="mcTourClose" type="button">×</button>
+<span id="mcTourCount">TOUR GUIADO</span>
+<h2 id="mcTourTitle">Bem-vindo ao Material Control</h2>
+<p id="mcTourText"></p>
+<div aria-hidden="true" id="mcTourProgress"></div>
+<div class="mcTourControls">
+<button id="mcTourSkip" type="button">Agora não</button>
+<div><button hidden="" id="mcTourPrev" type="button">Voltar</button><button id="mcTourNext" type="button">Iniciar tour</button></div>
+</div>
+</div>
+</div><script>
 /* MODEC Material Control — shared Supabase workspace.
    Microsoft profile gates the interface only, as in html2.txt.
    No Supabase Auth login/session check is performed by this application.
@@ -18157,6 +18227,367 @@ ${createHTMLTable(
 
 
   const el = id => document.getElementById(id);
+
+
+  // Program-session inactivity only. This does not change Microsoft token lifetime,
+  // Supabase Auth or the server's anonymous-access policy.
+  const SESSION_IDLE_MS=30*60*1000;
+  const LOGIN_MIN_VISIBLE_MS=3000;
+  let loginScreenOpenedAt=Date.now(), sessionExpired=false, sessionActivity=0;
+  let lastActivityWrite=0, idleDeadlineTimer=null, sessionEmail="";
+  function idleDeadlineExceeded(lastActivity,now) {
+    return Number.isFinite(lastActivity) && lastActivity>0 && now-lastActivity>=SESSION_IDLE_MS;
+  }
+  function sessionActivityKey() {return "modec.mc.user-activity:"+sessionEmail;}
+  function readActivity() {
+    let saved=0;
+    try {saved=Number(localStorage.getItem(sessionActivityKey()) || 0);}catch(_){}
+    if(!saved)try{saved=Number(sessionStorage.getItem(sessionActivityKey()) || 0);}catch(_){}
+    if(!Number.isFinite(saved) || saved<0 || saved>Date.now())saved=0;
+    return Math.max(sessionActivity,saved);
+  }
+  function persistActivity(force=false) {
+    const now=Date.now();
+    if(!force && now-lastActivityWrite<1000)return;
+    lastActivityWrite=now;
+    try{localStorage.setItem(sessionActivityKey(),String(sessionActivity));}catch(_){}
+    try{sessionStorage.setItem(sessionActivityKey(),String(sessionActivity));}catch(_){}
+  }
+  function scheduleIdleDeadline() {
+    clearTimeout(idleDeadlineTimer);
+    if(sessionExpired || !sessionEmail)return;
+    const remaining=SESSION_IDLE_MS-(Date.now()-readActivity());
+    idleDeadlineTimer=setTimeout(()=>checkSession(),Math.max(20,remaining+20));
+  }
+  function rememberActivity(now=Date.now(),force=false) {
+    if(sessionExpired || !sessionEmail)return;
+    sessionActivity=now;persistActivity(force);scheduleIdleDeadline();
+  }
+  function initializeProgramSession(email,freshLogin=false) {
+    sessionEmail=String(email || "").trim().toLowerCase();
+    sessionExpired=false;sessionActivity=0;
+    const previous=readActivity();
+    if(!freshLogin && idleDeadlineExceeded(previous,Date.now())) {
+      expireProgramSession();return false;
+    }
+    // Opening the program is activity, but never revives an already expired session.
+    rememberActivity(Date.now(),true);return true;
+  }
+  function checkSession() {
+    if(sessionExpired)return false;
+    if(!sessionEmail)return true;
+    const latest=readActivity();
+    if(idleDeadlineExceeded(latest,Date.now())) {expireProgramSession();return false;}
+    sessionActivity=latest;scheduleIdleDeadline();return true;
+  }
+  function expireProgramSession() {
+    if(sessionExpired)return;
+    cache();sessionExpired=true;phase="expired";
+    clearTimeout(saveTimer);clearTimeout(syncTimer);clearTimeout(idleDeadlineTimer);
+    finishTour(false,false);
+    closeSettings(false);
+    el("mcApp").inert=true;el("mcBarrier").hidden=true;
+    if(channel && client){client.removeChannel(channel).catch(()=>{});channel=null;}
+    sessionRemove(PROFILE_STORAGE_KEY);
+    showGate("Sessão do programa pausada após 30 minutos sem atividade. Entre novamente para continuar. "
+      +"Registros não confirmados permanecem no cache quando disponível; campos ainda digitados não entram no backup.",true);
+    el("mcLoginSummary").textContent="Sessão pausada após 30 minutos sem atividade.";
+    setLoginButtonText("Entrar novamente");
+    el("mcMicrosoftSwitch").hidden=true;el("mcGateSignOut").hidden=true;
+    el("mcIdleRecovery").hidden=!payload;
+    el("mcLoginDetails").hidden=false;
+  }
+  function sessionMutationAllowed() {
+    return !sessionExpired && checkSession();
+  }
+  function initializeInactivityEvents() {
+    let lastPointerMove=0;
+    const activity=event=>{
+      if(event.type==="pointermove"){
+        if(Date.now()-lastPointerMove<1000)return;
+        lastPointerMove=Date.now();
+      }
+      if(!event.isTrusted || document.hidden || !sessionEmail || sessionExpired)return;
+      if(!checkSession())return;
+      rememberActivity();
+    };
+    for(const name of ["pointerdown","pointermove","keydown","wheel","touchstart","input"])
+      document.addEventListener(name,activity,{capture:true,passive:true});
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden){if(sessionEmail && !sessionExpired)persistActivity(true);}
+      else if(checkSession() && sessionEmail)rememberActivity(Date.now(),true);
+    });
+    window.addEventListener("focus",()=>{
+      if(checkSession() && sessionEmail && !document.hidden)rememberActivity(Date.now(),true);
+    });
+    window.addEventListener("storage",event=>{
+      if(sessionEmail && event.key===sessionActivityKey() && !sessionExpired)checkSession();
+    });
+    setInterval(()=>checkSession(),15000);
+  }
+  async function revealApplication() {
+    const remaining=LOGIN_MIN_VISIBLE_MS-(Date.now()-loginScreenOpenedAt);
+    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+    if(sessionExpired || phase!=="ready")return false;
+    el("mcApp").hidden=false;el("mcApp").inert=false;
+    el("mcGate").classList.add("mcGateLeaving");
+    animateSurface(el("mcApp"),360);
+    await new Promise(resolve=>setTimeout(resolve,reducedMotion() ? 0 : 450));
+    if(sessionExpired || phase!=="ready")return false;
+    el("mcGate").hidden=true;el("mcGate").classList.remove("mcGateLeaving");
+    return true;
+  }
+  function reducedMotion() {return matchMedia("(prefers-reduced-motion: reduce)").matches;}
+  const surfaceAnimations=new WeakMap();
+  function animateSurface(element,duration=260) {
+    if(!element || reducedMotion() || typeof element.animate!=="function")return;
+    const old=surfaceAnimations.get(element);if(old)old.cancel();
+    const transformed=getComputedStyle(element).transform!=="none";
+    const frames=transformed ? [{opacity:0},{opacity:1}]
+      : [{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"translateY(0)"}];
+    const animation=element.animate(frames,{duration,easing:"cubic-bezier(.2,.7,.25,1)",fill:"none"});
+    surfaceAnimations.set(element,animation);
+    animation.onfinish=()=>{if(surfaceAnimations.get(element)===animation)surfaceAnimations.delete(element);};
+  }
+  let transitionsInstalled=false;
+  function installSurfaceTransitions() {
+    if(transitionsInstalled)return;transitionsInstalled=true;
+    const original=window.showTab;
+    if(typeof original==="function") window.showTab=function(...args){
+      if(started && !checkSession())return;
+      const before=document.querySelector("#mcApp .tab.active");
+      const result=original.apply(this,args);
+      const after=document.getElementById(args[0]);
+      if(after && after!==before)animateSurface(after);
+      return result;
+    };
+    const seen=new WeakMap();
+    const selector=".modal-bg,#warehouseVisitEditor,#weeklyEditor";
+    function update() {
+      for(const node of el("mcApp").querySelectorAll(selector)) {
+        const visible=!node.hidden && getComputedStyle(node).display!=="none" && node.getClientRects().length>0;
+        if(visible && seen.get(node)===false)animateSurface(node.querySelector(".modal") || node);
+        else if(visible && !seen.has(node))animateSurface(node.querySelector(".modal") || node);
+        seen.set(node,visible);
+      }
+    }
+    update();
+    const observer=new MutationObserver(update);
+    observer.observe(el("mcApp"),{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden"]});
+  }
+
+
+  // First-use tour is remembered per Microsoft email in this browser.
+  // It only navigates/highlights the interface; no record is created or changed.
+  const TOUR_VERSION=1;
+  const TOUR_STEPS=[
+    {tab:"dashboard",target:"#dashboard .cards",fallback:"#dashboard h2",title:"Visão geral",
+      text:"Acompanhe materiais, movimentações e indicadores da base compartilhada."},
+    {target:"#mcApp nav",title:"Navegação",
+      text:"Use as abas para alternar entre os recursos. O tour não cria nem altera registros."},
+    {tab:"registration",target:"#registration h2",fallback:"#registration",title:"Cadastro de materiais",
+      text:"Cadastre os dados do material e confirme o formulário para registrar a alteração."},
+    {tab:"prs",target:"#prs h2",fallback:"#prs",title:"Purchase Requisitions",
+      text:"Consulte PRs, seus itens e recebimentos. Abra um registro quando precisar trabalhar nos detalhes."},
+    {tab:"movement",target:"#movement h2",fallback:"#movement",title:"Movimentações",
+      text:"Registre entradas e saídas pelos formulários e revise os dados antes de confirmar."},
+    {tab:"stock",target:"#stock h2",fallback:"#stock",title:"Estoque",
+      text:"Consulte os saldos e posições disponíveis. Filtros ajudam a localizar o material."},
+    {tab:"warehouseVisits",target:"#warehouseVisits h2",fallback:"#warehouseVisits",title:"Warehouse Visits",
+      text:"Organize visitas, observações e fotos. Exportações da tela ficam na engrenagem."},
+    {tab:"requests",target:"#requests h2",fallback:"#requests",title:"Empréstimos de comissionamento",
+      text:"Consulte as solicitações e registre as operações nos recursos correspondentes."},
+    {tab:"weeklyReport",target:"#weeklyReport h2",fallback:"#weeklyReport",title:"Relatórios semanais",
+      text:"Prepare e consulte relatórios semanais. Os registros seguem a mesma base compartilhada."},
+    {tab:"attachments",target:"#mcAttachmentForm",fallback:"#attachments h2",title:"Fotos e PDFs",
+      text:"Envie anexos e informe sua referência. O catálogo e os arquivos ficam no Supabase."},
+    {target:"#mcSettingsToggle",title:"Configurações",
+      text:"A engrenagem reúne salvar, importar/exportar, relatórios, administração e saída."},
+    {settings:true,target:"#mcSettingsDataActions",title:"Dados e relatórios",
+      text:"Os registros são salvos automaticamente. Aqui você pode salvar novamente, exportar backup e importar uma base."},
+    {settings:true,target:"#mcTourStart",title:"Tour sempre disponível",
+      text:"Volte a Ajuda nas configurações para iniciar o tour novamente quando precisar."}
+  ];
+  let tourActive=false,tourIntro=false,tourIndex=0,tourTarget=null,tourRenderToken=0;
+  let tourOriginalTab="dashboard",tourOriginalSettings=false,tourOriginalScroll=0,tourAutoTimer=null;
+  function tourStorageKey(){return "modec.mc.guided-tour.v"+TOUR_VERSION+":"+String(profile && profile.email || "").toLowerCase();}
+  function tourWasOffered() {
+    let value=null;
+    try{value=JSON.parse(localStorage.getItem(tourStorageKey()) || "null");}catch(_){}
+    if(!value)try{value=JSON.parse(sessionStorage.getItem(tourStorageKey()) || "null");}catch(_){}
+    return !!value && value.version===TOUR_VERSION && ["offered","completed","skipped"].includes(value.status);
+  }
+  function rememberTour(status) {
+    const value=JSON.stringify({version:TOUR_VERSION,status,at:new Date().toISOString()});
+    try{localStorage.setItem(tourStorageKey(),value);}catch(_){}
+    try{sessionStorage.setItem(tourStorageKey(),value);}catch(_){}
+  }
+  function tourNavButton(tab) {
+    const special={warehouseVisits:"warehouseVisitsNavButton",weeklyReport:"weeklyReportNav"};
+    if(special[tab] && el(special[tab]))return el(special[tab]);
+    return Array.from(el("mcApp").querySelectorAll("nav button")).find(button=>{
+      const code=button.getAttribute("onclick") || "";
+      return code.includes("'"+tab+"'") || code.includes('"'+tab+'"');
+    }) || null;
+  }
+  function tourCanStart() {
+    return started && phase==="ready" && checkSession() && !operationBusy && !saveTask
+      && !activeUploads && !dirty() && !localDirty() && !formDirty && !hasOpenEditor();
+  }
+  function tourMaskRect(node,left,top,width,height) {
+    node.style.left=Math.max(0,left)+"px";node.style.top=Math.max(0,top)+"px";
+    node.style.width=Math.max(0,width)+"px";node.style.height=Math.max(0,height)+"px";
+  }
+  function placeTour() {
+    if(!tourActive)return;
+    const width=innerWidth,height=innerHeight,card=el("mcTourCard");
+    if(tourIntro || !tourTarget || !tourTarget.isConnected || !tourTarget.getClientRects().length) {
+      tourMaskRect(el("mcTourMaskTop"),0,0,width,height);
+      for(const id of ["mcTourMaskLeft","mcTourMaskRight","mcTourMaskBottom"])
+        tourMaskRect(el(id),0,0,0,0);
+      el("mcTourSpotlight").hidden=true;el("mcTourBlocker").hidden=true;
+      card.style.left=Math.max(14,(width-card.offsetWidth)/2)+"px";
+      card.style.top=Math.max(14,(height-card.offsetHeight)/2)+"px";
+      return;
+    }
+    const raw=tourTarget.getBoundingClientRect(),pad=8;
+    const left=Math.max(8,Math.min(width-8,raw.left-pad));
+    const top=Math.max(8,Math.min(height-8,raw.top-pad));
+    const right=Math.min(width-8,Math.max(left+1,raw.right+pad));
+    const bottom=Math.min(height-8,Math.max(top+1,raw.bottom+pad));
+    tourMaskRect(el("mcTourMaskTop"),0,0,width,top);
+    tourMaskRect(el("mcTourMaskLeft"),0,top,left,bottom-top);
+    tourMaskRect(el("mcTourMaskRight"),right,top,width-right,bottom-top);
+    tourMaskRect(el("mcTourMaskBottom"),0,bottom,width,height-bottom);
+    for(const id of ["mcTourSpotlight","mcTourBlocker"]) {
+      el(id).hidden=false;tourMaskRect(el(id),left,top,right-left,bottom-top);
+    }
+    const cardWidth=card.offsetWidth,cardHeight=card.offsetHeight;
+    let x=Math.min(width-cardWidth-14,Math.max(14,left));
+    let y=bottom+16;
+    if(y+cardHeight>height-14) y=top-cardHeight-16;
+    if(y<14) {y=Math.max(14,height-cardHeight-18);x=Math.max(14,width-cardWidth-18);}
+    card.style.left=x+"px";card.style.top=y+"px";
+  }
+  function tourProgress() {
+    const node=el("mcTourProgress");node.replaceChildren();
+    if(tourIntro)return;
+    for(let i=0;i<TOUR_STEPS.length;i++) {
+      const dot=document.createElement("span");dot.className=i===tourIndex ? "is-current" : "";
+      if(i<tourIndex)dot.classList.add("is-done");node.appendChild(dot);
+    }
+  }
+  async function renderTourStep() {
+    const token=++tourRenderToken,step=TOUR_STEPS[tourIndex];
+    if(!tourActive || !step)return;
+    el("mcTourNext").disabled=true;el("mcTourPrev").disabled=true;
+    if(step.settings) {
+      if(!el("mcSettingsLayer").classList.contains("is-open"))openSettings();
+      el("mcSettingsPanel").setAttribute("aria-modal","false");
+      el("mcSettingsPanel").inert=true;
+    } else {
+      if(!el("mcSettingsLayer").hidden)closeSettings(false);
+      if(step.tab && typeof window.showTab==="function")window.showTab(step.tab,tourNavButton(step.tab));
+    }
+    el("mcApp").inert=true;
+    el("mcTourCount").textContent="PASSO "+(tourIndex+1)+" DE "+TOUR_STEPS.length;
+    el("mcTourTitle").textContent=step.title;el("mcTourText").textContent=step.text;
+    el("mcTourPrev").hidden=tourIndex===0;
+    el("mcTourNext").textContent=tourIndex===TOUR_STEPS.length-1 ? "Concluir" : "Avançar";
+    el("mcTourSkip").textContent="Sair do tour";
+    tourIntro=false;tourProgress();tourTarget=null;placeTour();
+    await new Promise(resolve=>setTimeout(resolve,reducedMotion() ? 0 : 290));
+    if(!tourActive || token!==tourRenderToken || sessionExpired)return;
+    tourTarget=document.querySelector(step.target) || (step.fallback ? document.querySelector(step.fallback) : null);
+    if(tourTarget) {
+      const rect=tourTarget.getBoundingClientRect();
+      if(rect.top<90 || rect.bottom>innerHeight-16)
+        tourTarget.scrollIntoView({block:"center",behavior:reducedMotion() ? "auto" : "smooth"});
+    }
+    await new Promise(resolve=>setTimeout(resolve,reducedMotion() ? 0 : 280));
+    if(!tourActive || token!==tourRenderToken)return;
+    placeTour();animateSurface(el("mcTourCard"),200);
+    el("mcTourNext").disabled=false;el("mcTourPrev").disabled=false;
+    el("mcTourNext").focus();
+  }
+  function beginTour(automatic=false) {
+    clearTimeout(tourAutoTimer);
+    if(tourActive)return;
+    if(!tourCanStart()) {
+      if(!automatic)notify("Conclua as alterações e feche o editor antes de iniciar o tour.","info");
+      return;
+    }
+    const current=document.querySelector("#mcApp .tab.active");
+    tourOriginalTab=current ? current.id : "dashboard";
+    tourOriginalSettings=!el("mcSettingsLayer").hidden && el("mcSettingsLayer").classList.contains("is-open");
+    tourOriginalScroll=scrollY;
+    tourActive=true;tourIntro=automatic;tourIndex=0;tourTarget=null;
+    document.body.classList.add("mcTourActive");el("mcTourLayer").hidden=false;
+    if(!el("mcSettingsLayer").hidden)closeSettings(false);
+    el("mcApp").inert=true;
+    if(automatic) {
+      rememberTour("offered");
+      el("mcTourCount").textContent="PRIMEIRO ACESSO";
+      el("mcTourTitle").textContent="Conheça o Material Control";
+      el("mcTourText").textContent="Um tour rápido mostra os principais recursos, sem alterar seus dados.";
+      el("mcTourPrev").hidden=true;el("mcTourNext").disabled=false;
+      el("mcTourNext").textContent="Iniciar tour";el("mcTourSkip").textContent="Agora não";
+      tourProgress();placeTour();el("mcTourNext").focus();
+    } else renderTourStep();
+  }
+  function finishTour(completed=false,restore=true) {
+    if(!tourActive)return;
+    tourActive=false;tourIntro=false;tourTarget=null;tourRenderToken++;
+    el("mcTourLayer").hidden=true;document.body.classList.remove("mcTourActive");
+    el("mcSettingsPanel").setAttribute("aria-modal","true");
+    el("mcSettingsPanel").inert=false;
+    if(restore && phase==="ready" && !sessionExpired) {
+      closeSettings(false);
+      if(typeof window.showTab==="function")window.showTab(tourOriginalTab,tourNavButton(tourOriginalTab));
+      if(tourOriginalSettings)openSettings();
+      else {el("mcApp").inert=false;scrollTo({top:tourOriginalScroll,behavior:"auto"});}
+      rememberTour(completed ? "completed" : "skipped");
+      const focus=tourOriginalSettings ? el("mcTourStart") : tourNavButton(tourOriginalTab);
+      if(focus)focus.focus();
+      if(completed)notify("Tour concluído. Você pode iniciá-lo novamente em Configurações › Ajuda.","success");
+    }
+  }
+  function scheduleFirstTour() {
+    if(tourWasOffered())return;
+    clearTimeout(tourAutoTimer);
+    tourAutoTimer=setTimeout(()=>{
+      if(!tourWasOffered() && tourCanStart())beginTour(true);
+      else if(!tourWasOffered() && phase==="ready")
+        notify("O tour guiado está disponível em Configurações › Ajuda.","info",{key:"tour-available"});
+    },600);
+  }
+  function initializeTour() {
+    el("mcTourStart").addEventListener("click",()=>beginTour(false));
+    el("mcTourNext").addEventListener("click",()=>{
+      if(tourIntro){tourIntro=false;tourIndex=0;renderTourStep();}
+      else if(tourIndex===TOUR_STEPS.length-1)finishTour(true,true);
+      else {tourIndex++;renderTourStep();}
+    });
+    el("mcTourPrev").addEventListener("click",()=>{if(tourIndex>0){tourIndex--;renderTourStep();}});
+    el("mcTourClose").addEventListener("click",()=>finishTour(false,true));
+    el("mcTourSkip").addEventListener("click",()=>finishTour(false,true));
+    document.addEventListener("keydown",event=>{
+      if(!tourActive)return;
+      if(event.key==="Escape"){event.preventDefault();event.stopImmediatePropagation();finishTour(false,true);return;}
+      if(event.key==="Tab") {
+        const controls=Array.from(el("mcTourCard").querySelectorAll("button:not([disabled])"))
+          .filter(node=>node.getClientRects().length);
+        const first=controls[0],last=controls[controls.length-1];
+        if(event.shiftKey && (document.activeElement===first || !el("mcTourCard").contains(document.activeElement))) {
+          event.preventDefault();last.focus();
+        } else if(!event.shiftKey && (document.activeElement===last || !el("mcTourCard").contains(document.activeElement))) {
+          event.preventDefault();first.focus();
+        }
+      }
+    },true);
+    window.addEventListener("resize",placeTour);
+    document.addEventListener("scroll",placeTour,true);
+  }
 
   // Temporary notifications and the settings drawer are UI-only.
   // Supabase state/attachment operations and conflict control remain unchanged.
@@ -18275,6 +18706,7 @@ ${createHTMLTable(
     el("mcSettingsToggle").setAttribute("aria-busy",
       operationBusy || activeUploads>0 || !!saveTask ? "true" : "false");
     el("mcResetNow").disabled=active;
+    el("mcTourStart").disabled=active;
     for (const button of el("mcSettingsReportsContent").querySelectorAll("button")) button.disabled=active;
   }
   function openSettings() {
@@ -18308,6 +18740,7 @@ ${createHTMLTable(
       if (event.target.closest("button") && !event.target.closest("button").disabled) closeSettings();
     });
     document.addEventListener("keydown",event=>{
+      if(tourActive)return;
       const layer=el("mcSettingsLayer");
       if (layer.hidden || !layer.classList.contains("is-open")) return;
       if (event.key==="Escape") {event.preventDefault();closeSettings();return;}
@@ -18418,6 +18851,9 @@ ${createHTMLTable(
   }
 
   function showGate(message, allowLogin=false) {
+    if(el("mcGate").hidden)loginScreenOpenedAt=Date.now();
+    el("mcGate").classList.remove("mcGateLeaving");
+    el("mcIdleRecovery").hidden=!sessionExpired || !payload;
     el("mcGate").hidden=false;
     el("mcGateMessage").textContent=message;
     const existing=readMicrosoftProfile(), hasProfile=validProfile(existing);
@@ -18436,6 +18872,10 @@ ${createHTMLTable(
     el("mcApp").inert=true;
   }
   function lock(message, isConflict = false) {
+    if(sessionExpired){
+      cache();el("mcGateMessage").textContent=message;el("mcLoginDetails").hidden=false;return;
+    }
+    finishTour(false,false);
     phase = isConflict ? "locked" : "error";
     closeSettings(false);
     el("mcApp").inert = true; el("mcBarrier").hidden = false;
@@ -18478,6 +18918,7 @@ ${createHTMLTable(
     }
   }
   function assertWritable() {
+    if(!sessionMutationAllowed())throw new Error("MODEC_IDLE_TIMEOUT: entre novamente para continuar.");
     if (!started || !profile || !payload || phase !== "ready" || operationBusy)
       throw new Error("A edição está pausada. Confirme a conexão com a base compartilhada.");
     const current = readMicrosoftProfile();
@@ -18596,12 +19037,14 @@ ${createHTMLTable(
   }
   async function flush() {
     clearTimeout(saveTimer);
+    if(!sessionMutationAllowed())throw new Error("MODEC_IDLE_TIMEOUT");
     if (saveTask) return saveTask;
     if (!started || !payload) throw new Error("A aplicação ainda não foi carregada.");
     if (phase === "locked") throw new Error("MODEC_VERSION_CONFLICT");
     const task = (async () => {
       try {
         while (dirty()) {
+          if(!sessionMutationAllowed())throw new Error("MODEC_IDLE_TIMEOUT");
           const snapshot = clone(payload), encoded = JSON.stringify(snapshot);
           status("Gravando a base compartilhada no Supabase…","pending");
           const result = await client.rpc("modec_mc_save_state",{
@@ -18682,6 +19125,7 @@ ${createHTMLTable(
     clearTimeout(syncTimer); syncTimer = setTimeout(() => syncCloud().catch(() => {}),180);
   }
   async function syncCloud() {
+    if(sessionExpired || !checkSession())return;
     if (!started || phase !== "ready" || operationBusy || saveTask || activeUploads || syncing || document.hidden) return;
     syncing = true;
     try {
@@ -18689,6 +19133,7 @@ ${createHTMLTable(
       if (!validProfile(current) || current.email.trim().toLowerCase() !== profile.email)
         throw new Error("Perfil Microsoft encerrado/alterado.");
       const remote = await readCloud(false);
+      if(sessionExpired)return;
       const newRevision = Number(remote.revision), newFileRevision = Number(remote.file_revision);
       if (newFileRevision !== fileRevision) {
         await loadManifest(); fileRevision = newFileRevision;
@@ -18703,6 +19148,7 @@ ${createHTMLTable(
           return;
         }
         const full = await readCloud();
+        if(sessionExpired)return;
         revision = Number(full.revision);
         if (Number(full.file_revision) !== fileRevision) {
           await loadManifest(); fileRevision = Number(full.file_revision);
@@ -19037,25 +19483,34 @@ ${createHTMLTable(
         "modec_pending_recovery_" + Date.now() + ".json");
       alert("Um rascunho local não confirmado foi encontrado e exportado. Ele NÃO foi aplicado automaticamente à base compartilhada.");
     }
-    await loadManifest(); phase="ready"; started=true;
+    await loadManifest();
+    if(sessionExpired || phase==="leaving")return;
+    phase="ready"; started=true;
     for (const source of document.querySelectorAll('script[type="text/modec-script"]')) {
       const script=document.createElement("script"); script.textContent=source.textContent;
       document.body.appendChild(script);
       if (initFailure || phase!=="ready") throw initFailure || new Error("A interface não iniciou completamente.");
     }
-    el("mcApp").hidden=false; el("mcApp").inert=false; el("mcGate").hidden=true;
+    installSurfaceTransitions();
+    if(!await revealApplication())return;
     if (payload.sourceBackup && payload.sourceBackup.fileName) {
       notify("Backup compartilhado: " + payload.sourceBackup.fileName
         + ". Alterações confirmadas ficam disponíveis para todos os usuários.","info",{key:"imported-backup"});
     }
     await flush();
+    if(sessionExpired || phase!=="ready")return;
     channel=client.channel("modec-material-main")
       .on("postgres_changes",{event:"*",schema:"public",table:"modec_mc_state",filter:"id=eq.main"},scheduleSync)
       .on("postgres_changes",{event:"*",schema:"public",table:"modec_mc_attachments",filter:"workspace_id=eq.main"},scheduleSync)
       .subscribe();
-    savedStatus(); cache();
+    savedStatus(); cache();scheduleFirstTour();
   }
   async function connectMicrosoft(interactive=false) {
+    if(sessionExpired){
+      if(!interactive)return;
+      if(payload && pending() && !confirm("A sessão expirou. Os registros pendentes ficam no cache quando disponível, mas campos ainda não registrados não entram no backup. Exporte o rascunho antes, se necessário. Continuar para o login?"))return;
+      cache();phase="leaving";sessionSet(ATTEMPT_KEY,Date.now());redirectToMicrosoft("login");return;
+    }
     if (started) return;
     if (!portalAvailable()) return;
     const existing=readMicrosoftProfile();
@@ -19069,14 +19524,22 @@ ${createHTMLTable(
       else showGate("Entre com sua conta Microsoft.",true);
       return;
     }
+    const loginRequestedAt=Number(sessionGet(ATTEMPT_KEY));
+    const freshLogin=Number.isFinite(loginRequestedAt) && loginRequestedAt>0
+      && Date.now()>=loginRequestedAt && Date.now()-loginRequestedAt<=600000;
     sessionRemove(ATTEMPT_KEY);
     profile={id:typeof existing.id==="string" ? existing.id : "",email:existing.email.trim().toLowerCase(),
       displayName:existing.displayName.trim(),photo:typeof existing.photo==="string" ? existing.photo : ""};
+    if(!initializeProgramSession(profile.email,freshLogin))return;
     showProfile();
     if (!window.supabase || !window.supabase.createClient) throw new Error("A biblioteca Supabase não foi carregada.");
     client=window.supabase.createClient(CONFIG.url,CONFIG.key,{
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"modec-mc-public-browser"},
       global:{fetch:(url,options={})=>{
+        const address=String(url && url.url || url),method=String(options.method || "GET").toUpperCase();
+        const mutation=/\/rest\/v1\/rpc\/modec_mc_(save_state|register_attachment|remove_attachment|apply_backup)(?:\?|$)/.test(address)
+          || (/\/storage\/v1\/object\//.test(address) && ["POST","PUT","PATCH","DELETE"].includes(method));
+        if(mutation && !sessionMutationAllowed())return Promise.reject(new Error("MODEC_IDLE_TIMEOUT"));
         const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
         if (options.signal) {
           if (options.signal.aborted) controller.abort();
@@ -19111,6 +19574,7 @@ ${createHTMLTable(
       snapshots[field]=getter; if (typeof setter==="function") setters[field]=setter;
     },
     requireAccess() {
+      if(!sessionMutationAllowed())return false;
       const current=readMicrosoftProfile();
       if (started && phase==="ready" && profile && validProfile(current)
           && current.email.trim().toLowerCase()===profile.email) return true;
@@ -19127,6 +19591,7 @@ ${createHTMLTable(
   el("mcMicrosoftSwitch").addEventListener("click",signOut);
   el("mcSignOut").addEventListener("click",signOut);
   el("mcGateSignOut").addEventListener("click",signOut);
+  el("mcIdleRecovery").addEventListener("click",downloadRecovery);
   el("mcBackupNow").addEventListener("click",()=>downloadBackup()
     .then(()=>notify("Arquivo de backup exportado.","success"))
     .catch(error=>alert("Backup não concluído. "+describe(error))));
@@ -19228,6 +19693,7 @@ ${createHTMLTable(
 
 
   function handleError(error) {
+    if(sessionExpired){el("mcGateMessage").textContent=describe(error);el("mcLoginDetails").hidden=false;return;}
     if(started){
       el("mcGate").hidden=true;
       lock("Não foi possível confirmar a base. Exporte a recuperação antes de recarregar.\n"+describe(error),conflict(error));
@@ -19242,6 +19708,8 @@ ${createHTMLTable(
     showGate(introduction+describe(error),true);
   }
   initializeInterface();
+  initializeInactivityEvents();
+  initializeTour();
   initHeader();
   setInterval(()=>syncCloud().catch(()=>{}),10000);
   connectMicrosoft(false).catch(handleError);
