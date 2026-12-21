@@ -125,11 +125,20 @@ footer{padding:20px;color:#718791;text-align:center}
  #mcHeader .cloudcopy{width:100%;max-width:none}
  .mcCard{padding:23px}
 }
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script><style>
+</style><style>
 /* Microsoft profile presentation from the shared Entra portal. */
 #mcUserPhoto{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none}
 #mcIdentityWarning{padding:10px 24px;background:#eaf3fb;color:#244d71;font-size:12px}
 #mcMicrosoftSwitch{font-size:12px}
+</style><style>
+#mcUser{font-size:12px;font-weight:600;color:#fff}
+#mcUserEmail{font-size:10px;color:#9fb3d6;overflow-wrap:anywhere}
+#mcUserPhoto,#mcUserInitials{width:38px;height:38px;border-radius:50%;flex:none}
+#mcUserInitials{display:inline-flex;align-items:center;justify-content:center;background:#174a6b;
+ color:#fff;font:bold 13px "Segoe UI",Arial,sans-serif;border:1px solid #5a9cc1}
+#mcLocalNotice{padding:9px 24px;background:#eaf3fb;color:#244d71;font-size:12px;line-height:1.5}
+#mcImportNotice{padding:9px 24px;background:#e4f5ea;color:#155937;font-size:12px;line-height:1.5}
+#mcImportNow{border-color:#73a8ca!important}
 </style></head>
 <body>
 <header id="mcHeader">
@@ -144,18 +153,18 @@ footer{padding:20px;color:#718791;text-align:center}
 <div class="brandtitle">MATERIAL CONTROL</div>
 <div class="brandsub">MODEC • PRE-OPS • MATERIALS, STOCK &amp; COMMISSIONING</div>
 </div>
-<div class="actions"><img alt="" hidden="" id="mcUserPhoto" referrerpolicy="no-referrer"/>
+<div class="actions"><img alt="" hidden="" id="mcUserPhoto" referrerpolicy="no-referrer"/><span aria-hidden="true" hidden="" id="mcUserInitials"></span>
 <div class="cloudcopy">
-<span aria-live="polite" id="mcCloudStatus" role="status">Conectando ao Supabase…</span>
-<span id="mcUser"></span>
+<span aria-live="polite" id="mcCloudStatus" role="status">Verificando o perfil Microsoft…</span>
+<span id="mcUser"></span><span id="mcUserEmail"></span>
 </div>
 <button disabled="" id="mcSaveNow" type="button">Salvar agora</button>
-<button id="mcBackupNow" type="button">Backup JSON</button>
+<button disabled="" id="mcBackupNow" type="button">Exportar backup</button><button disabled="" id="mcImportNow" type="button">Importar backup</button>
 <button disabled="" id="mcSignOut" type="button">Sair</button>
 </div>
 </div>
-</header><div hidden="" id="mcIdentityWarning"></div>
-<div hidden="" id="mcCacheWarning">O cache de recuperação local não está disponível. Exporte um backup JSON antes de fechar esta página.</div><div hidden="" id="mcApp" inert=""><nav>
+</header><div id="mcLocalNotice">Entrada pelo portal Microsoft · sem autenticação Supabase · Dados e fotos ficam neste navegador, separados por perfil. Importe/exporte um backup para transferir a base.</div><div hidden="" id="mcImportNotice"></div>
+<div hidden="" id="mcCacheWarning">O navegador não disponibilizou armazenamento persistente. Exporte um backup antes de fechar.</div><div hidden="" id="mcApp" inert=""><nav>
 <button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
 <button onclick="showTab('registration',this)">Material Registration</button>
 <button onclick="showTab('prs',this)">Purchase Requisitions</button>
@@ -559,16 +568,14 @@ This section displays materials released from positions whose PR Type is differe
 </div>
 <div class="card">
 <h3>Backup and Restore</h3>
-<p class="notice">
-The backup includes materials, PRs, movements, documents, commissioning issues and loan requests.
-</p>
+<p class="notice">Import a MODEC_COMPLETE_BACKUP JSON, including the supplied backup format. Import replaces only this profile's local dataset in this browser. Exported backups include all lists and locally available photo bytes. No Supabase authentication or synchronization.</p>
 <div class="actions">
 <button class="green" onclick="createBackup()">Generate Full Backup</button>
 <button class="primary" onclick="selectRestoreFile()">Restore Backup</button>
 <button class="red" onclick="resetAllOperationalData()">
   Reset Operational Data
 </button>
-<input accept=".json" hidden="" id="restoreFile" onchange="restoreBackup(event)" type="file"/>
+<input accept=".json,application/json" hidden="" id="restoreFile" onchange="restoreBackup(event)" type="file"/>
 </div>
 </div>
 <div class="card">
@@ -861,7 +868,7 @@ const REQUESTS_KEY="modec_solicitacoes_comissionamento";
 const PR_DISCREPANCIES_KEY="modec_pr_discrepancies";
 const PR_DISCREPANCY_DB="modec_pr_discrepancy_photos";
 const PR_DISCREPANCY_STORE="photos";
-// Authorization is enforced by Supabase Auth and database membership.
+// Entry is identified by the Microsoft portal; operational data are browser-local.
 
 let materials=readStorage(MATERIALS_KEY);
 let movements=readStorage(MOVEMENTS_KEY);
@@ -956,9 +963,9 @@ function saveAll(){
   }
 }
 
-/* Cloud lifecycle and recovery are handled by ModecCloud; no unload writes. */
+/* Local persistence and backup are handled by ModecCloud; no unload writes. */
 
-function openPRDiscrepancyDatabase(){return Promise.reject(new Error("Local evidence database is disabled; use private Supabase Storage."));}
+function openPRDiscrepancyDatabase(){return Promise.reject(new Error("Photo persistence is managed by the local workspace adapter."));}
 
 async function savePRDiscrepancyPhoto(photo){return ModecCloud.photos.save("discrepancy",photo);}
 
@@ -7452,12 +7459,12 @@ setInterval(
 );
 
 
-ModecCloud.registerSnapshot("materials",()=>materials);
-ModecCloud.registerSnapshot("movements",()=>movements);
-ModecCloud.registerSnapshot("prs",()=>prs);
-ModecCloud.registerSnapshot("documents",()=>documents);
-ModecCloud.registerSnapshot("requests",()=>requests);
-ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies);
+ModecCloud.registerSnapshot("materials",()=>materials,value=>{materials=value;});
+ModecCloud.registerSnapshot("movements",()=>movements,value=>{movements=value;});
+ModecCloud.registerSnapshot("prs",()=>prs,value=>{prs=value;});
+ModecCloud.registerSnapshot("documents",()=>documents,value=>{documents=value;});
+ModecCloud.registerSnapshot("requests",()=>requests,value=>{requests=value;});
+ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDiscrepancies=value;});
 </script>
 <script type="text/modec-script">
 /* =========================================================
@@ -8020,7 +8027,7 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies);
      PHOTO DATABASE
      ======================================================= */
 
-  function warehouseOpenPhotoDatabase(){return Promise.reject(new Error("Use private Supabase Storage for evidence."));}
+  function warehouseOpenPhotoDatabase(){return Promise.reject(new Error("Photo persistence is managed by the local workspace adapter."));}
 
   async function warehouseSavePhoto(photo){return ModecCloud.photos.save("warehouse",photo);}
 
@@ -11697,7 +11704,7 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies);
 
   warehouseRenderDashboardIndicators();
 
-  ModecCloud.registerSnapshot("warehouseVisits",()=>warehouseVisits);
+  ModecCloud.registerSnapshot("warehouseVisits",()=>warehouseVisits,value=>{warehouseVisits=value;warehouseRenderVisits();warehouseRenderDashboardIndicators();});
 
 })();
 </script>
@@ -16127,7 +16134,7 @@ ${createHTMLTable(
      PHOTO DATABASE
      ------------------------------------------------------- */
 
-  function openPhotoDatabase(){return Promise.reject(new Error("Use private Supabase Storage for evidence."));}
+  function openPhotoDatabase(){return Promise.reject(new Error("Photo persistence is managed by the local workspace adapter."));}
 
   async function savePhoto(photo){return ModecCloud.photos.save("weekly",photo);}
 
@@ -17765,7 +17772,7 @@ ${createHTMLTable(
     );
   }
 
-  ModecCloud.registerSnapshot("weeklyReports",()=>reports);
+  ModecCloud.registerSnapshot("weeklyReports",()=>reports,value=>{reports=value;renderReports();});
 
 })();
 </script>
@@ -17773,25 +17780,19 @@ ${createHTMLTable(
 <div class="mcCard">
 <div class="mcKicker">MODEC · MATERIAL CONTROL · MICROSOFT</div>
 <h2>Acesso Microsoft</h2>
-<p id="mcGateMessage">Verificando o perfil Microsoft e a autorização dos dados…</p>
+<p id="mcGateMessage">Verificando o perfil Microsoft para abrir o programa…</p>
 <div class="mcRow">
 <button hidden="" id="mcMicrosoftLogin" type="button">Entrar com Microsoft</button>
 <button class="secondary" id="mcMicrosoftSwitch" type="button">Trocar conta Microsoft</button>
 </div>
 <button class="secondary" id="mcGateSignOut" type="button">Sair do Microsoft</button>
-<small>
-      O login usa auth.html e o perfil gdm_microsoft_profile, como em html2.txt.
-      Publique esta página ao lado do auth.html existente e use a mesma aba.
-      Não há formulário de senha nem um segundo login OAuth nesta aplicação.
-      O perfil do navegador não concede permissão ao banco: a sessão e as
-      políticas de acesso do Supabase continuam obrigatórias para os dados.
-    </small>
+<small>Se o portal fornecer seu perfil Microsoft, o programa será aberto sem consultar Supabase Auth. Publique este HTML junto do auth.html existente e use a mesma origem e aba. O portal é responsável por autenticar a conta. O perfil do navegador não é verificado novamente por este HTML e não concede acesso a bancos protegidos. Esta versão trabalha com uma base local e backups JSON.</small>
 <noscript><p>Ative JavaScript para usar esta aplicação.</p></noscript>
 </div>
 </div>
 <div aria-labelledby="mcBarrierTitle" aria-modal="true" hidden="" id="mcBarrier" role="dialog">
 <div class="mcCard">
-<div class="mcKicker">PROTEÇÃO DA BASE COMPARTILHADA</div>
+<div class="mcKicker">ARMAZENAMENTO LOCAL</div>
 <h2 id="mcBarrierTitle">Edição pausada</h2>
 <p id="mcBarrierMessage"></p>
 <div class="mcRow">
@@ -17799,76 +17800,24 @@ ${createHTMLTable(
 <button class="secondary" id="mcRetry" type="button">Verificar / tentar novamente</button>
 <button class="secondary" id="mcReload" type="button">Recarregar base</button>
 </div>
-<small>O backup JSON contém os registros e as referências de evidência, não as fotografias binárias. Alterações digitadas em formulários ainda não registrados não entram no backup.</small>
+<small>O backup JSON inclui os registros e as fotografias disponíveis neste navegador. Fotos ausentes de um backup antigo não podem ser recuperadas por uma referência. Campos ainda digitados em formulários não são incluídos no backup.</small>
 </div>
 </div>
 <script>
-/* MODEC Material Control — portal login copied from html2.txt.
-   Login contract: sibling auth.html, sessionStorage["gdm_microsoft_profile"],
-   return_to, and action=logout. No second OAuth or password login is started.
-   auth.html is an external dependency and was not supplied with html2.txt.
-   Portal profile is display data only, NOT a credential for Supabase.
-   Existing validated-session, RLS, membership, revision-control and private
-   evidence requirements are preserved. Without an authorized backend session,
-   the interface stays blocked; do not weaken RLS to make the profile a token. */
+/* MODEC Material Control — Microsoft portal + local workspace.
+   The portal contract is the same as html2.txt: auth.html, return_to,
+   action=logout and sessionStorage["gdm_microsoft_profile"].
+   This application NEVER checks Supabase Auth and NEVER calls its database.
+   The portal is responsible for Microsoft authentication. The browser profile
+   is not independently verified here and is not a server authorization token.
+   Data/evidence are local to this browser and profile; no cloud RLS is changed.
+   Account scoping is convenience, not encryption or protection from local users. */
 (function () {
   "use strict";
-  const CONFIG = {
-    url: "https://mehlgcajtkdxxttbbgfa.supabase.co",
-    key: "sb_publishable_CjKB-MkDU0d38bmJqoQBJw_NGo4f6DR",
-    bucket: "modec-material-evidence"
-  };
   const PROFILE_STORAGE_KEY = "gdm_microsoft_profile";
   const AUTH_URL = new URL("./auth.html", window.location.href).href;
-  const PORTAL_ATTEMPT_KEY = "modec-material-microsoft-portal-attempt";
-  let microsoftProfile = null;
-function readMicrosoftProfile(){
-  try { return JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) || "null"); }
-  catch { return null; }
-}
-function redirectToMicrosoft(action="login"){
-  const target = new URL(AUTH_URL);
-  if (action === "logout") target.searchParams.set("action","logout");
-  else target.searchParams.set("return_to", window.location.href);
-  window.location.replace(target.href);
-}
-
-  function sessionValue(key) {
-    try { return sessionStorage.getItem(key); } catch (_) { return null; }
-  }
-  function saveSessionValue(key, value) {
-    try { sessionStorage.setItem(key, String(value)); } catch (_) {}
-  }
-  function removeSessionValue(key) {
-    try { sessionStorage.removeItem(key); } catch (_) {}
-  }
-  function recentAttempt(key) {
-    const timestamp = Number(sessionValue(key));
-    return Number.isFinite(timestamp) && timestamp > 0 && Date.now() - timestamp < 600000;
-  }
-  function validPortalProfile(profile) {
-    return !!profile && typeof profile === "object"
-      && typeof profile.email === "string" && !!profile.email.trim()
-      && typeof profile.displayName === "string" && !!profile.displayName.trim();
-  }
-  function portalCanRun() {
-    if (!/^https?:$/.test(window.location.protocol)) {
-      showGate("Publique este HTML por HTTPS ao lado do auth.html existente. Abrir o arquivo diretamente não compartilha de forma confiável o perfil do portal.", true);
-      status("Publicação web necessária", "error");
-      return false;
-    }
-    try {
-      const key = "modec-material-session-storage-test";
-      sessionStorage.setItem(key, "1");
-      sessionStorage.removeItem(key);
-    } catch (_) {
-      showGate("O armazenamento da sessão está bloqueado. Permita o armazenamento deste site: o portal precisa gravar gdm_microsoft_profile na mesma origem e aba.", true);
-      status("Armazenamento de sessão indisponível", "error");
-      return false;
-    }
-    return true;
-  }
-
+  const ATTEMPT_KEY = "modec-material-portal-attempt";
+  const DATABASE_NAME = "MODEC_MATERIAL_LOCAL_V1";
   const MAP = Object.freeze({
     modec_materiais: "materials",
     modec_movimentos: "movements",
@@ -17879,482 +17828,690 @@ function redirectToMicrosoft(action="login"){
     modec_warehouse_visit_reports: "warehouseVisits",
     modec_weekly_reports_v1: "weeklyReports"
   });
-  const FIELDS = Object.values(MAP);
-  let nativeStorage;
-  try { nativeStorage = window.localStorage; }
-  catch (_) {
-    const memory = new Map();
-    nativeStorage = {
-      getItem: key => memory.has(key) ? memory.get(key) : null,
-      setItem: (key, value) => memory.set(key, String(value)),
-      removeItem: key => memory.delete(key)
-    };
-    document.getElementById("mcCacheWarning").hidden = false;
+
+  var FIELDS = ["materials", "movements", "prs", "documents", "requests",
+    "prDiscrepancies", "warehouseVisits", "weeklyReports"];
+  var PHOTO_NAMESPACES = ["discrepancy", "warehouse", "weekly"];
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function isRecord(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
   }
-  let client, user, payload, revision, acknowledged = "", phase = "starting";
-  let started = false, saveTask = null, saveTimer, cacheTimer, activePhotos = 0;
-  let cacheKey, currentError = "", operationBusy = false;
-  let photoManifest = [];
-  const snapshots = {};
+  function emptyPayload() {
+    var result = {};
+    FIELDS.forEach(function (field) { result[field] = []; });
+    return result;
+  }
+  function validatePayload(value) {
+    if (!isRecord(value)) throw new Error("A base deve ser um objeto JSON.");
+    FIELDS.forEach(function (field) {
+      if (!Array.isArray(value[field]))
+        throw new Error("A coleção " + field + " deve ser uma lista.");
+      value[field].forEach(function (row, index) {
+        if (!isRecord(row))
+          throw new Error("Registro inválido em " + field + ", linha " + (index + 1) + ".");
+      });
+    });
+    return value;
+  }
+  function validPhoto(photo) {
+    if (!isRecord(photo) || (typeof photo.id !== "string" && typeof photo.id !== "number")
+        || String(photo.id).length === 0 || String(photo.id).length > 300)
+      throw new Error("Identificador de fotografia inválido.");
+    if (typeof photo.data !== "string"
+        || !/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(photo.data))
+      throw new Error("O JSON de fotografias deve conter a imagem JPEG, PNG, WEBP ou GIF em base64.");
+    if (photo.data.length > 14 * 1024 * 1024)
+      throw new Error("Uma fotografia ultrapassa o limite local de aproximadamente 10 MiB.");
+    return photo;
+  }
+  function normalizeBackup(input, fileName) {
+    if (!isRecord(input)) throw new Error("O backup deve conter um objeto JSON.");
+    ["materials", "movements", "prs"].forEach(function (field) {
+      if (!Array.isArray(input[field]))
+        throw new Error("Este não é um backup Material Control válido: falta " + field + ".");
+    });
+    var next = emptyPayload();
+    FIELDS.forEach(function (field) {
+      if (input[field] !== undefined) next[field] = clone(input[field]);
+    });
+    validatePayload(next);
+    next.sourceBackup = {
+      fileName: String(fileName || ""),
+      system: typeof input.system === "string" ? input.system : "MODEC | Material Control",
+      type: typeof input.type === "string" ? input.type : "MODEC_COMPLETE_BACKUP",
+      generatedAt: typeof input.generatedAt === "string" ? input.generatedAt : null,
+      importedAt: new Date().toISOString()
+    };
+    if (isRecord(input.sourceBackup)) next.previousSourceBackup = clone(input.sourceBackup);
+    if (Array.isArray(input.evidenceManifest)) next.evidenceManifest = clone(input.evidenceManifest);
+    var evidence = {};
+    PHOTO_NAMESPACES.forEach(function (namespace) { evidence[namespace] = []; });
+    if (input.photos !== undefined) {
+      if (!isRecord(input.photos)) throw new Error("O campo photos deve conter listas por categoria.");
+      PHOTO_NAMESPACES.forEach(function (namespace) {
+        var rows = input.photos[namespace] === undefined ? [] : input.photos[namespace];
+        if (!Array.isArray(rows)) throw new Error("Lista de fotografias inválida: " + namespace + ".");
+        var seen = Object.create(null);
+        rows.forEach(function (photo) {
+          validPhoto(photo);
+          var id = String(photo.id);
+          if (seen[id]) throw new Error("Fotografia duplicada em " + namespace + ": " + id);
+          seen[id] = true;
+          evidence[namespace].push(clone(photo));
+        });
+      });
+    }
+    return { payload: next, photos: evidence };
+  }
+
   const el = id => document.getElementById(id);
-  const clone = value => JSON.parse(JSON.stringify(value));
-  const dirty = () => !!payload && JSON.stringify(payload) !== acknowledged;
+  const snapshots = {}, setters = {};
+  let profile = null, owner = "", payload = null, revision = 0, acknowledged = "";
+  let photoMap = new Map(), photoVersion = 0, acknowledgedPhotoVersion = 0;
+  let database = null, fallbackStorage = null, mode = "memory";
+  let phase = "starting", started = false, operationBusy = false, activePhotos = 0;
+  let saveTimer = null, saveTask = null, pollTask = false, initFailure = null;
+  const preferences = new Map();
+  const localKey = () => "modec.material.local.v1:" + owner;
+  const photoKey = (namespace, id) => JSON.stringify([namespace, String(id)]);
+  const describe = error => String(error && (error.message || error) || "Erro desconhecido");
+  function readMicrosoftProfile(){
+    try { return JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) || "null"); }
+    catch { return null; }
+  }
+  function redirectToMicrosoft(action="login"){
+    const target = new URL(AUTH_URL);
+    if (action === "logout") target.searchParams.set("action","logout");
+    else target.searchParams.set("return_to", window.location.href);
+    window.location.replace(target.href);
+  }
+  function validProfile(value) {
+    return isRecord(value) && typeof value.email === "string" && !!value.email.trim()
+      && typeof value.displayName === "string" && !!value.displayName.trim();
+  }
+  function sessionGet(key) { try { return sessionStorage.getItem(key); } catch (_) { return null; } }
+  function sessionSet(key, value) { try { sessionStorage.setItem(key, String(value)); } catch (_) {} }
+  function sessionRemove(key) { try { sessionStorage.removeItem(key); } catch (_) {} }
+  function portalAvailable() {
+    if (!/^https?:$/.test(location.protocol)) {
+      showGate("Publique este HTML por HTTPS ao lado do auth.html existente. Abra pela mesma origem e aba do portal Microsoft, não como arquivo no computador.", true);
+      return false;
+    }
+    try {
+      sessionStorage.setItem("modec-material-session-test", "1");
+      sessionStorage.removeItem("modec-material-session-test");
+      return true;
+    } catch (_) {
+      showGate("Permita o armazenamento de sessão deste site. O portal precisa disponibilizar gdm_microsoft_profile nesta mesma origem e aba.", true);
+      return false;
+    }
+  }
   function recoveryPayload() {
     if (!payload) return null;
     const value = clone(payload);
     if (!operationBusy) {
-      Object.entries(snapshots).forEach(([field, getValue]) => {
-        try { const current = getValue(); if (Array.isArray(current)) value[field] = clone(current); } catch (_) {}
-      });
+      for (const field of FIELDS) {
+        if (typeof snapshots[field] !== "function") continue;
+        try {
+          const rows = snapshots[field]();
+          if (Array.isArray(rows)) value[field] = clone(rows);
+        } catch (_) {}
+      }
     }
     return value;
   }
+  const dirty = () => !!payload && JSON.stringify(payload) !== acknowledged;
   const localDirty = () => !!payload && JSON.stringify(recoveryPayload()) !== acknowledged;
-  const pending = () => dirty() || localDirty() || !!saveTask || activePhotos > 0;
-  const describe = error => {
-    const text = String(error && (error.message || error.details || error) || "Unknown error");
-    if (/MODEC_VERSION_CONFLICT|40001/.test(text)) return "CONFLICT";
-    if (/MODEC_ACCESS_DENIED|42501/.test(text)) return "ACCESS";
-    return text;
-  };
+  const pending = () => dirty() || localDirty() || photoVersion !== acknowledgedPhotoVersion
+    || !!saveTask || activePhotos > 0;
   function status(text, kind = "") {
-    if (kind === "ok" && localDirty()) {
-      text = "Alterações locais ainda não registradas";
-      kind = "pending";
-    }
     el("mcCloudStatus").textContent = text;
     el("mcCloudStatus").dataset.kind = kind;
-    el("mcSaveNow").disabled = !started || operationBusy || !!saveTask || phase === "locked";
-    el("mcSignOut").disabled = (!user && !microsoftProfile) || operationBusy || activePhotos > 0;
+    el("mcSaveNow").disabled = !started || operationBusy || phase === "locked" || !!saveTask;
+    el("mcBackupNow").disabled = !payload;
+    el("mcImportNow").disabled = !started || operationBusy || activePhotos > 0;
+    el("mcSignOut").disabled = !profile || operationBusy || activePhotos > 0;
   }
-  function showGate(message, allowMicrosoft = false) {
+  function savedStatus() {
+    if (!started || phase !== "ready") return;
+    if (pending()) return status("Alterações pendentes neste navegador", "pending");
+    if (mode === "memory") return status("Sessão temporária · exporte um backup", "pending");
+    status("Salvo neste navegador · v" + revision + " · sem Supabase", "ok");
+  }
+  function showGate(message, allowLogin = false) {
     el("mcGate").hidden = false;
-    el("mcMicrosoftLogin").hidden = !allowMicrosoft;
-    el("mcMicrosoftLogin").disabled = false;
     el("mcGateMessage").textContent = message;
+    el("mcMicrosoftLogin").hidden = !allowLogin;
+    el("mcMicrosoftLogin").disabled = false;
     el("mcApp").inert = true;
   }
-  function hideGate() { el("mcGate").hidden = true; el("mcApp").inert = false; }
   function lock(message, conflict = false) {
     phase = conflict ? "locked" : "error";
-    currentError = message;
     el("mcApp").inert = true;
     el("mcBarrier").hidden = false;
     el("mcBarrierMessage").textContent = message;
     el("mcRetry").hidden = conflict;
-    status(conflict ? "Conflito — atualização necessária" : "Não confirmado na nuvem", "error");
-    cache();
+    status(conflict ? "Conflito entre abas · recarregue" : "Gravação local não confirmada", "error");
   }
-  function validate(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid application state.");
-    FIELDS.forEach(field => { if (!Array.isArray(value[field])) throw new Error("Invalid collection: " + field); });
+  function showStorageWarning() {
+    const warning = el("mcCacheWarning");
+    warning.hidden = mode === "indexeddb";
+    if (mode === "localstorage")
+      warning.textContent = "Armazenamento local alternativo, com limite de espaço. Evite editar em duas abas. Salve um backup JSON regularmente; os dados não são enviados à nuvem.";
+    if (mode === "memory")
+      warning.textContent = "O navegador bloqueou a persistência local. O programa funciona nesta aba, mas os dados e fotos serão perdidos ao recarregar/fechar. Exporte um backup JSON antes de sair.";
   }
-  function cache() {
-    if (!cacheKey || !payload) return;
+  function showProfile() {
+    el("mcUser").textContent = profile.displayName;
+    el("mcUser").title = profile.displayName + " · " + profile.email;
+    el("mcUserEmail").textContent = profile.email;
+    const photo = el("mcUserPhoto"), initials = el("mcUserInitials");
+    initials.textContent = profile.displayName.split(/\s+/).filter(Boolean)
+      .slice(0, 2).map(word => word.slice(0, 1)).join("").toUpperCase();
+    initials.title = profile.displayName + " · foto não disponibilizada pelo portal";
+    const image = typeof profile.photo === "string" ? profile.photo.trim() : "";
+    let safe = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(image);
+    if (!safe && image) {
+      try { safe = new URL(image).protocol === "https:"; } catch (_) {}
+    }
+    const noPhoto = () => { photo.hidden = true; initials.hidden = false; };
+    photo.addEventListener("error", noPhoto);
+    photo.addEventListener("load", () => { photo.hidden = false; initials.hidden = true; });
+    photo.alt = "Foto de " + profile.displayName;
+    photo.title = profile.displayName;
+    if (safe) {
+      photo.hidden = false; initials.hidden = true; photo.src = image;
+    } else noPhoto();
+    el("mcSignOut").disabled = false;
+  }
+
+  /* Persistence is account-scoped browser storage, never a Supabase request. */
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB indisponível."));
+      const request = indexedDB.open(DATABASE_NAME, 1);
+      let settled = false;
+      const finish = (error, value) => {
+        if (settled) { if (value) value.close(); return; }
+        settled = true; clearTimeout(timer);
+        if (error) reject(error); else resolve(value);
+      };
+      const timer = setTimeout(() => finish(new Error("O armazenamento local não respondeu.")), 10000);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("state")) db.createObjectStore("state", { keyPath: "owner" });
+        if (!db.objectStoreNames.contains("photos")) {
+          const store = db.createObjectStore("photos", { keyPath: "key" });
+          store.createIndex("owner", "owner", { unique: false });
+        }
+      };
+      request.onsuccess = () => finish(null, request.result);
+      request.onerror = () => finish(request.error || new Error("Falha ao abrir o banco local."));
+      request.onblocked = () => finish(new Error("Feche outras versões desta página e tente novamente."));
+    });
+  }
+  async function initializeStorage() {
     try {
-      nativeStorage.setItem(cacheKey, JSON.stringify({
-        userId: user.id, revision, pending: dirty() || localDirty(), payload: recoveryPayload(),
-        savedAt: new Date().toISOString(), source: "MODEC_SUPABASE_RECOVERY"
-      }));
+      database = await openDatabase();
+      database.onversionchange = () => {
+        database.close();
+        if (started) lock("O armazenamento foi atualizado em outra aba. Exporte o backup e recarregue.", true);
+      };
+      mode = "indexeddb";
     } catch (_) {
-      el("mcCacheWarning").hidden = false;
+      try {
+        const storage = window.localStorage;
+        storage.setItem("modec-material-storage-test", "1");
+        storage.removeItem("modec-material-storage-test");
+        fallbackStorage = storage; mode = "localstorage";
+      } catch (_) { mode = "memory"; }
+    }
+    showStorageWarning();
+  }
+  function evidenceToMap(evidence) {
+    const result = new Map();
+    for (const namespace of PHOTO_NAMESPACES) {
+      for (const photo of evidence[namespace] || [])
+        result.set(photoKey(namespace, photo.id), { namespace, photo: clone(photo) });
+    }
+    return result;
+  }
+  function evidenceFromMap(source = photoMap) {
+    const result = {};
+    PHOTO_NAMESPACES.forEach(namespace => { result[namespace] = []; });
+    source.forEach(row => { result[row.namespace].push(clone(row.photo)); });
+    return result;
+  }
+  function readLocalRecord() {
+    if (mode === "memory") return Promise.resolve({ record: null, photos: new Map() });
+    if (mode === "localstorage") {
+      try {
+        const raw = fallbackStorage.getItem(localKey());
+        const record = raw ? JSON.parse(raw) : null;
+        const photos = record && isRecord(record.photos) ? evidenceToMap(record.photos) : new Map();
+        return Promise.resolve({ record, photos });
+      } catch (error) { return Promise.reject(error); }
+    }
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(["state", "photos"], "readonly");
+      const stateRequest = tx.objectStore("state").get(owner);
+      const rows = new Map();
+      const photoRequest = tx.objectStore("photos").index("owner").openCursor(IDBKeyRange.only(owner));
+      photoRequest.onsuccess = () => {
+        const cursor = photoRequest.result;
+        if (!cursor) return;
+        const row = cursor.value;
+        rows.set(photoKey(row.namespace, row.photo.id), { namespace: row.namespace, photo: row.photo });
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve({ record: stateRequest.result || null, photos: rows });
+      tx.onerror = () => reject(tx.error || new Error("Falha ao ler a base local."));
+      tx.onabort = () => reject(tx.error || new Error("Leitura local interrompida."));
+    });
+  }
+  function ensureRevision(record, expected) {
+    const actual = record ? Number(record.revision) : 0;
+    if (!Number.isSafeInteger(actual) || actual < 0 || actual !== expected)
+      throw new Error("MODEC_LOCAL_VERSION_CONFLICT");
+  }
+  function commitSnapshot(next, evidence, replacePhotos, expected) {
+    validatePayload(next);
+    const nextRevision = expected + 1;
+    if (!Number.isSafeInteger(nextRevision)) return Promise.reject(new Error("Revisão local inválida."));
+    const state = {
+      owner, revision: nextRevision, payload: clone(next),
+      updatedAt: new Date().toISOString(),
+      updatedBy: { email: profile.email, displayName: profile.displayName }
+    };
+    if (mode === "memory") return Promise.resolve(nextRevision);
+    if (mode === "localstorage") {
+      const write = () => {
+        const raw = fallbackStorage.getItem(localKey());
+        const previous = raw ? JSON.parse(raw) : null;
+        ensureRevision(previous, expected);
+        state.photos = replacePhotos ? clone(evidence)
+          : previous && isRecord(previous.photos) ? previous.photos : evidenceFromMap();
+        fallbackStorage.setItem(localKey(), JSON.stringify(state));
+        return nextRevision;
+      };
+      if (navigator.locks && typeof navigator.locks.request === "function")
+        return navigator.locks.request("modec-material-local:" + owner, write);
+      try { return Promise.resolve(write()); } catch (error) { return Promise.reject(error); }
+    }
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(replacePhotos ? ["state", "photos"] : ["state"], "readwrite");
+      let failure = null;
+      const stateStore = tx.objectStore("state"), request = stateStore.get(owner);
+      request.onsuccess = () => {
+        try {
+          ensureRevision(request.result || null, expected);
+          stateStore.put(state);
+          if (replacePhotos) {
+            const store = tx.objectStore("photos");
+            const cursorRequest = store.index("owner").openCursor(IDBKeyRange.only(owner));
+            cursorRequest.onsuccess = () => {
+              const cursor = cursorRequest.result;
+              if (cursor) { cursor.delete(); cursor.continue(); return; }
+              for (const namespace of PHOTO_NAMESPACES) {
+                for (const photo of evidence[namespace] || []) {
+                  store.put({
+                    key: JSON.stringify([owner, namespace, String(photo.id)]),
+                    owner, namespace, photo: clone(photo)
+                  });
+                }
+              }
+            };
+          }
+        } catch (error) { failure = error; tx.abort(); }
+      };
+      tx.oncomplete = () => resolve(nextRevision);
+      tx.onerror = () => reject(failure || tx.error || new Error("Não foi possível gravar a base local."));
+      tx.onabort = () => reject(failure || tx.error || new Error("Gravação local interrompida."));
+    });
+  }
+  function assertWritable() {
+    if (!started || !profile || !payload || phase !== "ready" || operationBusy)
+      throw new Error("A edição está pausada. Confirme a sessão do portal e o armazenamento local.");
+    const current = readMicrosoftProfile();
+    if (!validProfile(current) || current.email.trim().toLowerCase() !== owner) {
+      lock("O perfil Microsoft desta aba mudou. Exporte o backup e entre novamente.", true);
+      throw new Error("O perfil do portal mudou.");
     }
   }
   function schedule() {
-    clearTimeout(cacheTimer);
-    cacheTimer = setTimeout(cache, 100);
     clearTimeout(saveTimer);
-    status("Alterações pendentes — aguardando Supabase", "pending");
-    saveTimer = setTimeout(() => { flush().catch(() => {}); }, 450);
-  }
-  function assertWritable() {
-    if (!started || !user || !payload || phase !== "ready" || operationBusy)
-      throw new Error("Cloud editing is blocked. Confirm the session or recover pending changes.");
-  }
-  const storage = {
-    getItem(key) {
-      const field = MAP[key];
-      if (field) {
-        if (!payload) throw new Error("Cloud data has not been loaded.");
-        return JSON.stringify(payload[field]);
-      }
-      try { return nativeStorage.getItem(key); } catch (_) { return null; }
-    },
-    setItem(key, raw) {
-      const field = MAP[key];
-      if (!field) {
-        try { nativeStorage.setItem(key, raw); } catch (_) {}
-        return;
-      }
-      assertWritable();
-      const value = JSON.parse(raw);
-      if (!Array.isArray(value)) throw new Error("Only arrays are accepted for " + field);
-      if (JSON.stringify(payload[field]) === JSON.stringify(value)) return;
-      payload[field] = value;
-      schedule();
-    },
-    removeItem(key) {
-      if (MAP[key]) this.setItem(key, "[]");
-      else { try { nativeStorage.removeItem(key); } catch (_) {} }
-    }
-  };
-  async function readCloud(includePayload = true) {
-    const { data, error } = await client.from("modec_material_state")
-      .select(includePayload ? "payload,revision,updated_at,updated_by" : "revision")
-      .eq("id", "main").single();
-    if (error || !data) throw error || new Error("No authorized application state. Run the SQL setup and approve this user.");
-    return data;
+    status("Alterações pendentes neste navegador", "pending");
+    saveTimer = setTimeout(() => flush().catch(() => {}), 180);
   }
   async function flush() {
     clearTimeout(saveTimer);
     if (saveTask) return saveTask;
-    if (phase === "locked") throw new Error("MODEC_VERSION_CONFLICT");
-    if (!started || !payload) throw new Error("Application not ready.");
-    if (!dirty()) {
-      if (phase !== "ready") {
-        const remote = await readCloud(false);
-        if (Number(remote.revision) !== revision) {
-          lock("A base foi alterada por outra sessão. Baixe seu backup e recarregue; não há mesclagem automática.", true);
-          throw new Error("MODEC_VERSION_CONFLICT");
-        }
-      }
-      phase = "ready";
-      el("mcBarrier").hidden = true;
-      el("mcApp").inert = false;
-      status(activePhotos ? "Gravando evidência…" : "Salvo no Supabase · v" + revision, activePhotos ? "pending" : "ok");
-      return;
-    }
-    phase = "ready";
+    if (!started || !payload) throw new Error("A aplicação ainda não foi carregada.");
+    if (phase === "locked") throw new Error("MODEC_LOCAL_VERSION_CONFLICT");
     const task = (async () => {
       try {
-        // A saveAll call writes several collections synchronously; debounce groups them.
-        while (dirty()) {
-          const snapshot = clone(payload);
-          const encoded = JSON.stringify(snapshot);
-          status("Gravando no Supabase…", "pending");
-          const { data, error } = await client.rpc("modec_material_save", {
-            p_expected_revision: revision, p_payload: snapshot
-          });
-          if (error) throw error;
-          if (!Number.isSafeInteger(Number(data)) || Number(data) < revision)
-            throw new Error("Invalid confirmation received from Supabase.");
-          revision = Number(data);
-          acknowledged = encoded;
-          cache();
-          // Changes made during the request are saved in the following iteration.
+        while (dirty() || photoVersion !== acknowledgedPhotoVersion) {
+          const next = clone(payload), encoded = JSON.stringify(next);
+          const version = photoVersion, replacePhotos = version !== acknowledgedPhotoVersion;
+          const evidence = replacePhotos ? evidenceFromMap() : null;
+          status("Gravando neste navegador…", "pending");
+          revision = await commitSnapshot(next, evidence, replacePhotos, revision);
+          acknowledged = encoded; acknowledgedPhotoVersion = version;
         }
-        el("mcBarrier").hidden = true;
-        el("mcApp").inert = false;
-        status(activePhotos ? "Gravando evidência…" : "Salvo no Supabase · v" + revision, activePhotos ? "pending" : "ok");
+        if (phase === "error") {
+          phase = "ready"; el("mcBarrier").hidden = true; el("mcApp").inert = false;
+        }
       } catch (error) {
-        const description = describe(error);
-        lock(description === "CONFLICT"
-          ? "Outra sessão gravou uma versão mais recente. Suas alterações NÃO foram mescladas nem sobrescreveram a base. Baixe o backup local e recarregue."
-          : description === "ACCESS"
-          ? "O usuário não está autorizado. As alterações não foram confirmadas. Verifique a lista de usuários autorizados no Supabase."
-          : "A gravação não foi confirmada. Mantenha esta página aberta, baixe um backup e tente novamente. Detalhe: " + description,
-          description === "CONFLICT");
+        const conflict = /MODEC_LOCAL_VERSION_CONFLICT/.test(describe(error));
+        lock(conflict
+          ? "Outra aba alterou esta base local. Baixe o backup de recuperação e recarregue antes de continuar."
+          : "Os dados não foram confirmados no navegador. Pode faltar espaço ou permissão de armazenamento. Exporte um backup e tente novamente. " + describe(error), conflict);
         throw error;
       }
     })();
     saveTask = task;
     try { await task; }
-    finally {
-      saveTask = null;
-      if (phase === "ready") status(activePhotos ? "Gravando evidência…" : "Salvo no Supabase · v" + revision, activePhotos ? "pending" : "ok");
+    finally { saveTask = null; savedStatus(); }
+  }
+  const storage = {
+    getItem(key) {
+      const field = MAP[key];
+      if (field) {
+        if (!payload) throw new Error("A base local ainda não foi carregada.");
+        return JSON.stringify(payload[field]);
+      }
+      if (preferences.has(key)) return preferences.get(key);
+      try { return window.localStorage.getItem("modec.material.pref:" + owner + ":" + key); }
+      catch (_) { return null; }
+    },
+    setItem(key, raw) {
+      const field = MAP[key];
+      if (!field) {
+        preferences.set(key, String(raw));
+        try { window.localStorage.setItem("modec.material.pref:" + owner + ":" + key, String(raw)); }
+        catch (_) {}
+        return;
+      }
+      assertWritable();
+      const rows = JSON.parse(raw);
+      if (!Array.isArray(rows) || rows.some(row => !isRecord(row)))
+        throw new Error("A coleção " + field + " deve conter registros válidos.");
+      if (JSON.stringify(payload[field]) === JSON.stringify(rows)) return;
+      payload[field] = rows; schedule();
+    },
+    removeItem(key) {
+      if (MAP[key]) return this.setItem(key, "[]");
+      preferences.delete(key);
+      try { window.localStorage.removeItem("modec.material.pref:" + owner + ":" + key); } catch (_) {}
     }
+  };
+  function validNamespace(namespace) {
+    if (!PHOTO_NAMESPACES.includes(namespace)) throw new Error("Categoria de fotografia inválida.");
   }
+  const photos = {
+    async save(namespace, photo) {
+      assertWritable(); validNamespace(namespace); validPhoto(photo);
+      activePhotos++;
+      photoMap.set(photoKey(namespace, photo.id), { namespace, photo: clone(photo) });
+      photoVersion++;
+      try { await flush(); return clone(photo); }
+      finally { activePhotos--; savedStatus(); }
+    },
+    async get(namespace, id) {
+      validNamespace(namespace);
+      const row = photoMap.get(photoKey(namespace, id));
+      return row ? clone(row.photo) : null;
+    },
+    async remove(namespace, id) {
+      assertWritable(); validNamespace(namespace);
+      if (photoMap.delete(photoKey(namespace, id))) { photoVersion++; await flush(); }
+      return true;
+    },
+    async clear(namespace) {
+      assertWritable(); validNamespace(namespace);
+      let changed = false;
+      for (const [key, row] of photoMap) {
+        if (row.namespace === namespace) { photoMap.delete(key); changed = true; }
+      }
+      if (changed) { photoVersion++; await flush(); }
+    }
+  };
+
+  /* Backups are compatible with the supplied MODEC_COMPLETE_BACKUP file.
+     Optional full photo bytes are included in new backups, not just references. */
   function exportObject(value, name) {
-    const link = document.createElement("a");
-    const objectURL = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
-    link.href = objectURL; link.download = name; link.click();
-    setTimeout(() => URL.revokeObjectURL(objectURL), 1500);
+    const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
-  function backupOf(value, extra = {}) {
+  function backupObject(value) {
     return Object.assign({
       system: "MODEC | Material Control", type: "MODEC_COMPLETE_BACKUP",
       generatedAt: new Date().toISOString()
     }, clone(value), {
-      cloud: { url: CONFIG.url, revision, confirmed: !pending(), photosIncluded: false },
-      evidenceManifest: clone(photoManifest)
-    }, extra);
+      photos: evidenceFromMap(),
+      local: {
+        revision, storage: mode, savedInBrowser: mode !== "memory" && !pending(),
+        availablePhotoBytesIncluded: true, availablePhotoCount: photoMap.size,
+        user: { email: profile.email, displayName: profile.displayName }
+      }
+    });
   }
-  function downloadBackup() {
+  async function downloadBackup() {
     if (!payload) return alert("A base ainda não foi carregada.");
-    exportObject(backupOf(recoveryPayload()), "modec_cloud_backup_" + Date.now() + ".json");
+    exportObject(backupObject(recoveryPayload()), "modec_complete_backup_" + Date.now() + ".json");
+  }
+  function queueSnapshots() {
+    assertWritable();
+    for (const field of FIELDS) {
+      if (typeof snapshots[field] !== "function") continue;
+      const rows = snapshots[field]();
+      if (Array.isArray(rows)) storage.setItem(Object.keys(MAP).find(key => MAP[key] === field), JSON.stringify(rows));
+    }
+  }
+  function applyMemoryImport() {
+    for (const field of FIELDS)
+      if (typeof setters[field] === "function") setters[field](clone(payload[field]));
+    document.querySelectorAll(".modal-bg").forEach(node => { node.style.display = "none"; });
+    if (typeof window.refreshAll === "function") window.refreshAll();
+    const editor = el("warehouseVisitEditor");
+    if (editor) editor.style.display = "none";
+    const importNotice = el("mcImportNotice");
+    importNotice.hidden = false;
+    importNotice.textContent = "Base aplicada nesta sessão temporária. Exporte o JSON antes de fechar ou recarregar.";
+  }
+  async function replaceWorkspace(next, evidence) {
+    clearTimeout(saveTimer);
+    operationBusy = true; el("mcApp").inert = true;
+    status("Aplicando backup no armazenamento local…", "pending");
+    try {
+      const newRevision = await commitSnapshot(next, evidence, true, revision);
+      payload = clone(next); revision = newRevision; acknowledged = JSON.stringify(payload);
+      photoMap = evidenceToMap(evidence); photoVersion = 0; acknowledgedPhotoVersion = 0;
+      if (mode !== "memory") {
+        phase = "leaving";
+        location.reload();
+      } else {
+        operationBusy = false; phase = "ready"; el("mcApp").inert = false;
+        applyMemoryImport(); savedStatus();
+      }
+    } finally {
+      if (phase !== "leaving") {
+        operationBusy = false;
+        if (phase === "ready") el("mcApp").inert = false;
+      }
+    }
   }
   async function restoreBackup(event) {
-    const file = event.target.files && event.target.files[0];
+    const file = event && event.target && event.target.files && event.target.files[0];
     if (!file) return;
     try {
       assertWritable();
-      if (pending()) await flush();
-      if (activePhotos) throw new Error("Wait for evidence uploads before restoring.");
-      const input = JSON.parse(await file.text());
-      const next = {};
-      FIELDS.forEach(field => {
-        next[field] = input[field] === undefined ? [] : input[field];
-      });
-      // A backup must have the three essential collections, including empty arrays.
-      ["materials", "movements", "prs"].forEach(field => {
-        if (!Array.isArray(input[field])) throw new Error("Invalid backup: " + field);
-      });
-      next.sourceBackup = input.sourceBackup || {
-        fileName: file.name, type: input.type || "MODEC_COMPLETE_BACKUP", generatedAt: input.generatedAt || null
-      };
-      validate(next);
-      if (!confirm("Substituir a base COMPARTILHADA por este backup? Isso afeta todos os usuários. Será baixado um backup da versão atual. Fotos binárias não são restauradas por este JSON.")) return;
-      downloadBackup();
-      operationBusy = true;
-      el("mcApp").inert = true;
-      payload = clone(next);
-      schedule();
+      if (activePhotos) throw new Error("Aguarde a gravação das fotografias.");
       await flush();
-      location.reload();
+      const input = JSON.parse(await file.text());
+      const normalized = normalizeBackup(input, file.name), next = normalized.payload;
+      const photoCount = PHOTO_NAMESPACES.reduce((sum, namespace) => sum + normalized.photos[namespace].length, 0);
+      const preview = "Importar " + file.name + "?\n\n"
+        + next.materials.length + " materiais · " + next.movements.length + " movimentações · "
+        + next.prs.length + " PRs\n"
+        + next.documents.length + " documentos · " + next.requests.length + " solicitações\n"
+        + next.prDiscrepancies.length + " discrepâncias · " + next.warehouseVisits.length
+        + " visitas · " + next.weeklyReports.length + " relatórios semanais\n"
+        + photoCount + " fotografias com dados no JSON.\n\n"
+        + "Substitui apenas a base local deste perfil (" + profile.email + ") neste navegador. "
+        + "Não altera dados no Supabase nem em outros computadores.\n"
+        + "Um backup da situação atual será baixado antes da substituição. "
+        + "Referências sem imagem base64 não recuperam fotografias."
+        + (mode === "memory" ? "\nA sessão é temporária: exporte o resultado antes de fechar." : "");
+      if (!confirm(preview)) return;
+      await downloadBackup();
+      await replaceWorkspace(next, normalized.photos);
     } catch (error) {
-      if (phase !== "locked" && phase !== "error") {
-        operationBusy = false; el("mcApp").inert = false;
-        alert("Restauração não concluída: " + describe(error));
-      }
-    } finally { operationBusy = false; event.target.value = ""; }
+      if (/MODEC_LOCAL_VERSION_CONFLICT/.test(describe(error)))
+        lock("Outra aba alterou a base antes da importação. A versão atual não foi substituída. Exporte o backup e recarregue.", true);
+      else alert("Importação não concluída. " + describe(error));
+    } finally {
+      event.target.value = ""; savedStatus();
+    }
   }
   async function resetAll() {
     try {
       assertWritable();
-      if (pending()) await flush();
-      if (activePhotos) throw new Error("Wait for evidence uploads before resetting.");
-      if (prompt("Esta ação limpa a base COMPARTILHADA de materiais, PRs, movimentos, solicitações e relatórios. Digite RESET para confirmar:") !== "RESET") return;
-      if (!confirm("Confirmar limpeza para todos os usuários? Será baixado um backup. Evidências privadas serão preservadas para recuperação, sem exclusão física.")) return;
-      downloadBackup();
-      operationBusy = true; el("mcApp").inert = true;
-      const next = clone(payload);
-      FIELDS.forEach(field => { next[field] = []; });
-      payload = next; schedule();
+      if (activePhotos) throw new Error("Aguarde a gravação das fotografias.");
       await flush();
-      location.reload();
-    } catch (error) {
-      if (phase !== "locked" && phase !== "error") {
-        operationBusy = false; el("mcApp").inert = false;
-        alert("Limpeza não concluída: " + describe(error));
-      }
-    } finally { operationBusy = false; }
+      if (prompt("Limpar somente os dados e fotos LOCAIS deste perfil neste navegador? Digite RESET:") !== "RESET") return;
+      if (!confirm("Será baixado um backup antes da limpeza. Nenhum dado de nuvem será alterado. Confirmar?")) return;
+      await downloadBackup();
+      const evidence = {};
+      PHOTO_NAMESPACES.forEach(namespace => { evidence[namespace] = []; });
+      await replaceWorkspace(emptyPayload(), evidence);
+    } catch (error) { alert("Limpeza não concluída. " + describe(error)); }
   }
-  // IndexedDB photo functions are replaced with the private Storage adapter.
-  function validNamespace(namespace) {
-    if (!["discrepancy", "warehouse", "weekly"].includes(namespace)) throw new Error("Invalid evidence namespace.");
-  }
-  function evidencePath(namespace, id) {
-    validNamespace(namespace);
-    id = String(id);
-    if (!/^[A-Za-z0-9_.-]{1,200}$/.test(id)) throw new Error("Invalid photo identifier.");
-    return namespace + "/" + id;
-  }
-  const readBlob = blob => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Evidence could not be read."));
-    reader.readAsDataURL(blob);
-  });
-  const photos = {
-    async save(namespace, photo) {
-      assertWritable();
-      if (!photo || !photo.id || typeof photo.data !== "string") throw new Error("Invalid photo record.");
-      const path = evidencePath(namespace, photo.id);
-      const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/.exec(photo.data);
-      if (!match) throw new Error("Use JPEG, PNG, WEBP or GIF photos.");
-      const binary = atob(match[2].replace(/\s/g, ""));
-      if (binary.length > 10485760) throw new Error("Maximum photo size is 10 MiB.");
-      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-      const metadata = clone(photo); delete metadata.data;
-      activePhotos++;
-      status("Gravando evidência privada…", "pending");
-      try {
-        const uploaded = await client.storage.from(CONFIG.bucket).upload(path, new Blob([bytes], {type: match[1]}), {
-          contentType: match[1], upsert: true
-        });
-        if (uploaded.error) throw uploaded.error;
-        const result = await client.from("modec_material_photos").upsert({
-          namespace, photo_id: String(photo.id), object_path: path, metadata, updated_by: user.id
-        }, { onConflict: "namespace,photo_id" });
-        if (result.error) throw result.error;
-        photoManifest = photoManifest.filter(row => !(row.namespace === namespace && row.photo_id === String(photo.id)));
-        photoManifest.push({namespace, photo_id: String(photo.id), object_path: path, metadata});
-        return photo;
-      } catch (error) {
-        lock("Evidência não confirmada: " + describe(error) + ". Não feche a página antes de verificar.", false);
-        throw error;
-      } finally {
-        activePhotos--;
-        if (phase === "ready") status(dirty() ? "Alterações pendentes" : "Salvo no Supabase · v" + revision, dirty() ? "pending" : "ok");
-      }
-    },
-    async get(namespace, id) {
-      evidencePath(namespace, id);
-      const result = await client.from("modec_material_photos")
-        .select("namespace,photo_id,metadata,object_path").eq("namespace", namespace).eq("photo_id", String(id)).maybeSingle();
-      if (result.error) throw result.error;
-      if (!result.data) return null; // Source backup contains references, not photo bytes.
-      const file = await client.storage.from(CONFIG.bucket).download(result.data.object_path);
-      if (file.error) throw file.error;
-      return Object.assign({}, result.data.metadata, { data: await readBlob(file.data) });
-    },
-    async remove(namespace, id) {
-      assertWritable();
-      const path = evidencePath(namespace, id);
-      // Remove the metadata reference; preserve the binary for controlled recovery.
-      const result = await client.from("modec_material_photos")
-        .delete().eq("namespace", namespace).eq("photo_id", String(id));
-      if (result.error) throw result.error;
-      photoManifest = photoManifest.filter(row => !(row.namespace === namespace && row.photo_id === String(id)));
-      return path;
-    },
-    async clear(namespace) {
-      assertWritable(); validNamespace(namespace);
-      const result = await client.from("modec_material_photos").delete().eq("namespace", namespace);
-      if (result.error) throw result.error;
-      photoManifest = photoManifest.filter(row => row.namespace !== namespace);
-    }
-  };
-  async function loadManifest() {
-    const rows = [];
-    for (let start = 0; ; start += 500) {
-      const result = await client.from("modec_material_photos").select("namespace,photo_id,object_path,metadata")
-        .order("namespace").order("photo_id").range(start, start + 499);
-      if (result.error) throw result.error;
-      rows.push(...result.data);
-      if (result.data.length < 500) break;
-    }
-    photoManifest = rows;
-  }
-  async function boot(session) {
-    if (started) return;
-    showGate("Autenticando e carregando a base compartilhada…");
-    user = null;
-    const checked = await client.auth.getUser();
-    if (checked.error || !checked.data.user) throw checked.error || new Error("Session not valid.");
-    user = checked.data.user;
-    // Only the validated Supabase user determines access, audit and recovery keys.
-    // The portal profile is display/re-entry information, never a server permission.
-    el("mcUser").textContent = (user.user_metadata?.full_name || user.user_metadata?.name || user.email || user.id)
-      + (user.email ? " · " + user.email : "");
-    el("mcIdentityWarning").hidden = true;
-    if (microsoftProfile && user.email
-        && microsoftProfile.email !== user.email.trim().toLowerCase()) {
-      el("mcIdentityWarning").hidden = false;
-      el("mcIdentityWarning").textContent = "Conta usada para os dados: " + user.email
-        + ". O perfil do portal usa outro e-mail ou alias; a autorização é sempre da conta validada no Supabase.";
-    }
-    const photo = el("mcUserPhoto");
-    const image = microsoftProfile?.photo || "";
-    let safeImage = /^data:image\/(jpeg|png|webp|gif);base64,/i.test(image);
-    if (!safeImage && image) { try { safeImage = new URL(image).protocol === "https:"; } catch (_) {} }
-    if (safeImage && (!user.email || microsoftProfile.email === user.email.trim().toLowerCase())) {
-      photo.src = image; photo.hidden = false;
-    } else photo.hidden = true;
-    cacheKey = "modec.material.supabase.recovery:" + CONFIG.url + ":" + user.id;
-    const remote = await readCloud();
-    validate(remote.payload);
-    payload = clone(remote.payload); revision = Number(remote.revision); acknowledged = JSON.stringify(payload);
-    // Never automatically publish pending recovery data over the shared cloud version.
-    let recovered;
-    try { recovered = JSON.parse(nativeStorage.getItem(cacheKey) || "null"); } catch (_) {}
-    if (recovered && recovered.pending && recovered.payload
-        && JSON.stringify(recovered.payload) !== acknowledged) {
-      try { nativeStorage.setItem(cacheKey + ":previous", JSON.stringify(recovered)); } catch (_) {}
-      exportObject(backupOf(recovered.payload, {
-        cloud: { url: CONFIG.url, revision: recovered.revision, confirmed: false, photosIncluded: false },
-        recovery: true, recoveredAt: recovered.savedAt
-      }), "modec_pending_recovery_" + Date.now() + ".json");
-      alert("Foi encontrado um rascunho local não confirmado. Um backup de recuperação foi baixado; ele NÃO foi aplicado à nuvem. A página carregará a versão compartilhada.");
-    }
-    await loadManifest();
+
+  async function boot() {
+    showGate("Perfil Microsoft encontrado. Carregando o programa sem consultar Supabase Auth…");
+    await initializeStorage();
+    const loaded = await readLocalRecord(), record = loaded.record;
+    if (record) {
+      if (record.owner !== owner) throw new Error("O perfil da base local não corresponde ao portal.");
+      ensureRevision(record, Number(record.revision));
+      payload = clone(record.payload); validatePayload(payload); revision = Number(record.revision);
+    } else { payload = emptyPayload(); revision = 0; }
+    photoMap = loaded.photos; acknowledged = JSON.stringify(payload);
+    photoVersion = 0; acknowledgedPhotoVersion = 0;
     phase = "ready"; started = true;
-    // Executing each classic script separately preserves original global bindings.
     for (const source of document.querySelectorAll('script[type="text/modec-script"]')) {
       const script = document.createElement("script");
       script.textContent = source.textContent;
       document.body.appendChild(script);
-      if (phase !== "ready") throw new Error("The original interface failed to initialize.");
+      if (initFailure || phase !== "ready")
+        throw initFailure || new Error("A interface não foi inicializada completamente.");
     }
-    el("mcApp").hidden = false;
-    hideGate();
-    status(dirty() ? "Alterações pendentes" : "Salvo no Supabase · v" + revision, dirty() ? "pending" : "ok");
-    cache();
+    el("mcApp").hidden = false; el("mcGate").hidden = true; el("mcApp").inert = false;
+    const source = payload.sourceBackup;
+    if (source && source.fileName) {
+      el("mcImportNotice").hidden = false;
+      el("mcImportNotice").textContent = "Backup importado: " + source.fileName
+        + ". Dados e fotografias disponíveis apenas neste navegador.";
+    }
+    await flush();
+    savedStatus();
+  }
+  async function connectMicrosoft(interactive = false) {
+    if (started) return;
+    if (!portalAvailable()) return;
+    const existing = readMicrosoftProfile();
+    if (!validProfile(existing)) {
+      const attempt = Number(sessionGet(ATTEMPT_KEY));
+      if (interactive || !Number.isFinite(attempt) || !attempt || Date.now() - attempt > 600000) {
+        sessionSet(ATTEMPT_KEY, Date.now());
+        return redirectToMicrosoft("login");
+      }
+      showGate("O portal retornou sem gdm_microsoft_profile. Confira o auth.html e o retorno para esta mesma origem e aba; clique para tentar novamente.", true);
+      return;
+    }
+    sessionRemove(ATTEMPT_KEY);
+    profile = {
+      id: typeof existing.id === "string" ? existing.id : "",
+      email: existing.email.trim().toLowerCase(),
+      displayName: existing.displayName.trim(),
+      photo: typeof existing.photo === "string" ? existing.photo : ""
+    };
+    owner = profile.email; showProfile();
+    await boot();
   }
   async function signOut() {
-    if (activePhotos) return alert("Aguarde a gravação das evidências.");
-    if (pending()) {
-      try { await flush(); if (localDirty()) throw new Error("Unqueued local changes."); }
-      catch (_) {
-        if (!confirm("Existem alterações não confirmadas. Baixar backup e sair sem aplicá-las?")) return;
-        downloadBackup();
+    if (operationBusy || activePhotos) return alert("Aguarde a operação em andamento.");
+    if (started) {
+      try {
+        if (phase === "ready") { queueSnapshots(); await flush(); }
+        if (pending() || mode === "memory") {
+          if (!confirm("Baixar um backup antes de sair? Os dados ainda não confirmados ou temporários não serão preservados ao fechar.")) return;
+          await downloadBackup();
+        }
+      } catch (_) {
+        if (!confirm("A gravação local não foi confirmada. Baixar um backup e sair?")) return;
+        await downloadBackup();
       }
     }
-    if (!portalCanRun()) return;
     phase = "leaving";
-    if (client) {
-      const result = await client.auth.signOut({ scope: "local" });
-      if (result.error) {
-        phase = started ? "error" : "microsoft";
-        return alert("Não foi possível encerrar a sessão: " + describe(result.error));
-      }
-    }
-    removeSessionValue(PROFILE_STORAGE_KEY);
-    removeSessionValue(PORTAL_ATTEMPT_KEY);
+    sessionRemove(PROFILE_STORAGE_KEY); sessionRemove(ATTEMPT_KEY);
     redirectToMicrosoft("logout");
   }
   async function poll() {
-    if (!started || phase !== "ready" || pending() || operationBusy || document.hidden || !navigator.onLine) return;
-    try {
-      const remote = await readCloud(false);
-      if (Number(remote.revision) !== revision)
-        lock("Outra sessão atualizou a base. Recarregue para trabalhar com a nova versão. Dados ainda digitados em formulários não são incluídos no backup.", true);
-    } catch (error) {
-      lock("A conexão ou autorização precisa ser confirmada. Tente novamente antes de editar. Detalhe: " + describe(error), false);
+    if (!started || phase !== "ready" || operationBusy || pending() || pollTask || document.hidden) return;
+    const current = readMicrosoftProfile();
+    if (!validProfile(current) || current.email.trim().toLowerCase() !== owner) {
+      lock("O perfil Microsoft desta aba foi encerrado ou alterado. Exporte um backup e entre novamente.", true);
+      return;
     }
+    if (mode === "memory") return;
+    pollTask = true;
+    try {
+      const loaded = await readLocalRecord();
+      ensureRevision(loaded.record, revision);
+    } catch (error) {
+      lock(/MODEC_LOCAL_VERSION_CONFLICT/.test(describe(error))
+        ? "Outra aba atualizou esta base local. Recarregue para trabalhar com a nova versão."
+        : "O armazenamento local não pôde ser lido. Exporte um backup antes de continuar. " + describe(error), true);
+    } finally { pollTask = false; }
   }
   window.ModecCloud = {
     storage, photos, flush, downloadBackup, restoreBackup, resetAll,
-    registerSnapshot(field, callback) { if (FIELDS.includes(field) && typeof callback === "function") snapshots[field] = callback; },
+    registerSnapshot(field, getter, setter) {
+      if (!FIELDS.includes(field) || typeof getter !== "function") return;
+      snapshots[field] = getter;
+      if (typeof setter === "function") setters[field] = setter;
+    },
     requireAccess() {
-      if (started && phase === "ready" && user) return true;
-      alert("É necessário o perfil Microsoft do portal e uma sessão autorizada no Supabase.");
+      if (started && phase === "ready" && profile) {
+        const current = readMicrosoftProfile();
+        if (validProfile(current) && current.email.trim().toLowerCase() === owner) return true;
+      }
+      alert("Entre pelo portal Microsoft para acessar o programa. Não é necessário autenticar no Supabase.");
       return false;
     }
   };
   el("mcMicrosoftLogin").addEventListener("click", async () => {
-    const button = el("mcMicrosoftLogin");
-    button.disabled = true;
     try { await connectMicrosoft(true); }
-    catch (error) { handleConnectionError(error); }
-    finally { button.disabled = false; }
+    catch (error) { handleError(error); }
   });
   el("mcMicrosoftSwitch").addEventListener("click", signOut);
-  el("mcSaveNow").addEventListener("click", () => flush().catch(() => {}));
-  el("mcBackupNow").addEventListener("click", downloadBackup);
-  el("mcSignOut").addEventListener("click", signOut);
   el("mcGateSignOut").addEventListener("click", signOut);
-  el("mcLocalBackup").addEventListener("click", downloadBackup);
-  el("mcRetry").addEventListener("click", () => {
-    if (activePhotos) return alert("Aguarde as operações de evidência.");
-    flush().catch(error => {
-      if (phase !== "locked") lock("A verificação não foi confirmada: " + describe(error), false);
-    });
+  el("mcSignOut").addEventListener("click", signOut);
+  el("mcBackupNow").addEventListener("click", () => downloadBackup().catch(handleError));
+  el("mcLocalBackup").addEventListener("click", () => downloadBackup().catch(handleError));
+  el("mcImportNow").addEventListener("click", () => el("restoreFile").click());
+  el("mcSaveNow").addEventListener("click", async () => {
+    try { queueSnapshots(); await flush(); }
+    catch (error) { if (phase !== "locked" && phase !== "error") alert(describe(error)); }
   });
+  el("mcRetry").addEventListener("click", () => flush().catch(() => {}));
   el("mcReload").addEventListener("click", () => {
-    if (!confirm("Recarregar descarta alterações não confirmadas e campos ainda não salvos. Baixe o backup primeiro, se necessário. Continuar?")) return;
-    location.reload();
+    if (confirm("Recarregar pode descartar alterações e campos não salvos. Exporte o backup antes, se necessário. Continuar?")) location.reload();
   });
-  window.addEventListener("beforeunload", event => {
-    cache();
-    if (pending() || operationBusy) { event.preventDefault(); event.returnValue = ""; }
-  });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) cache(); else poll(); });
-  window.addEventListener("online", () => { if (phase === "ready") poll(); });
-  window.addEventListener("offline", () => {
-    if (started) lock("Sem conexão. Edição pausada; nenhuma gravação offline será considerada confirmada. Baixe o backup e tente novamente quando a rede voltar.", false);
-  });
-  // Block late asynchronous legacy handlers from editing while the app is locked.
   document.addEventListener("click", event => {
     if (!started || phase !== "ready" || operationBusy) {
       if (!event.target.closest("#mcGate,#mcBarrier,#mcHeader")) {
@@ -18362,7 +18519,31 @@ function redirectToMicrosoft(action="login"){
       }
     }
   }, true);
-  setInterval(poll, 20000);
+  window.addEventListener("beforeunload", event => {
+    if (phase !== "leaving" && (pending() || operationBusy || (mode === "memory" && started))) {
+      event.preventDefault(); event.returnValue = "";
+    }
+  });
+  window.addEventListener("storage", event => {
+    if (mode === "localstorage" && event.key === localKey()) poll();
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  window.addEventListener("error", event => {
+    if (started && event.error) {
+      initFailure = event.error;
+      lock("Erro na interface. Exporte o backup e recarregue. " + describe(event.error), true);
+    }
+  });
+  const originalAlert = window.alert.bind(window);
+  window.alert = message => {
+    let text = String(message);
+    if (started && pending()
+        && /successfully|import completed|saved|registered|recorded|created|added|updated/i.test(text)
+        && !/could not|error|failed|invalid|cannot|incorrect|not saved|no changes/i.test(text)) {
+      text += "\n\nGravação local: aguarde o cabeçalho indicar “Salvo neste navegador”. Esta versão não sincroniza dados com o Supabase.";
+    }
+    return originalAlert(text);
+  };
   function initHeader() {
     const logo = el("mcLogo"), fallback = el("mcLogoFallback");
     const fail = () => { logo.hidden = true; fallback.hidden = false; };
@@ -18390,108 +18571,17 @@ function redirectToMicrosoft(action="login"){
     }
     size(); draw(0); addEventListener("resize", size);
   }
-  function handleConnectionError(error) {
+
+  function handleError(error) {
     if (started) {
       el("mcGate").hidden = true;
-      lock("Não foi possível confirmar a sessão/base. Baixe o backup e recarregue. Detalhe: " + describe(error), true);
-      return;
-    }
-    phase = "microsoft";
-    const detail = describe(error);
-    if (microsoftProfile) {
-      el("mcMicrosoftLogin").textContent = "Verificar autorização novamente";
-      showGate("Perfil Microsoft reconhecido como " + microsoftProfile.email
-        + ", mas o acesso ao Material Control não foi confirmado. O perfil do portal não substitui uma sessão válida do Supabase nem a autorização em modec_material_members. O administrador deve conferir a integração do portal com o backend e as permissões existentes. Nenhuma permissão foi relaxada. Detalhe: " + detail, true);
-      status("Perfil Microsoft presente · dados não autorizados", "error");
-    } else {
-      el("mcMicrosoftLogin").textContent = "Entrar com Microsoft";
-      showGate("Não foi possível concluir a entrada. Confira o auth.html ao lado desta página, o parâmetro return_to e o armazenamento do perfil na mesma origem e aba. Detalhe: " + detail, true);
-      status("Entrada Microsoft não confirmada", "error");
-    }
+      lock("Não foi possível concluir a operação local. Exporte o backup e recarregue. " + describe(error), true);
+    } else showGate("Não foi possível abrir o programa. " + describe(error)
+      + " O login é feito pelo auth.html existente; Supabase Auth não é consultado.", true);
   }
-  async function connectMicrosoft(interactive = false) {
-    if (started) {
-      el("mcGate").hidden = true;
-      return;
-    }
-    if (!portalCanRun()) return;
-    const profile = readMicrosoftProfile();
-    if (!validPortalProfile(profile)) {
-      microsoftProfile = null;
-      phase = "microsoft";
-      el("mcMicrosoftLogin").textContent = "Entrar com Microsoft";
-      if (interactive || !recentAttempt(PORTAL_ATTEMPT_KEY)) {
-        saveSessionValue(PORTAL_ATTEMPT_KEY, Date.now());
-        return redirectToMicrosoft("login");
-      }
-      showGate("O portal retornou sem o perfil gdm_microsoft_profile esperado. Confira se o auth.html aceita return_to e devolve à mesma origem e aba. Clique para tentar novamente.", true);
-      status("Aguardando perfil Microsoft", "error");
-      return;
-    }
-    removeSessionValue(PORTAL_ATTEMPT_KEY);
-    microsoftProfile = {
-      id: typeof profile.id === "string" ? profile.id : "",
-      email: profile.email.trim().toLowerCase(),
-      displayName: profile.displayName.trim(),
-      photo: typeof profile.photo === "string" ? profile.photo : ""
-    };
-    el("mcUser").textContent = microsoftProfile.displayName + " · " + microsoftProfile.email;
-    showGate("Perfil Microsoft reconhecido. Confirmando a autorização existente para os dados…");
-    status("Perfil Microsoft presente · verificando dados", "pending");
-    el("mcMicrosoftLogin").textContent = "Verificar autorização novamente";
-    if (!client) throw new Error("A biblioteca Supabase não foi carregada.");
-    const result = await client.auth.getSession();
-    if (result.error) throw result.error;
-    if (!result.data.session) {
-      showGate("O login do portal foi reconhecido, mas não há sessão autorizada no Supabase deste projeto. html2.txt fornece apenas o perfil do navegador, não uma credencial para este banco. O portal/backend precisa fornecer a sessão compatível com as políticas existentes. Não será iniciado outro login nem liberado acesso anônimo.", true);
-      status("Microsoft reconhecido · falta autorização dos dados", "error");
-      return;
-    }
-    await boot(result.data.session);
-  }
-  async function initialize() {
-    initHeader();
-    if (!window.supabase || !window.supabase.createClient) {
-      if (!validPortalProfile(readMicrosoftProfile())) {
-        await connectMicrosoft(false);
-        return;
-      }
-      showGate("O perfil Microsoft existe, mas a biblioteca Supabase não foi carregada. Verifique acesso à internet e às bibliotecas CDN. Recarregue a página.", true);
-      status("Biblioteca indisponível", "error"); return;
-    }
-    try { nativeStorage.removeItem("modec-material-auth-v1"); } catch (_) {}
-    client = window.supabase.createClient(CONFIG.url, CONFIG.key, {
-      auth: {
-        persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
-        flowType: "pkce", storage: nativeStorage
-      }
-    });
-    client.auth.onAuthStateChange((event, session) => {
-      if (started && phase !== "leaving"
-          && (event === "SIGNED_OUT" || (!session && event !== "INITIAL_SESSION"))) {
-        setTimeout(() => lock("Sessão Microsoft/Supabase encerrada. Baixe seu backup e entre novamente.", true), 0);
-      }
-    });
-    try { await connectMicrosoft(false); }
-    catch (error) { handleConnectionError(error); }
-  }
-  // Catch errors from dynamically executed original scripts instead of showing partial data.
-  window.addEventListener("error", event => {
-    if (started && phase === "ready" && event.error) {
-      lock("Erro na interface. Baixe o backup e recarregue. Detalhe: " + String(event.error.message || event.error), true);
-    }
-  });
-  const originalAlert = window.alert.bind(window);
-  window.alert = message => {
-    let text = String(message);
-    if (started && pending()
-        && /successfully|import completed|saved|registered|recorded|created|added|updated/i.test(text)
-        && !/could not|error|failed|invalid|cannot|incorrect|not saved|no changes/i.test(text)) {
-      text += "\n\nSupabase: alteração ainda não confirmada. Considere concluída somente quando o cabeçalho indicar “Salvo no Supabase”.";
-    }
-    return originalAlert(text);
-  };
-  initialize().catch(handleConnectionError);
+  initHeader();
+  setInterval(poll, 20000);
+  connectMicrosoft(false).catch(handleError);
 })();
 </script></body>
 </html>
