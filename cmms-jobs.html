@@ -543,9 +543,32 @@ async function openProjectFile(file,mode="all"){
     }
    }
    const mergedJobBase={...current.jobs,rows:mergedJobs};
-   const currentTagIds=new Map(current.tags.rows.map(row=>[String(getField(current.tags,row,"Tag_Number")).trim().toLowerCase(),row.id]));
-   const incomingTagNumbers=new Map(incoming.tags.rows.map(row=>[row.id,String(getField(incoming.tags,row,"Tag_Number")).trim().toLowerCase()]));
-   const tagIdMap=new Map();for(const [incomingId,tagNumber] of incomingTagNumbers){const currentId=currentTagIds.get(tagNumber);if(currentId)tagIdMap.set(incomingId,currentId);}
+   // Match TAGs by exact normalized number first. Some discipline backups carry
+   // the legacy "MGDM-" prefix while the shared global TAG base stores the same
+   // identifier without it (e.g. MGDM-ADM-BAT-2400A vs ADM-BAT-2400A).
+   // The fallback is accepted only when it resolves to exactly one global TAG.
+   const normalizeTagNumber=value=>String(value??"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+   const tagAlias=value=>{const key=normalizeTagNumber(value);return key.startsWith("MGDM")?key.slice(4):key;};
+   const currentTagIds=new Map(),currentTagAliases=new Map();
+   for(const row of current.tags.rows){
+    const number=getField(current.tags,row,"Tag_Number"),exact=normalizeTagNumber(number),alias=tagAlias(number);
+    if(exact&&!currentTagIds.has(exact))currentTagIds.set(exact,row.id);
+    if(alias){if(!currentTagAliases.has(alias))currentTagAliases.set(alias,[]);currentTagAliases.get(alias).push(row.id);}
+   }
+   const incomingTagNumbers=new Map(incoming.tags.rows.map(row=>[row.id,getField(incoming.tags,row,"Tag_Number")]));
+   const tagIdMap=new Map(),unmatchedIncomingTags=[],ambiguousIncomingTags=[];
+   for(const [incomingId,tagNumber] of incomingTagNumbers){
+    const exact=normalizeTagNumber(tagNumber),alias=tagAlias(tagNumber);
+    let currentId=exact?currentTagIds.get(exact):null;
+    if(!currentId&&alias){
+     const candidates=[...new Set(currentTagAliases.get(alias)||[])];
+     if(candidates.length===1)currentId=candidates[0];
+     else if(candidates.length>1){ambiguousIncomingTags.push(String(tagNumber));continue;}
+    }
+    if(currentId)tagIdMap.set(incomingId,currentId);else unmatchedIncomingTags.push(String(tagNumber));
+   }
+   if(ambiguousIncomingTags.length)throw Error(`The following incoming TAG numbers match more than one TAG in the current global base after removing the optional MGDM- prefix: ${ambiguousIncomingTags.slice(0,10).join(", ")}${ambiguousIncomingTags.length>10?` (+${ambiguousIncomingTags.length-10} more)`:""}. No data was changed.`);
+   if(unmatchedIncomingTags.length)throw Error(`${unmatchedIncomingTags.length} TAG(s) from the backup do not exist in the current global TAG base. Examples: ${unmatchedIncomingTags.slice(0,10).join(", ")}. Update the global TAG base first. No data was changed.`);
    const {data:cloudLinks,error:cloudLinksError}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").eq("discipline",scope);
    if(cloudLinksError)throw cloudLinksError;
    const linkMap=new Map((cloudLinks||[]).map(link=>[link.job_id+"\u0000"+link.tag_id,{discipline:scope,jobId:link.job_id,tagId:link.tag_id,createdAt:link.created_at||"",reviewer:link.reviewer||"",reviewStatus:link.review_status||"Draft",reviewedAt:link.reviewed_at||"",note:link.note||""}]));
