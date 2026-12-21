@@ -139,7 +139,7 @@ footer{padding:20px;color:#718791;text-align:center}
 #mcLocalNotice{padding:9px 24px;background:#eaf3fb;color:#244d71;font-size:12px;line-height:1.5}
 #mcImportNotice{padding:9px 24px;background:#e4f5ea;color:#155937;font-size:12px;line-height:1.5}
 #mcImportNow{border-color:#73a8ca!important}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script></head>
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script><style>#mcGateMessage,#mcBarrierMessage{white-space:pre-line}</style></head>
 <body>
 <header id="mcHeader">
 <canvas aria-hidden="true" id="mcHeaderCanvas"></canvas>
@@ -18051,11 +18051,96 @@ ${createHTMLTable(
       throw new Error("O perfil do portal mudou.");
     }
   }
+  function connectionFailure(code,message) {
+    const error=new Error(message);
+    error.code=code; error.modecStage="cloud";
+    return error;
+  }
+  function explainCloudStatus(diagnostic,detail="") {
+    if(!isRecord(diagnostic)) {
+      return "A API não forneceu exatamente um registro main visível. "
+        +"Isso pode ser ausência do registro ou bloqueio por RLS, não falha do login Microsoft.\n"
+        +"Execute 03_MODEC_Reparo_e_Diagnostico_SQL.txt no mesmo projeto consultado pelo HTML; "
+        +"o script não apaga dados nem muda a configuração de acesso."
+        +(detail ? "\nDetalhe da API: "+detail : "");
+    }
+    if(diagnostic.schema_present===false) {
+      return "O esquema esperado está incompleto no projeto consultado.\n"
+        +"Objetos ausentes: "+(diagnostic.missing_objects || []).join(", ")
+        +".\nConfira se o SQL foi executado no MESMO projeto indicado abaixo. "
+        +"Não reimporte nem limpe a base antes dessa verificação.";
+    }
+    if(Number(diagnostic.state_rows)>1) {
+      return "A tabela devolve mais de um registro id=main. "
+        +"Isso não corresponde à estrutura fornecida. Verifique a integridade da tabela; "
+        +"não exclua registros automaticamente.";
+    }
+    if(diagnostic.state_present===false) {
+      return "O servidor confirmou que o registro compartilhado id=main está ausente.\n"
+        +"Execute 03_MODEC_Reparo_e_Diagnostico_SQL.txt: ele cria esse registro apenas se não existir, "
+        +"sem substituir dados ou anexos existentes.";
+    }
+    if(diagnostic.settings_present===false) {
+      return "O servidor confirmou que a linha de configuração id=true está ausente.\n"
+        +"Verifique a instalação no projeto correto. A revisão não cria nem ativa permissões automaticamente.";
+    }
+    if(diagnostic.server_access===false) {
+      return "O registro main existe, mas a regra do servidor não autoriza esta requisição.\n"
+        +"Valores retornados pelo próprio banco: anonymous_enabled="+String(diagnostic.anonymous_enabled)
+        +"; papel da API="+String(diagnostic.request_role || "não informado")+".\n"
+        +(diagnostic.access_check_error
+          ? "Falha ao avaliar a regra: "+diagnostic.access_check_error+".\n" : "")
+        +"Compare esses valores com a configuração que você aplicou no mesmo projeto. "
+        +"Não é necessário refazer o login Microsoft. Nenhuma permissão foi alterada pelo HTML.";
+    }
+    if(diagnostic.table_select_granted===false) {
+      return "O registro main existe e a regra de acesso o permite, mas falta permissão SELECT "
+        +"para o papel "+String(diagnostic.request_role)+".\n"
+        +"Confira os GRANTs do SQL original. O diagnóstico não amplia permissões.";
+    }
+    if(diagnostic.access_function_executable===false) {
+      return "Falta permissão EXECUTE na função modec_mc_can_access() para o papel "
+        +String(diagnostic.request_role)+". Confira os GRANTs do SQL original.";
+    }
+    if(diagnostic.read_policy_present===false) {
+      return "O registro main existe, mas não foi encontrada uma política permissiva de leitura "
+        +"aplicável ao papel "+String(diagnostic.request_role)+". Confira as políticas RLS da tabela.";
+    }
+    return "O banco confirmou que main existe e a função de acesso o permite, "
+      +"mas a consulta direta ainda não enxergou esse registro.\n"
+      +"Verifique políticas RLS adicionais/restritivas, permissões e o cache de esquema da API. "
+      +"A última consulta do script de diagnóstico ajuda a identificar a divergência."
+      +(detail ? "\nDetalhe da API: "+detail : "");
+  }
+  async function diagnoseCloudRead(detail="") {
+    let diagnostic=null,diagnosticError="";
+    try {
+      const check=await client.rpc("modec_mc_connection_status");
+      if(check.error) diagnosticError=describe(check.error);
+      else diagnostic=check.data;
+    }catch(error){diagnosticError=describe(error);}
+    const message=explainCloudStatus(diagnostic,detail)
+      +"\nProjeto consultado: "+CONFIG.url
+      +(diagnosticError ? "\nDiagnóstico adicional não disponível: "+diagnosticError
+        +". Execute o script de diagnóstico neste projeto e aguarde alguns segundos." : "");
+    return connectionFailure("MODEC_CLOUD_READ_DIAGNOSTIC",message);
+  }
   async function readCloud(withPayload = true) {
     const result = await client.from("modec_mc_state")
       .select(withPayload ? "payload,revision,file_revision,updated_at,updated_by" : "revision,file_revision")
-      .eq("id",CONFIG.workspace).single();
-    if (result.error || !result.data) throw result.error || new Error("MODEC_ACCESS_DENIED");
+      .eq("id",CONFIG.workspace).maybeSingle();
+    if(result.error) {
+      const code=String(result.error.code || "");
+      if(["PGRST116","PGRST205","42P01","42501"].includes(code)
+          || /Cannot coerce|permission denied|row.level|schema cache/i.test(describe(result.error))) {
+        throw await diagnoseCloudRead(describe(result.error));
+      }
+      throw connectionFailure(code || "MODEC_CLOUD_REQUEST_FAILED",
+        "Não foi possível concluir a leitura do Supabase. "
+        +"Confira conexão/rede e o projeto consultado: "+CONFIG.url
+        +".\nDetalhe da API: "+describe(result.error));
+    }
+    if(!result.data) throw await diagnoseCloudRead();
     return result.data;
   }
   async function loadManifest() {
@@ -18598,7 +18683,10 @@ ${createHTMLTable(
     }
   };
   el("mcMicrosoftLogin").addEventListener("click",async()=>{
+    const button=el("mcMicrosoftLogin");
+    button.disabled=true;
     try {await connectMicrosoft(true);} catch(error){handleError(error);}
+    finally {button.disabled=false;}
   });
   el("mcMicrosoftSwitch").addEventListener("click",signOut);
   el("mcSignOut").addEventListener("click",signOut);
@@ -18690,11 +18778,18 @@ ${createHTMLTable(
 
 
   function handleError(error) {
-    if(started){el("mcGate").hidden=true;lock("Não foi possível confirmar a base. Exporte a recuperação e recarregue. "+describe(error),true);return;}
-    showGate("Execute 01_MODEC_Supabase_Compartilhado_SQL.txt no projeto configurado. "
-      +"O acesso sem Supabase Auth vem DESATIVADO: somente após aprovação da TI, ative anonymous_enabled no SQL. "
-      +"Essa ativação permite acesso à base/anexos a qualquer pessoa com a chave pública; não valida uma conta Microsoft. "
-      +"O perfil do portal apenas controla esta interface. Detalhe: "+describe(error),true);
+    if(started){
+      el("mcGate").hidden=true;
+      lock("Não foi possível confirmar a base. Exporte a recuperação antes de recarregar.\n"+describe(error),conflict(error));
+      return;
+    }
+    const existing=readMicrosoftProfile();
+    const hasProfile=validProfile(existing);
+    el("mcMicrosoftLogin").textContent=hasProfile ? "Tentar conexão com Supabase" : "Entrar com Microsoft";
+    const introduction=hasProfile
+      ? "O perfil Microsoft de "+existing.displayName+" já foi reconhecido. Não é necessário refazer o login.\n\n"
+      : "A entrada não foi concluída.\n\n";
+    showGate(introduction+describe(error),true);
   }
   initHeader();
   setInterval(()=>syncCloud().catch(()=>{}),10000);
