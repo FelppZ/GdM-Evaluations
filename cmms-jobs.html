@@ -1178,7 +1178,7 @@ async function startCloudApp(){
   else throw Error("The administrator has not published the JOB/TAG source base yet.");
  }
  S={...S,links:[],reviewer:USER_PROFILE.displayName,selectedJob:""};
- if(IS_ADMIN){const cleanup=await permanentlyRemoveDeprecatedDisciplines();if(cleanup?.removedJobs)console.info("Removed deprecated disciplines and JOBs:",cleanup);}\n indexBases();
+ if(IS_ADMIN){const cleanup=await permanentlyRemoveDeprecatedDisciplines();if(cleanup?.removedJobs)console.info("Removed deprecated disciplines and JOBs:",cleanup);} indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(IS_ADMIN&&!disciplines.includes("Onshore"))disciplines.push("Onshore");
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
  let discipline=savedDiscipline(USER_PROFILE.email);
