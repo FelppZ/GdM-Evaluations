@@ -479,29 +479,68 @@ async function openEditJobDialog(jobId){
   dlg.showModal();
 }
 const CMMS_TOUR_STEPS=[
- {title:"Welcome to JOB × TAG Evaluation",body:"This guided tour explains how to assess applicability by linking the correct equipment TAGs to a maintenance JOB. You can reopen this tour at any time from the Help button."},
- {title:"1. Choose a discipline",body:"Use the discipline selector to open the relevant maintenance discipline. The JOB list will show the records available for that discipline."},
- {title:"2. Find the JOB",body:"Search by JOB code or description. Review the revision, frequency, family and status before evaluating applicability."},
- {title:"3. Open TAG evaluation",body:"Select “Add TAGs” on the JOB you are assessing. The TAG evaluation window opens with the equipment hierarchy and available filters."},
- {title:"4. Filter and inspect TAGs",body:"Use search and filters such as validation, location, function, level and system. Expand the hierarchy to inspect equipment and child TAGs."},
- {title:"5. Select applicable TAGs",body:"Select only TAGs that are applicable to the JOB. Check the TAG number, description, validation and SAP information. Do not select a TAG solely because its name looks similar."},
- {title:"6. Confirm the links",body:"Review your selection and click “Link selected”. Confirm the operation. Existing links are not duplicated."},
- {title:"7. Review and record the assessment",body:"Expand the JOB to review linked TAGs. Record the reviewer and complete the review workflow where available. Use the All Links view to audit associations."},
- {title:"8. Correct mistakes",body:"You can remove an incorrect association from the JOB. Use Undo immediately after a link change when available. Removing a link does not delete the TAG from the source base."},
- {title:"Tour complete",body:"You are ready to perform JOB × TAG evaluations. Apply the same checks consistently and escalate uncertain applicability to the responsible discipline authority."}
+ {title:"Welcome",body:"Follow the highlighted area. When you see “Click here”, click it and the tour moves on by itself."},
+ {sel:"#changeDiscipline",title:"Check your discipline",body:"Make sure the right discipline is open. Use this button only if you need to change it, then press Next."},
+ {sel:"#jobSearch",title:"Find the JOB",body:"Type the JOB code or description in this box, then press Next."},
+ {sel:"#jobList [data-toggle-job]",go:"click",title:"Open the JOB",body:"Click the JOB row to see the TAGs already linked."},
+ {sel:"#jobList [data-job]",go:"click",title:"Add TAGs",body:"Click the green “Add TAGs” button."},
+ {sel:"#tagSearch",title:"Search the TAG",body:"Type a TAG, description or SAP number, then press Next."},
+ {sel:"#tagBody input[data-tag]",go:"change",title:"Select the TAG",body:"Tick the box of each applicable TAG. Practising? Just press Next."},
+ {sel:"#reviewer",title:"Responsible person",body:"Type your name here, then press Next."},
+ {sel:"#linkSelected",go:"click",title:"Link the TAGs",body:"Click “Link selected TAGs”. If it is greyed out, tick a TAG first."},
+ {sel:"#confirmOK",go:"click",title:"Confirm",body:"Click “Confirm” to save a real link, or “Cancel” if you are only practising."},
+ {sel:'[data-mode="linked"]',go:"click",title:"Check the result",body:"Click “Linked TAGs” to review what is linked to this JOB."},
+ {sel:"#closeTags",go:"click",title:"Close the window",body:"Click × to return to the JOB list."},
+ {sel:"#undoBtn",title:"Made a mistake?",body:"“Undo” reverses your last link change. You don’t need to click it now."},
+ {sel:"#allLinksBtn",title:"Audit all links",body:"“All links” shows every JOB × TAG association."},
+ {sel:"#exportBtn",title:"Export",body:"“Export Excel” downloads your links."},
+ {title:"Tour complete",body:"You can reopen it any time with “? Help / Tour”."}
 ];
-let cmmsTourIndex=0;
+let cmmsTourIndex=0,cmmsTour=null;
 function showCmmsTour(index=0){
  cmmsTourIndex=Math.max(0,Math.min(index,CMMS_TOUR_STEPS.length-1));
- let dlg=document.getElementById("cmmsGuidedTour");
- if(!dlg){dlg=document.createElement("dialog");dlg.id="cmmsGuidedTour";dlg.className="simple-window";dlg.style.width="min(560px,92vw)";document.body.append(dlg);}
- const step=CMMS_TOUR_STEPS[cmmsTourIndex],pct=Math.round((cmmsTourIndex+1)/CMMS_TOUR_STEPS.length*100);
- dlg.innerHTML=`<div class="row between"><span class="small muted">GUIDED TOUR • ${cmmsTourIndex+1} / ${CMMS_TOUR_STEPS.length}</span><button class="iconbtn" id="tourClose" aria-label="Close tour">×</button></div><div style="height:5px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0 20px"><div style="height:100%;width:${pct}%;background:var(--green);transition:width .2s"></div></div><h2>${step.title}</h2><p style="line-height:1.65">${step.body}</p><div class="modal-actions"><button class="btn" id="tourSkip">Exit tour</button><button class="btn" id="tourBack" ${cmmsTourIndex===0?"disabled":""}>Back</button><button class="btn green" id="tourNext">${cmmsTourIndex===CMMS_TOUR_STEPS.length-1?"Finish":"Next"}</button></div>`;
- if(!dlg.open)dlg.showModal();
- dlg.querySelector("#tourClose").onclick=()=>dlg.close();dlg.querySelector("#tourSkip").onclick=()=>dlg.close();
- dlg.querySelector("#tourBack").onclick=()=>showCmmsTour(cmmsTourIndex-1);
- dlg.querySelector("#tourNext").onclick=()=>{if(cmmsTourIndex===CMMS_TOUR_STEPS.length-1){localStorage.setItem("modec_cmms_tour_seen_v1","1");dlg.close();}else showCmmsTour(cmmsTourIndex+1);};
- dlg.addEventListener("close",()=>{if(cmmsTourIndex===CMMS_TOUR_STEPS.length-1)localStorage.setItem("modec_cmms_tour_seen_v1","1");},{once:true});
+ if(!cmmsTour){
+  const ring=document.createElement("div"),box=document.createElement("div");
+  ring.popover=box.popover="manual";
+  ring.style.cssText="position:fixed;inset:auto;margin:0;padding:0;background:transparent;border:3px solid var(--green);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;overflow:visible";
+  box.style.cssText="position:fixed;inset:auto;margin:0;width:min(330px,92vw);box-sizing:border-box;padding:16px;background:#fff;color:#14202b;border:2px solid var(--green);border-radius:10px;line-height:1.5";
+  box.setAttribute("role","dialog");box.setAttribute("aria-live","polite");
+  cmmsTour={ring,box,timer:setInterval(placeCmmsTour,200)};
+  document.addEventListener("click",cmmsTourAction,true);document.addEventListener("change",cmmsTourAction,true);
+ }
+ const s=CMMS_TOUR_STEPS[cmmsTourIndex],last=cmmsTourIndex===CMMS_TOUR_STEPS.length-1;
+ cmmsTour.box.innerHTML=`<small>Step ${cmmsTourIndex+1} of ${CMMS_TOUR_STEPS.length}</small><h3 style="margin:4px 0">${s.go?"👉 Click here: ":""}${s.title}</h3><p style="margin:6px 0">${s.body}</p><p data-hint style="margin:6px 0;font-weight:600" hidden>This item is not on screen yet. Do the previous step (or close the open window), or press Next.</p><div class="modal-actions"><button class="btn sm" data-t="exit">Exit</button><button class="btn sm" data-t="back" ${cmmsTourIndex?"":"disabled"}>Back</button><button class="btn sm green" data-t="next">${last?"Finish":"Next"}</button></div>`;
+ cmmsTour.box.querySelector('[data-t="exit"]').onclick=endCmmsTour;
+ cmmsTour.box.querySelector('[data-t="back"]').onclick=()=>showCmmsTour(cmmsTourIndex-1);
+ cmmsTour.box.querySelector('[data-t="next"]').onclick=()=>last?endCmmsTour():showCmmsTour(cmmsTourIndex+1);
+ cmmsTour.scrolled=false;placeCmmsTour();
+}
+function cmmsTourAction(e){
+ const s=CMMS_TOUR_STEPS[cmmsTourIndex],i=cmmsTourIndex;
+ if(s.go===e.type&&e.target.closest&&e.target.closest(s.sel))setTimeout(()=>{if(cmmsTour&&cmmsTourIndex===i)showCmmsTour(i+1);},250);
+}
+function placeCmmsTour(){
+ if(!cmmsTour)return;
+ const {ring,box}=cmmsTour,s=CMMS_TOUR_STEPS[cmmsTourIndex];
+ const top=["confirmWindow","tagWindow"].map(id=>document.getElementById(id)).find(d=>d&&d.open)||[...document.querySelectorAll("dialog[open]")].pop();
+ let el=s.sel?document.querySelector(s.sel):null;
+ if(el&&(!el.getClientRects().length||(top&&!top.contains(el))))el=null;
+ const host=top||document.body;
+ for(const n of [ring,box]){if(n.parentNode!==host){if(n.matches(":popover-open"))n.hidePopover();host.append(n);}if(!n.matches(":popover-open"))n.showPopover();}
+ box.querySelector("[data-hint]").hidden=!s.sel||!!el;
+ if(el&&!cmmsTour.scrolled){el.scrollIntoView({block:"center"});cmmsTour.scrolled=true;}
+ const r=el?el.getBoundingClientRect():null;
+ Object.assign(ring.style,r?{left:r.left-6+"px",top:r.top-6+"px",width:r.width+6+"px",height:r.height+6+"px"}:{left:"50%",top:"50%",width:"0px",height:"0px"});
+ const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;
+ let x=(W-w)/2,y=(H-h)/2;
+ if(r){x=Math.min(Math.max(8,r.left),W-w-8);y=r.bottom+14;if(y+h>H-8)y=r.top-h-14;if(y<8){y=H-h-8;x=r.left>w+16?8:W-w-8;}}
+ box.style.left=x+"px";box.style.top=y+"px";
+}
+function endCmmsTour(){
+ if(!cmmsTour)return;
+ clearInterval(cmmsTour.timer);cmmsTour.ring.remove();cmmsTour.box.remove();cmmsTour=null;
+ document.removeEventListener("click",cmmsTourAction,true);document.removeEventListener("change",cmmsTourAction,true);
+ localStorage.setItem("modec_cmms_tour_seen_v1","1");
 }
 
 function renderJobs(updated=""){
@@ -1139,7 +1178,7 @@ async function startCloudApp(){
   else throw Error("The administrator has not published the JOB/TAG source base yet.");
  }
  S={...S,links:[],reviewer:USER_PROFILE.displayName,selectedJob:""};
- if(IS_ADMIN){const cleanup=await permanentlyRemoveDeprecatedDisciplines();if(cleanup?.removedJobs)console.info("Removed deprecated disciplines and JOBs:",cleanup);} indexBases();
+ if(IS_ADMIN){const cleanup=await permanentlyRemoveDeprecatedDisciplines();if(cleanup?.removedJobs)console.info("Removed deprecated disciplines and JOBs:",cleanup);}\n indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(IS_ADMIN&&!disciplines.includes("Onshore"))disciplines.push("Onshore");
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
  let discipline=savedDiscipline(USER_PROFILE.email);
