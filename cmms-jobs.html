@@ -279,7 +279,7 @@ function parentPath(path){const i=path.lastIndexOf(" | ");return i<0?"":path.sli
 function canonicalPath(path){return String(path).split("|").map(x=>x.trim()).join(" | ");}
 function checkBase(base,kind){
 if(!base||!Array.isArray(base.headers)||!Array.isArray(base.rows))throw Error("Invalid base: headers or rows are missing.");
-const req=kind==="jobs"?["Job Description"]:["Tag_Number","SAP_Function_No","Tag_Description","Validation_Status"];
+const req=kind==="jobs"?["Job Description"]:["Tag_Number","SAP_Function_No","Tag_Description","HierarchyPath","Validation_Status"];
 for(const h of req)if(!base.headers.includes(h))throw Error(`The ${kind==="jobs"?"JOB":"TAG"} base does not contain column ${h}.`);
 if(!base.rows.length)throw Error("The base contains no usable records.");
 const seen=new Set();
@@ -330,7 +330,7 @@ async function permanentlyRemoveDeprecatedDisciplines(){
 function indexBases(){
 checkBase(B.jobs,"jobs");checkBase(B.tags,"tags");
 J=B.jobs.rows.map(r=>{const f=n=>getField(B.jobs,r,n);return {...r,description:f("Job Description"),code:jobCode(f("Job Description")),revision:f("Revision"),status:f("JD Document Status"),family:f("Family"),type:f("Type"),frequency:f("Frequency (0-1/2-3/4-5)"),discipline:String(f("Discipline")||"").trim(),template:f("History Template"),htRevision:f("HT Revision"),cancelled:norm(f("JD Document Status")).includes("cancel"),search:norm(r.v.join(" "))};});
-T=B.tags.rows.map(r=>{const f=n=>getField(B.tags,r,n),tag=f("Tag_Number"),sap=String(f("SAP_Function_No")||"").trim(),path=sap?canonicalPath(sap)+" | "+tag:"["+tag+"]";return {...r,tag,sap,description:f("Tag_Description"),path,parent:parentPath(path),validation:f("Validation_Status"),ctr:f("CTR_Status"),location:f("Location_Code"),locationName:f("Location Name"),func:f("Function_Class"),level:f("AH Level"),system:f("System / Subsys"),isHeader:norm(f("Validation_Status")).includes("header"),search:norm(r.v.join(" "))};});
+T=B.tags.rows.map(r=>{const f=n=>getField(B.tags,r,n),path=canonicalPath(f("HierarchyPath"))||"["+f("Tag_Number")+"]";return {...r,tag:f("Tag_Number"),sap:f("SAP_Function_No"),description:f("Tag_Description"),path,parent:parentPath(path),validation:f("Validation_Status"),ctr:f("CTR_Status"),location:f("Location_Code"),locationName:f("Location Name"),func:f("Function_Class"),level:f("AH Level"),system:f("System / Subsys"),isHeader:norm(f("Validation_Status")).includes("header"),search:norm(r.v.join(" "))};});
 JM=new Map(J.map(j=>[j.id,j]));TM=new Map(T.map(t=>[t.id,t]));PM=new Map();CH=new Map();
 for(const t of T){if(!PM.has(t.path))PM.set(t.path,t);if(!CH.has(t.parent))CH.set(t.parent,[]);CH.get(t.parent).push(t);}
 if(!JM.has(S.selectedJob))S.selectedJob=J[0]?.id||"";
@@ -1054,7 +1054,7 @@ const sheets=[...workbook.getElementsByTagNameNS("*","sheet")].map(e=>({name:e.g
 let shared=[],zeros=[];
 if(zip.files.has("xl/sharedStrings.xml"))shared=parseSharedStrings(await zip.read("xl/sharedStrings.xml"));
 if(zip.files.has("xl/styles.xml"))zeros=zeroFormats(await zip.read("xl/styles.xml"));
-const req=kind==="jobs"?["Job Description"]:["Tag_Number","SAP_Function_No","Tag_Description","Validation_Status"];
+const req=kind==="jobs"?["Job Description"]:["Tag_Number","SAP_Function_No","Tag_Description","HierarchyPath","Validation_Status"];
 const preferred=kind==="jobs"?"Export":"AH - GDM CMMS";sheets.sort((a,b)=>(a.name===preferred?-1:b.name===preferred?1:0));
 for(const sheet of sheets){
 if(!sheet.target)continue;const target=normalizeZipPath(sheet.target.startsWith("/")?sheet.target.slice(1):"xl/"+sheet.target);if(!zip.files.has(target))continue;
