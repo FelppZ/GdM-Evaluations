@@ -2,7 +2,7 @@
 
 <html lang="en">
 <head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>JOB × TAG Link Studio | MODEC — v4</title>
+<title>CMMS EVALUATION | GDM</title>
 <style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#dce2e8;--green:#00bf63;--green2:#009e52;--blue:#2563eb;--dark:#0b0f19;--ease:cubic-bezier(.2,.8,.2,1);--font:"Bahnschrift Light","Segoe UI",Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:#f8fafc;color:var(--ink);font:14px var(--font)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}input,select,textarea{padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);cursor:pointer}button{transition:background .2s,transform .2s,box-shadow .2s}h1,h2,h3,p{margin-top:0}.hidden,[hidden]{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.mono{font-family:Consolas,"Courier New",monospace}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.fill{flex:1;min-width:160px}.full{width:100%}.btn{border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);padding:9px 14px;display:inline-flex;gap:7px;align-items:center;justify-content:center}.btn:hover{background:#f1f5f9;transform:translateY(-1px)}.btn.green{background:var(--green);border-color:var(--green);color:white}.btn.green:hover{background:var(--green2);box-shadow:0 5px 12px #00bf6326}.btn.blue{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{color:#dc2626}.btn.sm{font-size:12px;padding:6px 10px}.iconbtn{border:0;background:none;font-size:21px;padding:4px 8px;border-radius:6px}.iconbtn:hover{background:#f1f5f9}.label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:6px}.empty{text-align:center;color:var(--muted);padding:30px 18px}.pill{border-radius:99px;font-size:11px;padding:3px 8px;background:#eff6ff;color:#1d4ed8}.pill.cancelled{background:#fff1f2;color:#b91c1c}
@@ -181,7 +181,7 @@ aside{transition:width 220ms cubic-bezier(.2,.8,.2,1),padding 220ms cubic-bezier
 <dialog aria-labelledby="allLinksTitle" id="allLinksWindow"><div class="row between"><h2 id="allLinksTitle">All JOB × TAG links</h2><button aria-label="Close links" class="iconbtn" id="closeAllLinks">×</button></div><div class="row"><input aria-label="Search links" class="fill" id="allLinksSearch" placeholder="Search JOB or TAG..."/><span class="small muted" id="allLinksCount"></span><button class="btn sm danger" disabled="" id="deleteLinks">Remove selected</button></div><div class="scroll"><table><thead><tr><th style="width:35px"><input aria-label="Select displayed links" id="allLinksCheck" type="checkbox"/></th><th>JOB</th><th>JOB DESCRIPTION</th><th>TAG</th><th>TAG DESCRIPTION</th></tr></thead><tbody id="allLinksBody"></tbody></table></div><div class="row between"><button class="btn sm" id="linksPrev">← Previous</button><span class="small muted" id="linksPageInfo"></span><button class="btn sm" id="linksNext">Next →</button></div><div class="row" style="justify-content:flex-end;margin-top:15px"><button class="btn green" id="linksExport">Export Excel</button></div></dialog>
 <dialog class="simple-window" id="settingsWindow"><div class="row between"><h2>Project &amp; settings</h2><button aria-label="Close settings" class="iconbtn" id="closeSettings">×</button></div><div class="settings-grid"><label>Project name<input id="projectName"/></label><label>Default responsible person<input id="defaultReviewer"/></label></div>
 <h3>Save and restore</h3><div class="row"><button class="btn" id="settingsSave">Save project (.json)</button><span id="adminRestoreRow" style="display:none"><button class="btn blue" id="openProject">Upload JSON backup · Admin</button><button class="btn green" id="openExcelImport">Import Excel · Incremental</button></span><button class="btn" id="restoreSession">Restore local session</button></div><p class="small muted" style="margin:9px 0 0">Excel import and single-discipline JSON import are incremental: they add missing JOBs and links, preserve existing records and never delete rows absent from the source. General JSON upload remains a full replacement.</p>
-<h3>Data sources</h3><p class="muted small" id="sourceSummary"></p><div class="row"><button class="btn" id="importJobs">Replace JOB base</button><button class="btn" id="importTags">Replace TAG base</button></div><div class="notice">Replacing a base clears all links to avoid incorrect associations. Save a project backup first. Project files from the previous version are supported.</div>
+<h3>Data sources</h3><p class="muted small" id="sourceSummary"></p><div class="row"><button class="btn" id="importJobs">Replace JOB base</button><button class="btn" id="importTags">Replace TAG base</button></div><div class="notice">TAG updates are incremental: the app previews new and removed TAGs before confirmation, then changes only affected links. JOB base replacement does not clear TAG links. Save a project backup before importing.</div>
 <h3>Animation</h3><label class="row small"><input id="motionToggle" type="checkbox"/>Enable smooth animations</label>
 <h3>JOB status</h3><p class="small muted">Cancelled JOBs remain visible with a Cancelled marker and are excluded from progress indicators. The shared status table requires the accompanying SQL migration.</p><h3>Excel export</h3><p class="small muted">One worksheet, exactly four columns: JOB / JOB DESCRIPTION / TAG / TAG DESCRIPTION.</p></dialog>
 <dialog class="simple-window" id="helpWindow"><div class="row between"><h2>Quick guide</h2><button aria-label="Close help" class="iconbtn" id="closeHelp">×</button></div>
@@ -479,68 +479,29 @@ async function openEditJobDialog(jobId){
   dlg.showModal();
 }
 const CMMS_TOUR_STEPS=[
- {title:"Welcome",body:"Follow the highlighted area. When you see “Click here”, click it and the tour moves on by itself."},
- {sel:"#changeDiscipline",title:"Check your discipline",body:"Make sure the right discipline is open. Use this button only if you need to change it, then press Next."},
- {sel:"#jobSearch",title:"Find the JOB",body:"Type the JOB code or description in this box, then press Next."},
- {sel:"#jobList [data-toggle-job]",go:"click",title:"Open the JOB",body:"Click the JOB row to see the TAGs already linked."},
- {sel:"#jobList [data-job]",go:"click",title:"Add TAGs",body:"Click the green “Add TAGs” button."},
- {sel:"#tagSearch",title:"Search the TAG",body:"Type a TAG, description or SAP number, then press Next."},
- {sel:"#tagBody input[data-tag]",go:"change",title:"Select the TAG",body:"Tick the box of each applicable TAG. Practising? Just press Next."},
- {sel:"#reviewer",title:"Responsible person",body:"Type your name here, then press Next."},
- {sel:"#linkSelected",go:"click",title:"Link the TAGs",body:"Click “Link selected TAGs”. If it is greyed out, tick a TAG first."},
- {sel:"#confirmOK",go:"click",title:"Confirm",body:"Click “Confirm” to save a real link, or “Cancel” if you are only practising."},
- {sel:'[data-mode="linked"]',go:"click",title:"Check the result",body:"Click “Linked TAGs” to review what is linked to this JOB."},
- {sel:"#closeTags",go:"click",title:"Close the window",body:"Click × to return to the JOB list."},
- {sel:"#undoBtn",title:"Made a mistake?",body:"“Undo” reverses your last link change. You don’t need to click it now."},
- {sel:"#allLinksBtn",title:"Audit all links",body:"“All links” shows every JOB × TAG association."},
- {sel:"#exportBtn",title:"Export",body:"“Export Excel” downloads your links."},
- {title:"Tour complete",body:"You can reopen it any time with “? Help / Tour”."}
+ {title:"Welcome to JOB × TAG Evaluation",body:"This guided tour explains how to assess applicability by linking the correct equipment TAGs to a maintenance JOB. You can reopen this tour at any time from the Help button."},
+ {title:"1. Choose a discipline",body:"Use the discipline selector to open the relevant maintenance discipline. The JOB list will show the records available for that discipline."},
+ {title:"2. Find the JOB",body:"Search by JOB code or description. Review the revision, frequency, family and status before evaluating applicability."},
+ {title:"3. Open TAG evaluation",body:"Select “Add TAGs” on the JOB you are assessing. The TAG evaluation window opens with the equipment hierarchy and available filters."},
+ {title:"4. Filter and inspect TAGs",body:"Use search and filters such as validation, location, function, level and system. Expand the hierarchy to inspect equipment and child TAGs."},
+ {title:"5. Select applicable TAGs",body:"Select only TAGs that are applicable to the JOB. Check the TAG number, description, validation and SAP information. Do not select a TAG solely because its name looks similar."},
+ {title:"6. Confirm the links",body:"Review your selection and click “Link selected”. Confirm the operation. Existing links are not duplicated."},
+ {title:"7. Review and record the assessment",body:"Expand the JOB to review linked TAGs. Record the reviewer and complete the review workflow where available. Use the All Links view to audit associations."},
+ {title:"8. Correct mistakes",body:"You can remove an incorrect association from the JOB. Use Undo immediately after a link change when available. Removing a link does not delete the TAG from the source base."},
+ {title:"Tour complete",body:"You are ready to perform JOB × TAG evaluations. Apply the same checks consistently and escalate uncertain applicability to the responsible discipline authority."}
 ];
-let cmmsTourIndex=0,cmmsTour=null;
+let cmmsTourIndex=0;
 function showCmmsTour(index=0){
  cmmsTourIndex=Math.max(0,Math.min(index,CMMS_TOUR_STEPS.length-1));
- if(!cmmsTour){
-  const ring=document.createElement("div"),box=document.createElement("div");
-  ring.popover=box.popover="manual";
-  ring.style.cssText="position:fixed;inset:auto;margin:0;padding:0;background:transparent;border:3px solid var(--green);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;overflow:visible";
-  box.style.cssText="position:fixed;inset:auto;margin:0;width:min(330px,92vw);box-sizing:border-box;padding:16px;background:#fff;color:#14202b;border:2px solid var(--green);border-radius:10px;line-height:1.5";
-  box.setAttribute("role","dialog");box.setAttribute("aria-live","polite");
-  cmmsTour={ring,box,timer:setInterval(placeCmmsTour,200)};
-  document.addEventListener("click",cmmsTourAction,true);document.addEventListener("change",cmmsTourAction,true);
- }
- const s=CMMS_TOUR_STEPS[cmmsTourIndex],last=cmmsTourIndex===CMMS_TOUR_STEPS.length-1;
- cmmsTour.box.innerHTML=`<small>Step ${cmmsTourIndex+1} of ${CMMS_TOUR_STEPS.length}</small><h3 style="margin:4px 0">${s.go?"👉 Click here: ":""}${s.title}</h3><p style="margin:6px 0">${s.body}</p><p data-hint style="margin:6px 0;font-weight:600" hidden>This item is not on screen yet. Do the previous step (or close the open window), or press Next.</p><div class="modal-actions"><button class="btn sm" data-t="exit">Exit</button><button class="btn sm" data-t="back" ${cmmsTourIndex?"":"disabled"}>Back</button><button class="btn sm green" data-t="next">${last?"Finish":"Next"}</button></div>`;
- cmmsTour.box.querySelector('[data-t="exit"]').onclick=endCmmsTour;
- cmmsTour.box.querySelector('[data-t="back"]').onclick=()=>showCmmsTour(cmmsTourIndex-1);
- cmmsTour.box.querySelector('[data-t="next"]').onclick=()=>last?endCmmsTour():showCmmsTour(cmmsTourIndex+1);
- cmmsTour.scrolled=false;placeCmmsTour();
-}
-function cmmsTourAction(e){
- const s=CMMS_TOUR_STEPS[cmmsTourIndex],i=cmmsTourIndex;
- if(s.go===e.type&&e.target.closest&&e.target.closest(s.sel))setTimeout(()=>{if(cmmsTour&&cmmsTourIndex===i)showCmmsTour(i+1);},250);
-}
-function placeCmmsTour(){
- if(!cmmsTour)return;
- const {ring,box}=cmmsTour,s=CMMS_TOUR_STEPS[cmmsTourIndex];
- const top=["confirmWindow","tagWindow"].map(id=>document.getElementById(id)).find(d=>d&&d.open)||[...document.querySelectorAll("dialog[open]")].pop();
- let el=s.sel?document.querySelector(s.sel):null;
- if(el&&(!el.getClientRects().length||(top&&!top.contains(el))))el=null;
- const host=top||document.body;
- for(const n of [ring,box]){if(n.parentNode!==host){if(n.matches(":popover-open"))n.hidePopover();host.append(n);}if(!n.matches(":popover-open"))n.showPopover();}
- box.querySelector("[data-hint]").hidden=!s.sel||!!el;
- if(el&&!cmmsTour.scrolled){el.scrollIntoView({block:"center"});cmmsTour.scrolled=true;}
- const r=el?el.getBoundingClientRect():null;
- Object.assign(ring.style,r?{left:r.left-6+"px",top:r.top-6+"px",width:r.width+6+"px",height:r.height+6+"px"}:{left:"50%",top:"50%",width:"0px",height:"0px"});
- const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;
- let x=(W-w)/2,y=(H-h)/2;
- if(r){x=Math.min(Math.max(8,r.left),W-w-8);y=r.bottom+14;if(y+h>H-8)y=r.top-h-14;if(y<8){y=H-h-8;x=r.left>w+16?8:W-w-8;}}
- box.style.left=x+"px";box.style.top=y+"px";
-}
-function endCmmsTour(){
- if(!cmmsTour)return;
- clearInterval(cmmsTour.timer);cmmsTour.ring.remove();cmmsTour.box.remove();cmmsTour=null;
- document.removeEventListener("click",cmmsTourAction,true);document.removeEventListener("change",cmmsTourAction,true);
- localStorage.setItem("modec_cmms_tour_seen_v1","1");
+ let dlg=document.getElementById("cmmsGuidedTour");
+ if(!dlg){dlg=document.createElement("dialog");dlg.id="cmmsGuidedTour";dlg.className="simple-window";dlg.style.width="min(560px,92vw)";document.body.append(dlg);}
+ const step=CMMS_TOUR_STEPS[cmmsTourIndex],pct=Math.round((cmmsTourIndex+1)/CMMS_TOUR_STEPS.length*100);
+ dlg.innerHTML=`<div class="row between"><span class="small muted">GUIDED TOUR • ${cmmsTourIndex+1} / ${CMMS_TOUR_STEPS.length}</span><button class="iconbtn" id="tourClose" aria-label="Close tour">×</button></div><div style="height:5px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0 20px"><div style="height:100%;width:${pct}%;background:var(--green);transition:width .2s"></div></div><h2>${step.title}</h2><p style="line-height:1.65">${step.body}</p><div class="modal-actions"><button class="btn" id="tourSkip">Exit tour</button><button class="btn" id="tourBack" ${cmmsTourIndex===0?"disabled":""}>Back</button><button class="btn green" id="tourNext">${cmmsTourIndex===CMMS_TOUR_STEPS.length-1?"Finish":"Next"}</button></div>`;
+ if(!dlg.open)dlg.showModal();
+ dlg.querySelector("#tourClose").onclick=()=>dlg.close();dlg.querySelector("#tourSkip").onclick=()=>dlg.close();
+ dlg.querySelector("#tourBack").onclick=()=>showCmmsTour(cmmsTourIndex-1);
+ dlg.querySelector("#tourNext").onclick=()=>{if(cmmsTourIndex===CMMS_TOUR_STEPS.length-1){localStorage.setItem("modec_cmms_tour_seen_v1","1");dlg.close();}else showCmmsTour(cmmsTourIndex+1);};
+ dlg.addEventListener("close",()=>{if(cmmsTourIndex===CMMS_TOUR_STEPS.length-1)localStorage.setItem("modec_cmms_tour_seen_v1","1");},{once:true});
 }
 
 function renderJobs(updated=""){
@@ -887,10 +848,68 @@ async function openProjectFile(file,mode="all"){
 }
 async function restoreSession(){await task("Looking for a saved local session...",async()=>{const obj=await dbRead();if(!obj){toast("No complete local session was found in this browser.");return;}ready();if(!await confirmAction(`Restore the session saved at ${obj.savedAt||"an unknown date"}?\nThis replaces the current project.`,"Restore session"))return;busy("Restoring session...");await loadProjectObject(obj);toast("Local session restored.","good");});}
 async function importBase(file,kind){
-if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can publish source bases.","error");return;}if(!await confirmAction(`Replace the ${kind==="jobs"?"JOB":"TAG"} base with ${file.name}?\n\nAll links will be cleared to prevent associations with different records. Save a project backup before continuing.`,"Replace base"))return;
-await task("Reading the new Excel base...",async()=>{const next=await readBaseXlsx(file,kind),nextB={...B,[kind]:next},packed=await compressedJSON(nextB),old={B,S,baseCompressed};
-try{B=nextB;S={...S,selectedJob:"",links:[]};baseCompressed=packed;indexBases();}catch(e){B=old.B;S=old.S;baseCompressed=old.baseCompressed;indexBases();throw e;}
-selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];closeDataWindows();if(CLOUD_READY)await publishBase();renderAll();scheduleSave();toast(`Base imported: ${fmt(next.rows.length)} records. Existing links cleared and cloud base published.`,"good");});
+ if(!file)return;
+ if(!IS_ADMIN){toast("Only the MODEC administrator can publish source bases.","error");return;}
+ if(kind==="tags")return importTagBaseIncremental(file);
+ if(!await confirmAction(`Replace the JOB base with ${file.name}?\n\nAll links will be cleared to prevent associations with different records. Save a project backup before continuing.`,"Replace JOB base"))return;
+ await task("Reading the new JOB base...",async()=>{const next=await readBaseXlsx(file,"jobs"),nextB={...B,jobs:next},packed=await compressedJSON(nextB),old={B,S,baseCompressed};
+  try{B=nextB;S={...S,selectedJob:"",links:[]};baseCompressed=packed;indexBases();}catch(e){B=old.B;S=old.S;baseCompressed=old.baseCompressed;indexBases();throw e;}
+  selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];closeDataWindows();if(CLOUD_READY)await publishBase();renderAll();scheduleSave();toast(`JOB base imported: ${fmt(next.rows.length)} records. Existing links cleared and cloud base published.`,"good");
+ });
+}
+async function importTagBaseIncremental(file){
+ await task("Comparing the TAG source base...",async()=>{
+  const next=await readBaseXlsx(file,"tags");
+  const tagKey=v=>String(v??"").trim().toUpperCase().replace(/\s+/g,"");
+  const oldByNumber=new Map(),newByNumber=new Map();
+  for(const row of B.tags.rows){const n=tagKey(getField(B.tags,row,"Tag_Number"));if(n){if(oldByNumber.has(n))throw Error(`Duplicate Tag_Number in current base: ${n}`);oldByNumber.set(n,row);}}
+  for(const row of next.rows){const n=tagKey(getField(next,row,"Tag_Number"));if(n){if(newByNumber.has(n))throw Error(`Duplicate Tag_Number in imported file: ${n}`);newByNumber.set(n,row);}}
+  const added=[...newByNumber.keys()].filter(n=>!oldByNumber.has(n));
+  const removed=[...oldByNumber.keys()].filter(n=>!newByNumber.has(n));
+  const retained=[...newByNumber.keys()].filter(n=>oldByNumber.has(n));
+  const oldIdToNewId=new Map();
+  for(const n of retained)oldIdToNewId.set(oldByNumber.get(n).id,newByNumber.get(n).id);
+  const describe=(base,row)=>`${getField(base,row,"Tag_Number")} — ${getField(base,row,"Tag_Description")}`;
+  const section=(title,rows)=>`<h3 style="margin:14px 0 6px">${title} (${rows.length})</h3><div style="max-height:22vh;overflow:auto;border:1px solid #dbe3ea;border-radius:8px;padding:8px">${rows.length?`<ul style="margin:0;padding-left:20px">${rows.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<span class="muted">None</span>'}</div>`;
+  const preview=document.createElement("dialog");preview.className="simple-window";preview.style.width="min(760px,94vw)";
+  preview.innerHTML=`<div class="row between"><h2 style="margin:0">TAG update preview</h2><button class="iconbtn" type="button" data-close-preview>×</button></div><p class="small muted">Source: ${esc(file.name)}. Comparison key: Tag_Number. No database changes have been made yet.</p><div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill">${fmt(added.length)} new</span><span class="pill">${fmt(removed.length)} to remove</span><span class="pill">${fmt(retained.length)} retained</span></div>${section("TAGs to be added",added.map(n=>describe(next,newByNumber.get(n))))}${section("TAGs to be removed",removed.map(n=>describe(B.tags,oldByNumber.get(n))))}<p class="small muted" style="margin-top:12px">Only links connected to TAGs listed for removal will be deleted. Links to retained TAGs will be remapped if their internal IDs change, preserving review fields and other disciplines.</p><div class="modal-actions"><button class="btn" type="button" data-close-preview>Cancel</button><button class="btn green" type="button" data-confirm-tag-sync>Confirm TAG update</button></div>`;
+  document.body.append(preview);
+  const close=()=>{if(preview.open)preview.close();};
+  preview.querySelectorAll("[data-close-preview]").forEach(b=>b.onclick=close);
+  const confirmed=await new Promise(resolve=>{let accepted=false;preview.addEventListener("close",()=>{preview.remove();resolve(accepted);},{once:true});preview.querySelector("[data-confirm-tag-sync]").onclick=()=>{accepted=true;preview.close();};preview.showModal();});
+  if(!confirmed)return;
+  const nextB={...B,tags:next},packed=await compressedJSON(nextB);
+  let cloudLinks=[];
+  if(CLOUD_READY){
+   for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("modec_job_tag_links").select("discipline,job_id,tag_id,created_at,reviewer,note,review_status,reviewed_at").order("discipline").order("job_id").range(offset,offset+999);if(error)throw error;cloudLinks.push(...(data||[]));if(!data||data.length<1000)break;}
+  }else{
+   cloudLinks=S.links.map(x=>({discipline:CURRENT_DISCIPLINE,job_id:x.jobId,tag_id:x.tagId,created_at:x.createdAt,reviewer:x.reviewer,note:x.note,review_status:x.reviewStatus,reviewed_at:x.reviewedAt}));
+  }
+  const toDelete=[],toRemap=[];
+  for(const link of cloudLinks){
+   if(oldIdToNewId.has(link.tag_id)){const newId=oldIdToNewId.get(link.tag_id);if(newId!==link.tag_id)toRemap.push({...link,old_tag_id:link.tag_id,tag_id:newId});}
+   else if(removed.some(n=>oldByNumber.get(n).id===link.tag_id))toDelete.push(link);
+  }
+  if(CLOUD_READY){
+   // Remove only links for TAGs absent from the new source file.
+   for(const link of toDelete){const d=await supabase.from("modec_job_tag_links").delete().eq("discipline",link.discipline).eq("job_id",link.job_id).eq("tag_id",link.tag_id);if(d.error)throw d.error;}
+   // Preserve review metadata while changing only the internal TAG foreign key.
+   for(const link of toRemap){
+    const {old_tag_id,...row}=link;
+    const {error}=await supabase.from("modec_job_tag_links").update({tag_id:row.tag_id}).eq("discipline",row.discipline).eq("job_id",row.job_id).eq("tag_id",old_tag_id);
+    if(error)throw error;
+   }
+   const {error}=await supabase.from("modec_job_tag_base").upsert({id:1,base_compressed:packed,updated_at:new Date().toISOString()});if(error)throw error;
+  }
+  B=nextB;baseCompressed=packed;
+  // Rebuild current-workspace links using the new TAG IDs; removed TAGs alone are dropped.
+  const currentSource=cloudLinks.filter(x=>x.discipline===CURRENT_DISCIPLINE).map(x=>({jobId:x.job_id,tagId:oldIdToNewId.get(x.tag_id)||x.tag_id,createdAt:x.created_at||"",reviewer:x.reviewer||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""})).filter(x=>TM.has(x.tagId)||newByNumber.has(tagKey(x.tagId)));
+  const validIds=new Set(next.rows.map(r=>r.id));
+  const oldCurrent=cloudLinks.filter(x=>x.discipline===CURRENT_DISCIPLINE);
+  S={...S,links:oldCurrent.map(x=>({...x,tagId:oldIdToNewId.get(x.tag_id)||x.tag_id})).filter(x=>validIds.has(x.tagId)).map(x=>({jobId:x.job_id,tagId:x.tagId,createdAt:x.created_at||"",reviewer:x.reviewer||"",reviewStatus:x.review_status||"Draft",reviewedAt:x.reviewed_at||""}))};
+  selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];indexBases();renderAll();scheduleSave();
+  toast(`TAG synchronization completed: ${fmt(added.length)} added, ${fmt(removed.length)} removed, ${fmt(retained.length)} retained. Unrelated links and reviews were preserved.`,"good");
+ });
 }
 function minimalExportRows(){const byJob=new Map();for(const l of S.links){if(!byJob.has(l.jobId))byJob.set(l.jobId,[]);byJob.get(l.jobId).push(l);}
 const rows=[];for(const j of J)for(const l of byJob.get(j.id)||[]){const t=TM.get(l.tagId);rows.push([j.code,jobDescription(j),t.tag,t.description]);}return rows;}
