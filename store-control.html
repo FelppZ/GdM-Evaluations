@@ -389,7 +389,552 @@ body.mcTourActive #mcToastHost{opacity:0;pointer-events:none}
  animation:mcLoginGlow 14s ease-in-out infinite alternate}
 @keyframes mcLoginGlow{from{transform:translate(-3%,-2%) rotate(-6deg)}to{transform:translate(8%,5%) rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.mcLoginBrand::after{animation:none!important}}
-</style></head>
+</style>
+<!-- MODEC STORE ENHANCEMENTS v1 -->
+<style id="mc-store-enhancements-style">
+
+/* MODEC STORE ENHANCEMENTS v1: isolated, additive UI styles */
+body button.mc-store-button,
+body label.mc-store-button {
+  --mc-store-accent:#334155;
+  display:inline-flex;align-items:center;justify-content:center;gap:.48rem;
+  min-height:34px;padding:8px 12px;border:1px solid #dce4eb;border-radius:9px;
+  background:#fff;color:var(--mc-store-accent);font:600 12px/1.3 "Segoe UI",Arial,sans-serif;
+  box-shadow:0 1px 2px rgba(15,23,42,.035);cursor:pointer;
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+body .mc-store-button.primary{--mc-store-accent:#003b5c}
+body .mc-store-button.green{--mc-store-accent:#137348}
+body .mc-store-button.red{--mc-store-accent:#b42332}
+body .mc-store-button.orange{--mc-store-accent:#925b12}
+body .mc-store-button:hover:not(:disabled){
+  background:#f4f7fa;border-color:#9bafbf;box-shadow:0 3px 10px rgba(15,23,42,.07);
+  transform:translateY(-1px);
+}
+body .mc-store-button:active:not(:disabled){transform:translateY(0)}
+body .mc-store-button:focus-visible{outline:3px solid #71b7d5;outline-offset:3px}
+body .mc-store-button:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+body .mc-store-button.mc-store-busy{cursor:progress}
+.mc-store-icon{width:16px;height:16px;display:inline-flex;flex:none;pointer-events:none}
+.mc-store-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+@supports(background:color-mix(in srgb,white,black)){
+  body .mc-store-button{border-color:color-mix(in srgb,var(--mc-store-accent) 19%,white)}
+  body .mc-store-button:is(.primary,.green,.orange,.red){background:color-mix(in srgb,var(--mc-store-accent) 6%,white)}
+  body .mc-store-button:hover:not(:disabled){background:color-mix(in srgb,var(--mc-store-accent) 11%,white)}
+}
+.mc-store-dialog{
+  box-sizing:border-box;width:min(820px,calc(100vw - 32px));max-height:calc(100dvh - 32px);
+  padding:0;border:1px solid #dbe5ed;border-radius:18px;background:#fff;color:#243746;
+  box-shadow:0 28px 90px rgba(15,23,42,.28);overflow:auto;
+  font:14px/1.5 "Segoe UI",Arial,sans-serif;
+}
+.mc-store-dialog::backdrop{background:rgba(9,25,42,.52);backdrop-filter:blur(5px)}
+.mc-store-dialog[open]:not(:modal){position:fixed;inset:16px 0;margin:auto;z-index:10000}
+.mc-store-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 24px;border-bottom:1px solid #e6edf2}
+.mc-store-dialog h2{margin:0;font-size:20px;color:#003b5c}
+.mc-store-dialog p{margin:5px 0 0;color:#667b8b;font-size:12px}
+.mc-store-dialog-body{padding:20px 24px}
+.mc-store-dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mc-store-dialog label{display:block;font-size:12px;font-weight:600;margin-bottom:6px}
+.mc-store-dialog input:not([type=file]),.mc-store-dialog textarea{
+  box-sizing:border-box;width:100%;border:1px solid #cfdce6;border-radius:9px;padding:10px 11px;
+  background:#fff;color:#243746;font:inherit;outline:none;
+}
+.mc-store-dialog input:focus-visible,.mc-store-dialog textarea:focus-visible{border-color:#2589b3;box-shadow:0 0 0 3px rgba(37,137,179,.13)}
+.mc-store-dialog textarea{resize:vertical;min-height:78px}
+.mc-store-wide{grid-column:1/-1}
+.mc-store-drop{border:1.5px dashed #b9cbd9;border-radius:12px;padding:18px;background:#f8fbfd;transition:border-color .15s,background-color .15s}
+.mc-store-drop.is-dragover{border-color:#2589b3;background:#eaf5fa}
+.mc-store-drop input[type=file]{display:block;max-width:100%;margin-top:10px;font:12px "Segoe UI",Arial,sans-serif}
+.mc-store-drop input::file-selector-button{border:1px solid #c9d8e3;border-radius:7px;padding:8px 11px;background:white;color:#003b5c;margin-right:10px;cursor:pointer;font:600 12px "Segoe UI",Arial,sans-serif}
+.mc-store-photo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.mc-store-photo{position:relative;padding:8px;border:1px solid #dce6ee;border-radius:10px;background:white;overflow:hidden}
+.mc-store-photo img{display:block;width:100%;height:90px;object-fit:contain;border-radius:5px;background:#f0f4f7}
+.mc-store-photo-name{display:block;margin:7px 0;font-size:11px;overflow-wrap:anywhere}
+.mc-store-photo button{width:100%;min-height:28px!important;font-size:11px!important}
+.mc-store-dialog-error{color:#b42332;font-size:12px;white-space:pre-line;margin-top:10px}
+.mc-store-dialog-table{max-height:190px;overflow:auto;border:1px solid #e0e8ee;border-radius:9px;margin:16px 0}
+.mc-store-dialog-table table{width:100%;border-collapse:collapse;font-size:12px;margin:0}
+.mc-store-dialog-table th{background:#edf4f8;color:#003b5c;text-align:left;position:sticky;top:0}
+.mc-store-dialog-table th,.mc-store-dialog-table td{padding:8px 10px;border-bottom:1px solid #e8eef3}
+.mc-store-dialog-footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid #e6edf2;background:#fbfdfe}
+@media(max-width:600px){
+  .mc-store-dialog-grid{grid-template-columns:1fr}
+  .mc-store-dialog-head,.mc-store-dialog-body,.mc-store-dialog-footer{padding:16px}
+  .mc-store-dialog-footer button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){body .mc-store-button,.mc-store-drop{transition:none;transform:none!important}}
+
+</style>
+<script id="mc-store-enhancements-script">
+
+/* MODEC STORE ENHANCEMENTS v1
+ * Additive helpers. Existing authentication, storage and reports remain in place.
+ */
+(function () {
+  "use strict";
+  if (window.ModecStoreEnhancements) return;
+  var api = { bulkBusy:false };
+  window.ModecStoreEnhancements = api;
+  var LOGO_URL = "https://www.modec.com/common_img/cmn_logo01.png";
+  var LOCAL_LOGO = "";
+  var formattedSummaries = typeof WeakSet === "function" ? new WeakSet() : null;
+
+  function attr(value) {
+    return String(value == null ? "" : value).replace(/&/g,"&amp;")
+      .replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  api.reportLogoHTML = function () {
+    var existing = document.getElementById("mcLogo");
+    var fallback = existing ? existing.getAttribute("src") || "" : "";
+    var chosen = LOCAL_LOGO || LOGO_URL;
+    return '<style>.mc-store-report-brand{display:flex;align-items:center;background:#fff;border-bottom:2px solid #003b5c;padding:10px 12px;margin:0 0 14px;break-inside:avoid}' +
+      '.mc-store-report-brand~.mc-store-report-brand{display:none!important}' +
+      '.mc-store-report-brand img.mc-store-report-logo{display:block!important;width:170px!important;height:auto!important;max-width:100%!important;max-height:52px!important;object-fit:contain!important;margin:0!important}</style>' +
+      '<div class="mc-store-report-brand"><img class="mc-store-report-logo" alt="MODEC" src="' + attr(chosen) +
+      '" data-modec-fallback="' + attr(fallback) + '" referrerpolicy="no-referrer" ' +
+      'onerror="if(this.dataset.modecFallback){var s=this.dataset.modecFallback;this.dataset.modecFallback=\'\';this.parentNode.style.background=\'#003b5c\';this.src=s;}else{this.onerror=null;this.style.display=\'none\';}"></div>';
+  };
+
+
+  api.printWhenReady = function (popup,delay) {
+    if (!popup || popup.closed) return;
+    var images=Array.prototype.slice.call(popup.document.images);
+    Promise.all(images.map(function (image) {
+      return new Promise(function (resolve) {
+        var timer,done=false;
+        function finish() {
+          if (done) return;
+          done=true;clearTimeout(timer);
+          image.removeEventListener("load",finish);
+          image.removeEventListener("error",failed);
+          resolve();
+        }
+        function failed() {
+          // An inline error handler may have switched to the embedded fallback.
+          setTimeout(function () { if (image.complete) finish(); },0);
+        }
+        if (image.complete) { resolve();return; }
+        image.addEventListener("load",finish);
+        image.addEventListener("error",failed);
+        timer=setTimeout(finish,10000);
+      });
+    })).then(function () {
+      setTimeout(function () { if (!popup.closed) popup.print(); },delay || 0);
+    });
+  };
+
+  var paths = {
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    close:'<path d="m6 6 12 12M18 6 6 18"/>',
+    check:'<path d="m5 12 4 4L19 6"/>',
+    save:'<path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/>',
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+    upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+    search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+    print:'<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6Z"/><path d="M17 11h1"/>',
+    image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
+    box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z"/><path d="m3 7 9 4 9-4M12 11v10M8 5l9 4"/>',
+    trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+    refresh:'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/>',
+    edit:'<path d="m15 4 5 5M4 20l4-1L21 6l-4-4L4 15v5Z"/>',
+    folder:'<path d="M3 6h7l2 2h9v12H3V6Z"/>',
+    arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'
+  };
+  function iconName(text) {
+    text=String(text || "").toLowerCase();
+    if (/close|cancel|fechar|cancelar/.test(text)) return "close";
+    if (/remove|delete|excluir|limpar base/.test(text)) return "trash";
+    if (/search|pesquisar|buscar/.test(text)) return "search";
+    if (/print|pdf|imprimir/.test(text)) return "print";
+    if (/import|upload|enviar|anexar/.test(text)) return "upload";
+    if (/export|excel|download|backup/.test(text)) return "download";
+    if (/photo|foto|image/.test(text)) return "image";
+    if (/receive all|receber todos/.test(text)) return "box";
+    if (/clear|reset|refresh|reload|limpar|recarregar|atualizar/.test(text)) return "refresh";
+    if (/save|salvar|record|register|registrar/.test(text)) return "save";
+    if (/edit|editar|control/.test(text)) return "edit";
+    if (/add|create|adicionar|criar/.test(text)) return "plus";
+    if (/approve|confirm|receive|aprovar|confirmar|receber/.test(text)) return "check";
+    if (/open|view|abrir|ver /.test(text)) return "folder";
+    return "arrow";
+  }
+  function enhanceButtons(root) {
+    var buttons=root.querySelectorAll("button,label.secondary,label.primary,label.green");
+    Array.prototype.forEach.call(buttons,function (button) {
+      if (button.closest("#mcHeader,#mcGate,#mcTourLayer")) return;
+      if (button.tagName === "LABEL" && !button.querySelector('input[type="file"]')) return;
+      if (button.querySelector("button")) return; // Do not rewrite malformed legacy wrappers.
+      button.classList.add("mc-store-button");
+      if (button.querySelector("svg,img,.mc-store-icon")) return;
+      var text=(button.textContent || "").trim();
+      if (!text || text.length>180) return;
+      var span=document.createElement("span");
+      span.className="mc-store-icon";
+      span.setAttribute("aria-hidden","true");
+      span.innerHTML='<svg viewBox="0 0 24 24" focusable="false">' + paths[iconName(text)] + "</svg>";
+      button.insertBefore(span,button.firstChild);
+    });
+  }
+  api.enhanceButtons=enhanceButtons;
+  function observeButtons() {
+    enhanceButtons(document);
+    if (!window.MutationObserver) return;
+    var queued=false;
+    var observer=new MutationObserver(function (records) {
+      var changed=records.some(function (record) { return record.addedNodes.length>0; });
+      if (!changed || queued) return;
+      queued=true;
+      (window.requestAnimationFrame || function (fn) { return setTimeout(fn,30); })(function () {
+        queued=false;enhanceButtons(document);
+      });
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",observeButtons,{once:true});
+  else observeButtons();
+
+  api.collectBulkReceipt = function (pr,pendingEntries) {
+    return new Promise(function (resolve) {
+      var previousFocus=document.activeElement;
+      var dialog=document.createElement("dialog");
+      dialog.className="mc-store-dialog";
+      dialog.id="mcBulkReceiveDialog";
+      dialog.setAttribute("aria-labelledby","mcBulkReceiveTitle");
+      dialog.innerHTML='<form id="mcBulkReceiveForm">' +
+        '<div class="mc-store-dialog-head"><div><h2 id="mcBulkReceiveTitle">Receive All Pending Items</h2>' +
+        '<p id="mcBulkReceiveSubtitle"></p></div><button type="button" class="secondary" data-bulk-cancel>Close</button></div>' +
+        '<div class="mc-store-dialog-body"><p>All pending quantities listed below will be added to Main Stock after confirmation.</p>' +
+        '<div class="mc-store-dialog-table"><table><thead><tr><th>Code</th><th>Description</th><th>Pending</th><th>Unit</th></tr></thead><tbody id="mcBulkReceiveItems"></tbody></table></div>' +
+        '<div class="mc-store-dialog-grid"><div><label for="mcBulkReceiveResponsible">Received / Verified By *</label>' +
+        '<input id="mcBulkReceiveResponsible" required maxlength="200" autocomplete="name"></div>' +
+        '<div><label for="mcBulkReceiveDate">Receipt Date *</label><input id="mcBulkReceiveDate" type="date" required></div>' +
+        '<div class="mc-store-wide"><label for="mcBulkReceiveNotes">General Receipt Notes</label><textarea id="mcBulkReceiveNotes"></textarea></div>' +
+        '<div class="mc-store-wide"><label for="mcBulkReceiveFiles">General Receipt Photos — optional</label>' +
+        '<div class="mc-store-drop" id="mcBulkReceiveDrop"><strong>Attach one or more photos</strong>' +
+        '<p>Choose files or drag them here. Select again to add more. JPEG, PNG, WEBP or GIF; up to 10 MiB per photo.</p>' +
+        '<input id="mcBulkReceiveFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-describedby="mcBulkReceivePhotoStatus">' +
+        '<p id="mcBulkReceivePhotoStatus" role="status" aria-live="polite">No photos selected.</p>' +
+        '<div class="mc-store-photo-list" id="mcBulkReceivePreviews"></div></div></div></div>' +
+        '<div id="mcBulkReceiveError" class="mc-store-dialog-error" role="alert"></div></div>' +
+        '<div class="mc-store-dialog-footer"><button type="button" class="secondary" data-bulk-cancel>Cancel</button>' +
+        '<button type="submit" class="green">Receive All — Add to Stock</button></div></form>';
+      document.body.appendChild(dialog);
+      function el(id) { return dialog.querySelector("#" + id); }
+      var form=el("mcBulkReceiveForm"),input=el("mcBulkReceiveFiles"),drop=el("mcBulkReceiveDrop");
+      var files=[],urls=[],finished=false;
+      var localDate=new Date();
+      el("mcBulkReceiveDate").value=localDate.getFullYear() + "-" +
+        ("0"+(localDate.getMonth()+1)).slice(-2) + "-" + ("0"+localDate.getDate()).slice(-2);
+      el("mcBulkReceiveSubtitle").textContent="PR " + (pr.numero || "") + " · " + pendingEntries.length + " item(s)";
+      pendingEntries.forEach(function (entry) {
+        var tr=document.createElement("tr");
+        [entry.item.codigoSAP || entry.item.codigoGenerico || "",entry.item.descricao || "",entry.pending,entry.item.unidade || ""].forEach(function (value) {
+          var td=document.createElement("td");td.textContent=String(value);tr.appendChild(td);
+        });
+        el("mcBulkReceiveItems").appendChild(tr);
+      });
+      function releaseURLs() {
+        urls.forEach(function (url) { URL.revokeObjectURL(url); });urls=[];
+      }
+      function finish(value) {
+        if (finished) return;
+        finished=true;releaseURLs();
+        if (typeof dialog.close === "function" && dialog.open) dialog.close();
+        dialog.remove();
+        if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === "function") previousFocus.focus();
+        resolve(value);
+      }
+      function renderPhotos() {
+        releaseURLs();
+        var previews=el("mcBulkReceivePreviews");
+        previews.textContent="";
+        var total=files.reduce(function (sum,file) { return sum+file.size; },0);
+        el("mcBulkReceivePhotoStatus").textContent=files.length ?
+          files.length + " photo(s) · " + (total/1024/1024).toFixed(1) + " MiB" : "No photos selected.";
+        files.forEach(function (file,index) {
+          var card=document.createElement("div");card.className="mc-store-photo";
+          var image=document.createElement("img"),url=URL.createObjectURL(file);
+          urls.push(url);image.src=url;image.alt=file.name;card.appendChild(image);
+          var name=document.createElement("span");name.className="mc-store-photo-name";name.textContent=file.name;card.appendChild(name);
+          var remove=document.createElement("button");remove.type="button";remove.className="secondary";
+          remove.textContent="Remove";remove.setAttribute("aria-label","Remove " + file.name);
+          remove.onclick=function () { files.splice(index,1);renderPhotos(); };
+          card.appendChild(remove);previews.appendChild(card);
+        });
+        enhanceButtons(dialog);
+      }
+      function addFiles(selected) {
+        var errors=[];
+        Array.prototype.forEach.call(selected || [],function (file) {
+          if (!/^image\/(?:jpeg|png|webp|gif)$/i.test(file.type || "")) {
+            errors.push(file.name + ": unsupported format. Use JPEG, PNG, WEBP or GIF.");return;
+          }
+          if (file.size>10*1024*1024) { errors.push(file.name + ": exceeds 10 MiB.");return; }
+          if (!file.size) { errors.push(file.name + ": empty file.");return; }
+          var duplicate=files.some(function (existing) {
+            return existing.name===file.name && existing.size===file.size && existing.lastModified===file.lastModified;
+          });
+          if (!duplicate) files.push(file);
+        });
+        el("mcBulkReceiveError").textContent=errors.join("\n");
+        renderPhotos();
+      }
+      input.onchange=function () { addFiles(input.files);input.value=""; };
+      drop.ondragover=function (event) { event.preventDefault();drop.classList.add("is-dragover"); };
+      drop.ondragleave=function (event) { if (!drop.contains(event.relatedTarget)) drop.classList.remove("is-dragover"); };
+      drop.ondrop=function (event) {
+        event.preventDefault();drop.classList.remove("is-dragover");
+        addFiles(event.dataTransfer ? event.dataTransfer.files : []);
+      };
+      Array.prototype.forEach.call(dialog.querySelectorAll("[data-bulk-cancel]"),function (button) {
+        button.onclick=function () { finish(null); };
+      });
+      dialog.addEventListener("cancel",function (event) { event.preventDefault();finish(null); });
+      dialog.addEventListener("close",function () { if (!finished) finish(null); });
+      form.onsubmit=function (event) {
+        event.preventDefault();
+        var responsible=el("mcBulkReceiveResponsible").value.trim();
+        if (!responsible) {
+          el("mcBulkReceiveError").textContent="A responsible person is required.";
+          el("mcBulkReceiveResponsible").focus();return;
+        }
+        if (!form.reportValidity()) return;
+        finish({responsible:responsible,date:el("mcBulkReceiveDate").value,
+          notes:el("mcBulkReceiveNotes").value.trim(),files:files.slice()});
+      };
+      enhanceButtons(dialog);
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open","");
+      el("mcBulkReceiveResponsible").focus();
+    });
+  };
+
+  function textValue(value) {
+    if (value == null) return "";
+    if (typeof value === "object") {
+      if (value.richText) return value.richText.map(function (part) { return part.text; }).join("");
+      if (value.formula) return String(value.result == null ? "" : value.result);
+      if (value.text != null) return String(value.text);
+      if (value instanceof Date) return value.toLocaleDateString("en-US");
+    }
+    return String(value);
+  }
+  function present(value) { return value !== null && value !== undefined && value !== ""; }
+  function filledCells(row) {
+    var values=[];
+    row.eachCell({includeEmpty:false},function (cell,col) { if (present(cell.value)) values.push({col:col,cell:cell,text:textValue(cell.value)}); });
+    return values;
+  }
+  function mergeSafely(sheet,row,start,end) {
+    if (end<=start) return;
+    for (var col=start;col<=end;col++) if (sheet.getCell(row,col).isMerged) return;
+    for (var c=start+1;c<=end;c++) if (present(sheet.getCell(row,c).value)) return;
+    sheet.mergeCells(row,start,row,end);
+  }
+  function summaryName(name) { return /^(summary|sumary)$/i.test(String(name).trim()); }
+  function formatSummary(sheet) {
+    if (formattedSummaries && formattedSummaries.has(sheet)) return;
+    var columns=Math.max(2,sheet.columnCount || 2);
+    var first=filledCells(sheet.getRow(1));
+    if (!(first.length===1 && /MODEC|REPORT|SUMMARY/i.test(first[0].text))) {
+      sheet.spliceRows(1,0,["MODEC | MATERIAL CONTROL — SUMMARY"],
+        ["Generated: " + new Date().toLocaleString("en-US")],[]);
+    }
+    var last=sheet.rowCount;
+    for (var col=1;col<=columns;col++) sheet.getColumn(col).width=col===1 ? 44 : col===2 ? 28 : 26;
+    sheet.properties.defaultRowHeight=24;
+    sheet.eachRow({includeEmpty:true},function (row) {
+      var items=filledCells(row);
+      row.alignment={vertical:"middle",wrapText:true};
+      row.height=items.length ? 26 : 10;
+      row.eachCell({includeEmpty:true},function (cell) {
+        cell.font={name:"Calibri",size:11,color:{argb:"FF243746"}};
+        cell.border={bottom:{style:"hair",color:{argb:"FFE2EAF0"}}};
+        if (typeof cell.value==="number") {
+          cell.numFmt=Number.isInteger(cell.value) ? "#,##0" : "#,##0.###";
+          cell.alignment={vertical:"middle",horizontal:"right",wrapText:true};
+        }
+      });
+      if (!items.length) return;
+      var leading=items[0].text.trim();
+      if (row.number===1) {
+        mergeSafely(sheet,row.number,1,columns);row.height=36;
+        row.font={name:"Calibri",size:17,bold:true,color:{argb:"FFFFFFFF"}};
+        row.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF003B5C"}};
+        return;
+      }
+      var header=/^(indicator|pr type|pr types|indicador)$/i.test(leading);
+      if (header) {
+        if (items.length===2 && items[1].col===2) mergeSafely(sheet,row.number,2,columns);
+        row.height=30;row.font={name:"Calibri",size:11,bold:true,color:{argb:"FFFFFFFF"}};
+        row.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF006B8F"}};
+        return;
+      }
+      if (items.length===1 && items[0].col===1) {
+        mergeSafely(sheet,row.number,1,columns);
+        row.height=Math.max(24,Math.ceil(leading.length/(columns*22))*16+10);
+        row.font={name:"Calibri",size:10,italic:true,color:{argb:"FF526B76"}};
+        row.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF0F5F8"}};
+      } else {
+        if (items.length===2 && items[0].col===1 && items[1].col===2) mergeSafely(sheet,row.number,2,columns);
+        row.fill={type:"pattern",pattern:"solid",fgColor:{argb:row.number%2 ? "FFF3F7FA" : "FFFFFFFF"}};
+        var lineCount=1;
+        items.forEach(function (item) {
+          var width=item.col===1 ? 44 : (items.length===2 ? (columns-1)*28 : 26);
+          lineCount=Math.max(lineCount,Math.ceil(item.text.length/Math.max(12,width-3)));
+        });
+        row.height=Math.min(110,Math.max(26,lineCount*15+9));
+        row.getCell(1).font={name:"Calibri",size:11,bold:true,color:{argb:"FF003B5C"}};
+      }
+    });
+    var freeze=3;
+    for (var row=2;row<=Math.min(6,last);row++) {
+      var cells=filledCells(sheet.getRow(row));
+      if (cells.length && /^(indicator|indicador)$/i.test(cells[0].text.trim())) { freeze=row;break; }
+    }
+    sheet.views=[{state:"frozen",ySplit:freeze,showGridLines:false}];
+    sheet.autoFilter=undefined;
+    sheet.pageSetup={paperSize:9,orientation:columns>2 ? "landscape" : "portrait",
+      fitToPage:true,fitToWidth:1,fitToHeight:0,showGridLines:false,
+      margins:{left:0.3,right:0.3,top:0.4,bottom:0.4,header:0.2,footer:0.2}};
+    sheet.pageSetup.printArea="A1:" + window.XLSX.utils.encode_col(columns-1) + last;
+    sheet.headerFooter={oddFooter:"&LMODEC | Material Control&RPágina &P de &N"};
+    if (formattedSummaries) formattedSummaries.add(sheet);
+  }
+  function formatWorkbook(workbook) {
+    if (!workbook || !workbook.worksheets) return;
+    workbook.worksheets.forEach(function (sheet) { if (summaryName(sheet.name)) formatSummary(sheet); });
+  }
+  api.formatWorkbook=formatWorkbook;
+
+  function formatTable(sheet,original) {
+    if (summaryName(sheet.name) || !sheet.rowCount) return;
+    var colCount=sheet.columnCount;
+    sheet.eachRow(function (row) {
+      row.alignment={vertical:"top",wrapText:true};
+      row.height=22;
+      row.eachCell(function (cell) {
+        cell.font={name:"Calibri",size:11,color:{argb:"FF243746"}};
+        if (row.number>1) {
+          cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:row.number%2 ? "FFF4F7FA" : "FFFFFFFF"}};
+          if (typeof cell.value==="number" && (!cell.numFmt || cell.numFmt==="General")) cell.numFmt="#,##0.###";
+        }
+      });
+    });
+    for (var col=1;col<=colCount;col++) {
+      var explicit=original["!cols"] && original["!cols"][col-1];
+      var width=12;
+      sheet.getColumn(col).eachCell({includeEmpty:false},function (cell) {
+        if (cell.row>400) return;
+        var value=textValue(cell.value);
+        width=Math.max(width,Math.min(55,value.length+2));
+      });
+      if (explicit && (explicit.wch || explicit.wpx)) width=explicit.wch || explicit.wpx/7;
+      sheet.getColumn(col).width=Math.max(10,Math.min(65,width));
+      if (explicit && explicit.hidden) sheet.getColumn(col).hidden=true;
+    }
+    sheet.eachRow(function (row) {
+      var lines=1;
+      row.eachCell(function (cell,col) {
+        lines=Math.max(lines,Math.ceil(textValue(cell.value).length/Math.max(8,sheet.getColumn(col).width-2)));
+      });
+      row.height=Math.min(100,Math.max(22,lines*14+8));
+    });
+    var header=sheet.getRow(1);
+    header.font={name:"Calibri",size:11,bold:true,color:{argb:"FFFFFFFF"}};
+    header.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF003B5C"}};
+    header.alignment={vertical:"middle",wrapText:true};
+    header.height=Math.max(30,header.height);
+    sheet.views=[{state:"frozen",ySplit:1,showGridLines:false}];
+    if (colCount && sheet.rowCount>1) sheet.autoFilter=original["!autofilter"] ? original["!autofilter"].ref :
+      {from:{row:1,column:1},to:{row:sheet.rowCount,column:colCount}};
+    sheet.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};
+    sheet.pageSetup.printTitlesRow="1:1";
+  }
+  function convertWorkbook(original) {
+    var output=new window.ExcelJS.Workbook();
+    output.creator=(original.Props && original.Props.Author) || "MODEC Material Control";
+    output.created=new Date();
+    original.SheetNames.forEach(function (name) {
+      var raw=original.Sheets[name],sheet=output.addWorksheet(name);
+      Object.keys(raw).forEach(function (address) {
+        if (!/^[A-Z]+[1-9][0-9]*$/.test(address)) return;
+        var value=raw[address];
+        if (!value || value.t==="z") return;
+        var cell=sheet.getCell(address);
+        if (value.f) cell.value={formula:value.f,result:value.v};
+        else if (value.t==="e") cell.value={error:value.w || "#VALUE!"};
+        else if (value.t==="d") cell.value=value.v instanceof Date ? value.v : new Date(value.v);
+        else cell.value=value.v == null ? "" : value.v;
+        if (value.z) cell.numFmt=value.z;
+        if (value.l && value.l.Target && !value.f) cell.value={text:textValue(cell.value),hyperlink:value.l.Target,tooltip:value.l.Tooltip};
+        if (value.c && value.c.length) cell.note=value.c.map(function (comment) { return comment.t || ""; }).join("\n");
+      });
+      (raw["!merges"] || []).forEach(function (merge) {
+        sheet.mergeCells(merge.s.r+1,merge.s.c+1,merge.e.r+1,merge.e.c+1);
+      });
+      formatTable(sheet,raw);
+      (raw["!rows"] || []).forEach(function (settings,index) {
+        if (!settings) return;
+        if (settings.hidden) sheet.getRow(index+1).hidden=true;
+        if (settings.hpt || settings.hpx) sheet.getRow(index+1).height=settings.hpt || settings.hpx*0.75;
+      });
+    });
+    return output;
+  }
+  api.convertWorkbook=convertWorkbook;
+  function downloadBuffer(buffer,name) {
+    var url=URL.createObjectURL(new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    var link=document.createElement("a");link.href=url;link.download=name;
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); },30000);
+  }
+  if (window.ExcelJS) {
+    // ExcelJS exposes the parent Workbook on the XLSX writer instance.
+    var writer=new window.ExcelJS.Workbook().xlsx;
+    var proto=Object.getPrototypeOf(writer),nativeBuffer=proto.writeBuffer;
+    if (typeof nativeBuffer==="function" && !proto.mcStoreFormatted) {
+      proto.writeBuffer=function () {
+        try { formatWorkbook(this.workbook); } catch (error) { console.warn("MODEC Summary formatting:",error); }
+        return nativeBuffer.apply(this,arguments);
+      };
+      proto.mcStoreFormatted=true;
+    }
+  }
+  if (window.XLSX && typeof window.XLSX.writeFile==="function") {
+    var nativeWriteFile=window.XLSX.writeFile;
+    window.XLSX.writeFile=function (book,name,options) {
+      if (!/\.xlsx$/i.test(String(name)) || !window.ExcelJS || (options && options.bookType && options.bookType!=="xlsx")) {
+        // Keep legacy formats and the original fallback; still improve column widths.
+        if (book && book.SheetNames) book.SheetNames.forEach(function (sheetName) {
+          var raw=book.Sheets[sheetName];
+          if (summaryName(sheetName) && !raw["!cols"]) raw["!cols"]=[{wch:44},{wch:38},{wch:26},{wch:26}];
+        });
+        return nativeWriteFile.apply(this,arguments);
+      }
+      var args=arguments,context=this;
+      try {
+        var formatted=convertWorkbook(book);
+        return formatted.xlsx.writeBuffer().then(function (buffer) {
+          downloadBuffer(buffer,name);
+        }).catch(function (error) {
+          console.error("MODEC styled Excel export:",error);
+          alert("The styled Excel export failed. The original export will be used; all data is preserved.");
+          return nativeWriteFile.apply(context,args);
+        });
+      } catch (error) {
+        console.error("MODEC Excel conversion:",error);
+        alert("The styled Excel export failed. The original export will be used; all data is preserved.");
+        return nativeWriteFile.apply(context,args);
+      }
+    };
+  }
+})();
+
+</script>
+</head>
 <body>
 <header id="mcHeader">
 <canvas aria-hidden="true" id="mcHeaderCanvas"></canvas>
@@ -1501,7 +2046,8 @@ async function printPRDiscrepancyReport(){
       </style>
     </head>
     <body>
-      <h1>MODEC | PR Discrepancy Report</h1>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>PR Discrepancy Report</h1>
       <p><b>PR:</b> ${esc(currentPR.numero)} &nbsp; <b>PO:</b> ${esc(currentPR.po||"")}</p>
       <p><b>Date:</b> ${dateEN(currentPR.data)} &nbsp; <b>PR Type:</b> ${esc(currentPR.tipoPR||"")}</p>
       ${sections}
@@ -1540,7 +2086,7 @@ async function printPRDiscrepancyReport(){
     }
   }
 
-  setTimeout(()=>popup.print(),700);
+  window.ModecStoreEnhancements.printWhenReady(popup,700);
 }
 
 function normalizePRType(value){
@@ -3521,6 +4067,16 @@ $("receiptEvidenceForm").onsubmit = async event => {
 };
 
 async function receiveAllItems(){
+  if(!window.ModecStoreEnhancements){
+    return alert("The bulk receipt interface was not loaded. Reload the page.");
+  }
+  if(window.ModecStoreEnhancements.bulkBusy)return;
+  window.ModecStoreEnhancements.bulkBusy=true;
+  const bulkButton=document.querySelector('button[onclick*="receiveAllItems"]');
+  const previouslyDisabled=bulkButton?bulkButton.disabled:false;
+  if(bulkButton){bulkButton.disabled=true;bulkButton.classList.add("mc-store-busy");}
+  try {
+
   if(!currentPR){
     return alert("Open a Purchase Requisition first.");
   }
@@ -3540,56 +4096,23 @@ async function receiveAllItems(){
     return alert("There are no pending items to receive.");
   }
 
-  const summary=pendingEntries.map(({item,pending})=>
-    `${item.codigoSAP||"No SAP code"} — ${item.descricao||""}: ${fmt(pending)} ${item.unidade||""}`
-  ).join("\n");
+  const bulkPR=currentPR;
+  const receiptInput=await window.ModecStoreEnhancements.collectBulkReceipt(
+    bulkPR,pendingEntries
+  );
 
-  if(!confirm(
-    `Receive all pending quantities for PR ${currentPR.numero}?\n\n`+
-    `${summary}\n\n`+
-    "This will add all pending quantities to Main Stock. Photos are optional."
+  if(!receiptInput)return;
+
+  if(currentPR!==bulkPR || pendingEntries.some(({item,pending})=>
+    Math.max(0,num(item.quantidadeSolicitada)-num(item.quantidadeRecebida))!==pending
   )){
-    return;
+    return alert("The PR changed while the receipt form was open. Reopen Receive All and verify the quantities.");
   }
 
-  const responsible=prompt(
-    "Name of the person receiving / verifying these materials:"
-  );
-
-  if(!responsible||!responsible.trim()){
-    return alert("Bulk receipt cancelled. A responsible person is required.");
-  }
-
-  const receiptDate=prompt(
-    "Receipt date (YYYY-MM-DD):",
-    today()
-  );
-
-  if(receiptDate===null||!receiptDate.trim()){
-    return alert("Bulk receipt cancelled. A receipt date is required.");
-  }
-
-  const normalizedDate=receiptDate.trim();
-
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate)){
-    return alert("Enter the date in YYYY-MM-DD format.");
-  }
-
-  const notes=prompt(
-    "General receipt notes (optional):",
-    ""
-  );
-
-  if(notes===null){
-    return alert("Bulk receipt cancelled.");
-  }
-
-  /*
-    Open the optional photo picker.
-    If the user cancels it or selects no files,
-    continue with the receipt without photos.
-  */
-  const selectedFiles=await selectOptionalReceiptPhotos();
+  const responsible=receiptInput.responsible;
+  const normalizedDate=receiptInput.date;
+  const notes=receiptInput.notes;
+  const selectedFiles=receiptInput.files;
 
   const batchId=
     `PR-BULK-RECEIPT-${Date.now()}-${Math.random()}`;
@@ -3606,7 +4129,9 @@ async function receiveAllItems(){
         type:file.type,
         data:await readPRDiscrepancyFile(file),
         createdAt:new Date().toISOString(),
-        bulkReceiptId:batchId
+        bulkReceiptId:batchId,
+        prId:bulkPR.id,
+        prNumber:bulkPR.numero||""
       };
 
       await savePRDiscrepancyPhoto(photo);
@@ -3621,6 +4146,12 @@ async function receiveAllItems(){
     return alert(
       "A general receipt photo could not be saved. No items were received."
     );
+  }
+
+  if(currentPR!==bulkPR || pendingEntries.some(({item,pending})=>
+    Math.max(0,num(item.quantidadeSolicitada)-num(item.quantidadeRecebida))!==pending
+  )){
+    return alert("The PR changed during photo upload. No quantities were received by this operation. Verify the PR before trying again.");
   }
 
   const batchReceipt={
@@ -3746,7 +4277,16 @@ async function receiveAllItems(){
   )){
     printPRBulkReceiptReport(batchReceipt.id);
   }
+
+  } finally {
+    window.ModecStoreEnhancements.bulkBusy=false;
+    if(bulkButton && bulkButton.isConnected){
+      bulkButton.disabled=previouslyDisabled;
+      bulkButton.classList.remove("mc-store-busy");
+    }
+  }
 }
+
 
 function selectOptionalReceiptPhotos(){
   return new Promise(resolve=>{
@@ -3863,7 +4403,8 @@ async function printPRBulkReceiptReport(batchId){
       </style>
     </head>
     <body>
-      <h1>MODEC | PURCHASE REQUISITION BULK RECEIPT REPORT</h1>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>PURCHASE REQUISITION BULK RECEIPT REPORT</h1>
 
       <h2>Purchase Requisition Details</h2>
       <table class="info">
@@ -4000,7 +4541,8 @@ async function printPRReceiptReport(receiptId){
       </style>
     </head>
     <body>
-      <h1>MODEC | PURCHASE REQUISITION RECEIPT REPORT</h1>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>PURCHASE REQUISITION RECEIPT REPORT</h1>
 
       <h2>Purchase Requisition</h2>
       <table>
@@ -5707,7 +6249,7 @@ function printLoanForm(number){
       <div class="document">
 
         <div class="header">
-          <div class="modec">MODEC</div>
+          <div class="modec">${window.ModecStoreEnhancements.reportLogoHTML()}</div>
 
           <div class="project">
             FPSO Gato do Mato
@@ -6096,7 +6638,8 @@ function printReleaseDocument(number){
   openPrintWindow(
     `${item.numero} - Commissioning Material Release`,
     `
-    <h1>MODEC | COMMISSIONING MATERIAL RELEASE</h1>
+    ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>COMMISSIONING MATERIAL RELEASE</h1>
     <h2>Release Document ${esc(item.numero)}</h2>
     <table>
       <tr>
@@ -7036,7 +7579,8 @@ function pdfMainStock(){
   openPDFReport(
     "Main Stock Report",
     `
-      <h1>MODEC | MAIN STOCK REPORT</h1>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>MAIN STOCK REPORT</h1>
 
       <p>
         This chart shows the accumulated Main Stock growth over time.
@@ -7125,7 +7669,8 @@ function pdfComplete(){
   openPDFReport(
     "Complete MODEC Management Report",
     `
-      <h1>MODEC | COMPLETE MATERIAL CONTROL REPORT</h1>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>COMPLETE MATERIAL CONTROL REPORT</h1>
 
       <p>
         Generated on:
@@ -7520,7 +8065,7 @@ function openPDFReport(title,content){
     </head>
 
     <body>
-      <h1>MODEC</h1>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
       ${content}
 
       <script>
@@ -11550,9 +12095,8 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDisc
 
       <body>
 
-        <h1>
-          MODEC | WAREHOUSE VISIT REPORT
-        </h1>
+        ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>WAREHOUSE VISIT REPORT</h1>
 
         <div class="header">
 
@@ -13013,7 +13557,8 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDisc
     openPDFReport(
       `Main Stock Report — ${period.label}`,
       `
-        <h1>MODEC | MAIN STOCK REPORT</h1>
+        ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>MAIN STOCK REPORT</h1>
 
         <p>
           <strong>Report Period:</strong>
@@ -13358,9 +13903,8 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDisc
     openPDFReport(
       `Complete MODEC Management Report — ${period.label}`,
       `
-        <h1>
-          MODEC | COMPLETE MATERIAL CONTROL REPORT
-        </h1>
+        ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>COMPLETE MATERIAL CONTROL REPORT</h1>
 
         <p>
           <strong>Report Period:</strong>
@@ -14465,7 +15009,8 @@ const receivedItemsByPRRows =
       </head>
 
       <body>
-        <h1>MODEC | PR AND RECEIPT EVOLUTION</h1>
+        ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>PR AND RECEIPT EVOLUTION</h1>
         
         <h2>Executive Summary</h2>
 
@@ -17796,7 +18341,8 @@ ${createHTMLTable(
         </head>
 
         <body>
-          <h1>MODEC | ${escapeHTML(report.title)}</h1>
+          ${window.ModecStoreEnhancements.reportLogoHTML()}
+<h1>${escapeHTML(report.title)}</h1>
 
           <div class="info">
             <div>
