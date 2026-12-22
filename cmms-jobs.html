@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f8fafc;color:var(--ink);font:14px var(--font)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}input,select,textarea{padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);cursor:pointer}button{transition:background .2s,transform .2s,box-shadow .2s}h1,h2,h3,p{margin-top:0}.hidden,[hidden]{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.mono{font-family:Consolas,"Courier New",monospace}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.between{justify-content:space-between}.fill{flex:1;min-width:160px}.full{width:100%}.btn{border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);padding:9px 14px;display:inline-flex;gap:7px;align-items:center;justify-content:center}.btn:hover{background:#f1f5f9;transform:translateY(-1px)}.btn.green{background:var(--green);border-color:var(--green);color:white}.btn.green:hover{background:var(--green2);box-shadow:0 5px 12px #00bf6326}.btn.blue{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{color:#dc2626}.btn.sm{font-size:12px;padding:6px 10px}.iconbtn{border:0;background:none;font-size:21px;padding:4px 8px;border-radius:6px}.iconbtn:hover{background:#f1f5f9}.label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:6px}.empty{text-align:center;color:var(--muted);padding:30px 18px}.pill{border-radius:99px;font-size:11px;padding:3px 8px;background:#eff6ff;color:#1d4ed8}.pill.cancelled{background:#fff1f2;color:#b91c1c}
 @keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}@keyframes pulse{50%{box-shadow:0 0 0 6px #00bf6300}0%,100%{box-shadow:0 0 0 0 #00bf6336}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes flash{0%{background:#d1fae5}100%{background:white}}
 header{height:77px;background:var(--dark);color:white;display:flex;align-items:center;padding:0 27px;position:sticky;top:0;z-index:10;box-shadow:0 7px 24px #0002;gap:22px;overflow:hidden}header canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.headerinner{display:flex;align-items:center;gap:20px;width:100%;position:relative}.logobox{width:133px;height:47px;background:#fff;border-radius:5px;padding:5px 9px;display:flex;align-items:center;justify-content:center;flex:none}.logobox img{max-width:100%;max-height:100%;object-fit:contain}.wordmark{font:bold italic 26px Arial;color:#0b3288}.divider{height:35px;width:1px;background:#ffffff40}.brandtitle{font-size:17px;letter-spacing:1.5px}.brandsub{font-size:10px;letter-spacing:1.4px;color:#9fb3d6;margin-top:5px}.actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.headerbtn{background:#ffffff12;border-color:#ffffff30;color:white}.headerbtn:hover{background:#ffffff23}.offline{font-size:10px;color:#a7f3d0;display:flex;gap:5px;align-items:center}.dot{width:7px;height:7px;border-radius:100%;background:var(--green);animation:pulse 2s infinite}
-.layout{display:flex;min-height:calc(100vh - 77px)}aside{width:223px;flex:none;background:#fff;border-right:1px solid var(--line);padding:30px 22px;position:sticky;top:77px;height:calc(100vh - 77px)}.progress-title{font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}.ring{position:relative;width:142px;height:142px;margin:26px auto 24px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:9}.ring .track{stroke:#eef2f7}.ring .value{stroke:var(--green);stroke-linecap:round;stroke-dasharray:364.425;stroke-dashoffset:364.425;transition:stroke-dashoffset .65s var(--ease)}.percent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600}.progress-ratio{text-align:center;font-size:22px;font-weight:600}.progress-copy{font-size:12px;line-height:1.65;text-align:center;color:var(--muted);margin-top:9px}.progress-bar{height:5px;background:#edf2f7;border-radius:99px;margin:22px 0 10px;overflow:hidden}.progress-bar span{display:block;background:var(--green);height:100%;width:0;transition:width .65s var(--ease)}main{flex:1;min-width:0;padding:29px 29px 40px;max-width:1700px}.main-view-tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}.main-view-tab{border:1px solid var(--line);background:#fff;border-radius:6px;padding:9px 15px;color:var(--muted);font-size:12px}.main-view-tab.active{background:#0f172a;color:#fff;border-color:#0f172a}.hierarchy-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.hierarchy-scroll{overflow:auto;max-height:calc(100vh - 290px);min-height:300px;border:1px solid var(--line);border-radius:7px;background:#fff;overscroll-behavior:contain;cursor:grab}.hierarchy-scroll:active{cursor:grabbing}.hierarchy-table{min-width:1120px}.hierarchy-table th{position:sticky;top:0;z-index:2}.hierarchy-table td{white-space:normal}.hierarchy-table .job-level td{background:#f1f5f9;font-weight:600}.hierarchy-table .discipline-level td{background:#f8fafc;font-weight:600}.hierarchy-table .tree-toggle{border:0;background:transparent;padding:4px 7px;border-radius:4px;color:#475569}.hierarchy-table .tree-toggle:hover{background:#e2e8f0}.hierarchy-table .tag-level td{font-weight:400}.cancelled-row td{color:#9f1239;background:#fff7f8}.status-action{margin-left:8px}.hierarchy-empty{padding:30px;text-align:center;color:var(--muted)}
+.layout{display:flex;min-height:calc(100vh - 77px)}aside{width:223px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 16px 30px;position:sticky;top:77px;height:calc(100vh - 77px);transition:width .2s ease,padding .2s ease;overflow:hidden}aside.sidebar-collapsed{width:58px;padding:12px 8px}aside.sidebar-collapsed .sidebar-content{display:none}.sidebar-toggle{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;margin:0 0 18px auto}.sidebar-collapsed .sidebar-toggle{margin:0 auto 18px}.sidebar-toggle svg{width:19px;height:19px}.progress-title{font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}.ring{position:relative;width:142px;height:142px;margin:26px auto 24px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:9}.ring .track{stroke:#eef2f7}.ring .value{stroke:var(--green);stroke-linecap:round;stroke-dasharray:364.425;stroke-dashoffset:364.425;transition:stroke-dashoffset .65s var(--ease)}.percent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600}.progress-ratio{text-align:center;font-size:22px;font-weight:600}.progress-copy{font-size:12px;line-height:1.65;text-align:center;color:var(--muted);margin-top:9px}.progress-bar{height:5px;background:#edf2f7;border-radius:99px;margin:22px 0 10px;overflow:hidden}.progress-bar span{display:block;background:var(--green);height:100%;width:0;transition:width .65s var(--ease)}main{flex:1;min-width:0;padding:29px 29px 40px;max-width:1700px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.form-grid label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}.form-grid input,.form-grid select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}@media(max-width:650px){.form-grid{grid-template-columns:1fr}}.main-view-tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}.main-view-tab{border:1px solid var(--line);background:#fff;border-radius:6px;padding:9px 15px;color:var(--muted);font-size:12px}.main-view-tab.active{background:#0f172a;color:#fff;border-color:#0f172a}.hierarchy-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.hierarchy-scroll{overflow:auto;max-height:calc(100vh - 290px);min-height:300px;border:1px solid var(--line);border-radius:7px;background:#fff;overscroll-behavior:contain;cursor:grab}.hierarchy-scroll:active{cursor:grabbing}.hierarchy-table{min-width:1120px}.hierarchy-table th{position:sticky;top:0;z-index:2}.hierarchy-table td{white-space:normal}.hierarchy-table .job-level td{background:#f1f5f9;font-weight:600}.hierarchy-table .discipline-level td{background:#f8fafc;font-weight:600}.hierarchy-table .tree-toggle{border:0;background:transparent;padding:4px 7px;border-radius:4px;color:#475569}.hierarchy-table .tree-toggle:hover{background:#e2e8f0}.hierarchy-table .tag-level td{font-weight:400}.cancelled-row td{color:#9f1239;background:#fff7f8}.status-action{margin-left:8px}.hierarchy-empty{padding:30px;text-align:center;color:var(--muted)}
 /* Interactive Power BI-style decomposition tree */
 .decomp-shell{border:1px solid var(--line);border-radius:12px;background:#f8fafc;min-height:430px;overflow:hidden;box-shadow:0 8px 28px #0f172a0a}
 .decomp-breadcrumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:13px 16px;background:#fff;border-bottom:1px solid var(--line);min-height:48px}
@@ -125,17 +125,20 @@ input,select,textarea{border-radius:9px;border-color:#d8e1eb}input:focus,select:
 </div></header>
 <div id="cloudTopbar" hidden><span class="cloud-dot"></span><span class="cloud-chip">CLOUD CONNECTED</span><span id="cloudDiscipline" class="cloud-chip"></span><img id="cloudUserPhoto" alt="" hidden style="width:30px;height:30px;border-radius:50%;object-fit:cover"><span id="cloudUser" class="cloud-user"></span><button id="auditBtn" class="btn sm">Audit history</button><button id="changeDiscipline" class="btn sm">Change discipline</button><button id="logoutMicrosoft" class="btn sm">Sign out</button></div>
 <div class="layout">
-<aside aria-label="Activity progress">
+<aside id="leftSidebar" aria-label="Activity progress">
+<button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Hide left panel" title="Hide left panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 9l-3 3 3 3"/></svg></button>
+<div class="sidebar-content">
 <div class="progress-title">Activity progress</div>
 <div class="ring"><svg aria-hidden="true" viewbox="0 0 140 140"><circle class="track" cx="70" cy="70" r="58"></circle><circle class="value" cx="70" cy="70" id="progressRing" r="58"></circle></svg><div class="percent" id="progressPercent">0%</div></div>
 <div><div class="progress-ratio" id="progressRatio">0 / 0</div><div class="progress-copy">JOBs with linked TAGs<br/>÷ Total JOB records</div></div>
 <div class="progress-bar"><span id="progressBar"></span></div>
+</div>
 </aside>
 <main>
 <div class="main-view-tabs"><button class="main-view-tab active" data-main-view="jobs">JOB list</button><button class="main-view-tab" data-main-view="hierarchy">Horizontal view · JOB → Discipline → TAG</button><button class="main-view-tab" data-main-view="onshore" id="onshoreTab" hidden>Onshore · Progress dashboard</button></div>
 <section id="jobsView">
 <div class="pagetitle"><h1>Maintenance JOBs</h1><p>Click a JOB to expand its linked TAGs. Use Add TAGs to select items from any hierarchy level.</p></div>
-<div class="toolbar"><input aria-label="Search JOBs" class="fill" id="jobSearch" placeholder="Search JOB code, description, family or template..."/><select aria-label="Filter JOBs" id="jobFilter"><option value="all">All JOBs</option><option value="pending">No linked TAGs</option><option value="linked">With linked TAGs</option><option value="active">Not cancelled</option><option value="cancelled">Cancelled</option></select><span class="small muted" id="jobCount"></span><button class="btn sm" disabled="" id="undoBtn">Undo</button></div>
+<div class="toolbar"><input aria-label="Search JOBs" class="fill" id="jobSearch" placeholder="Search JOB code, description, family or template..."/><select aria-label="Filter JOBs" id="jobFilter"><option value="all">All JOBs</option><option value="pending">No linked TAGs</option><option value="linked">With linked TAGs</option><option value="active">Not cancelled</option><option value="cancelled">Cancelled</option></select><span class="small muted" id="jobCount"></span><button class="btn sm" id="addManualJobBtn" style="display:none">＋ Add JOB manually</button><button class="btn sm" disabled="" id="undoBtn">Undo</button></div>
 <div class="jobs-header"><span>JOB</span><span>Description</span><span>Frequency</span><span style="text-align:right">Action</span></div>
 <div class="job-list" id="jobList"></div>
 <div class="footerline"><span id="saveStatus">Local session • save your project as a backup.</span><span>Cancelled JOBs are excluded from progress indicators.</span></div>
@@ -293,6 +296,89 @@ function linkedJobContent(j,links){
 return `<div class="job-linked-title"><strong>Linked TAGs</strong><span class="small muted">${fmt(links.length)} linked item${links.length===1?"":"s"}</span></div>`+
 (links.length?`<div class="job-linked-scroll"><table class="job-linked-table"><thead><tr><th>TAG</th><th>Description</th><th class="trash-col"><span class="sr-only">Remove link</span></th></tr></thead><tbody>${links.map(l=>{const t=TM.get(l.tagId);return `<tr><td class="tag-code">${esc(t.tag)}</td><td>${esc(t.description)}</td><td class="trash-col">${trashButton(j.id,t)}</td></tr>`;}).join("")}</tbody></table></div>`:'<div class="job-linked-empty">No TAGs linked yet. Use <strong>Add TAGs</strong> to select items from any hierarchy level.</div>');
 }
+
+function isFelippeAdmin(){
+  return String(USER_PROFILE?.email||"").trim().toLowerCase()==="felippe.braga@modec.com";
+}
+function toggleLeftSidebar(){
+  const panel=$("leftSidebar"),button=$("sidebarToggle");
+  if(!panel||!button)return;
+  const collapsed=panel.classList.toggle("sidebar-collapsed");
+  button.setAttribute("aria-label",collapsed?"Show left panel":"Hide left panel");
+  button.title=collapsed?"Show left panel":"Hide left panel";
+  button.innerHTML=collapsed
+    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 12h6m-3-3 3 3-3 3"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 9l-3 3 3 3"/></svg>';
+}
+function openManualJobDialog(){
+  if(!isFelippeAdmin()||!IS_ADMIN){toast("Manual JOB creation is restricted to Felippe Braga.","error");return;}
+  const dlg=document.createElement("dialog");
+  dlg.className="simple-window";
+  dlg.style.width="min(620px,94vw)";
+  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const options=disciplines.map(d=>`<option value="${esc(d)}" ${d===CURRENT_DISCIPLINE?"selected":""}>${esc(d)}</option>`).join("");
+  dlg.innerHTML=`<div class="row between"><h2 style="margin:0">Add JOB manually</h2><button class="iconbtn" type="button" data-close-manual-job aria-label="Close">×</button></div>
+  <p class="small muted">The new JOB will be added to the shared source base and become available to the selected discipline.</p>
+  <form id="manualJobForm" class="form-grid">
+   <label>JOB code<input name="code" required maxlength="100" placeholder="e.g. JOB-12345"></label>
+   <label>JOB description<input name="description" required maxlength="500" placeholder="Enter the maintenance job description"></label>
+   <label>Discipline<select name="discipline" required>${options}</select></label>
+   <label>Revision<input name="revision" maxlength="80" placeholder="e.g. 0"></label>
+   <label>JD Document Status<input name="status" maxlength="120" placeholder="e.g. Approved"></label>
+   <label>Family<input name="family" maxlength="160"></label>
+   <label>Type<input name="type" maxlength="160"></label>
+   <label>Frequency<input name="frequency" maxlength="120"></label>
+   <label>History Template<input name="template" maxlength="160"></label>
+   <label>HT Revision<input name="htRevision" maxlength="80"></label>
+   <div class="modal-actions" style="grid-column:1/-1"><button class="btn" type="button" data-close-manual-job>Cancel</button><button class="btn green" type="submit">Save JOB</button></div>
+  </form>`;
+  document.body.append(dlg);
+  dlg.querySelectorAll("[data-close-manual-job]").forEach(b=>b.onclick=()=>dlg.close());
+  dlg.addEventListener("close",()=>dlg.remove(),{once:true});
+  dlg.querySelector("#manualJobForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,fd=new FormData(form);
+    const code=String(fd.get("code")||"").trim(),description=String(fd.get("description")||"").trim(),discipline=String(fd.get("discipline")||"").trim();
+    if(!code||!description||!discipline)return;
+    if(!isFelippeAdmin()||!IS_ADMIN){toast("Administrator verification failed.","error");return;}
+    if(J.some(j=>j.discipline===discipline&&norm(j.code)===norm(code))){toast("A JOB with this code already exists in the selected discipline.","error");return;}
+    const row={id:"JMAN-"+Date.now().toString(36).toUpperCase(),r:Math.max(1,...B.jobs.rows.map(x=>Number(x.r)||0))+1,v:Array(B.jobs.headers.length).fill("")};
+    const put=(name,value)=>{const idx=B.jobs.headers.indexOf(name);if(idx>=0)row.v[idx]=String(value??"").trim();};
+    put("Job Description",`${code} - ${description}`);
+    put("Discipline",discipline);
+    put("Revision",fd.get("revision"));
+    put("JD Document Status",fd.get("status"));
+    put("Family",fd.get("family"));
+    put("Type",fd.get("type"));
+    put("Frequency (0-1/2-3/4-5)",fd.get("frequency"));
+    put("History Template",fd.get("template"));
+    put("HT Revision",fd.get("htRevision"));
+    const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="Saving…";
+    try{
+      B.jobs.rows.push(row);
+      const nextCompressed=await compressedJSON(B);
+      const {error}=await supabase.from("modec_job_tag_base").upsert({id:1,base_compressed:nextCompressed,updated_at:new Date().toISOString()});
+      if(error){B.jobs.rows.pop();throw error;}
+      baseCompressed=nextCompressed;
+      indexBases();
+      renderAll();
+      if(discipline!==CURRENT_DISCIPLINE){
+        toast(`JOB ${code} added to ${discipline}. Switch discipline to view it.`,"good");
+      }else{
+        $("jobSearch").value=code;
+        $("jobFilter").value="all";
+        renderJobs(row.id);
+        toast(`JOB ${code} added and synchronized to the cloud.`,"good");
+      }
+      dlg.close();
+    }catch(err){
+      submit.disabled=false;submit.textContent="Save JOB";
+      toast("Could not save the JOB: "+errorText(err),"error");
+    }
+  });
+  dlg.showModal();
+}
+
 function renderJobs(updated=""){
 const q=norm($("jobSearch").value).split(/\s+/).filter(Boolean),filter=$("jobFilter").value;
 const rows=J.filter(j=>j.discipline===CURRENT_DISCIPLINE&&q.every(t=>j.search.includes(t))&&(filter==="all"||(filter==="pending"&&!LC.has(j.id))||(filter==="linked"&&LC.has(j.id))||(filter==="active"&&!isJobCancelled(j))||(filter==="cancelled"&&isJobCancelled(j))));
@@ -954,7 +1040,10 @@ async function startCloudApp(){
   $("adminRestoreRow").style.display=IS_ADMIN?"inline-flex":"none";
   if(IS_ADMIN){$("openProject").style.display="";$("restoreSession").style.display="";$("importJobs").style.display="";$("importTags").style.display="";}
  }
- indexBases();renderAll();if(IS_ADMIN&&CURRENT_DISCIPLINE==="Onshore")setMainView("onshore");if(!hierarchyStatusReady)toast("JOB cancellation status is local only until the SQL migration is applied.","error");$("auditBtn").onclick=openAuditLog;
+ indexBases();renderAll();if(IS_ADMIN&&CURRENT_DISCIPLINE==="Onshore")setMainView("onshore");if(!hierarchyStatusReady)toast("JOB cancellation status is local only until the SQL migration is applied.","error");$("sidebarToggle").onclick=toggleLeftSidebar;
+  $("addManualJobBtn").onclick=openManualJobDialog;
+  $("addManualJobBtn").style.display=(IS_ADMIN&&isFelippeAdmin())?"inline-flex":"none";
+  $("auditBtn").onclick=openAuditLog;
  $("changeDiscipline").onclick=async()=>{
   ready();
   const next=await chooseDiscipline(IS_ADMIN&&!disciplines.includes("Onshore")?[...disciplines,"Onshore"]:disciplines,CURRENT_DISCIPLINE);
