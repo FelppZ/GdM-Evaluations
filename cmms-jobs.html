@@ -500,6 +500,44 @@ function chooseRestoreDiscipline(options){return new Promise(resolve=>{
  dlg.innerHTML=`<div class="row between"><h2 style="margin:0">Select discipline</h2><button class="iconbtn" id="cancelRestoreDiscipline" aria-label="Close">×</button></div><p class="small muted" style="margin:12px 0 8px">The backup contains more than one discipline. Select the one to replace.</p><label class="small" for="restoreDisciplineSelect">DISCIPLINE</label><select id="restoreDisciplineSelect" style="width:100%;margin-top:7px"><option value="">Choose a discipline</option>${options.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="modal-actions"><button class="btn" id="cancelRestoreDiscipline2">Cancel</button><button class="btn green" id="confirmRestoreDiscipline">Continue</button></div>`;
  document.body.append(dlg);let done=false;const finish=v=>{if(done)return;done=true;dlg.close();dlg.remove();resolve(v);};dlg.querySelectorAll("#cancelRestoreDiscipline,#cancelRestoreDiscipline2").forEach(b=>b.onclick=()=>finish(null));dlg.querySelector("#confirmRestoreDiscipline").onclick=()=>finish(dlg.querySelector("#restoreDisciplineSelect").value||null);dlg.addEventListener("cancel",e=>{e.preventDefault();finish(null);});dlg.showModal();
 });}
+// Chunked cloud restore: small idempotent RPC calls staged server-side, then committed atomically.
+const RESTORE_BASE_CHUNK_CHARS=48000;
+const RESTORE_LINKS_PER_BATCH=100;
+const RESTORE_RETRIES=3;
+const RESTORE_RETRY_DELAY_MS=500;
+const restoreDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function restoreRpcWithRetry(name,args,label){
+ let lastError;
+ for(let attempt=1;attempt<=RESTORE_RETRIES;attempt++){
+  try{const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data;}
+  catch(error){lastError=error;if(attempt<RESTORE_RETRIES){const hint=$("loadingHint");if(hint)hint.textContent=`${label} · retry ${attempt}/${RESTORE_RETRIES-1}…`;await restoreDelay(RESTORE_RETRY_DELAY_MS*attempt);}}
+ }
+ throw lastError;
+}
+async function uploadProjectRestoreInBatches({mode,scope,packed,disciplines,links}){
+ const baseChunks=[];for(let i=0;i<packed.length;i+=RESTORE_BASE_CHUNK_CHARS)baseChunks.push(packed.slice(i,i+RESTORE_BASE_CHUNK_CHARS));
+ const linkBatches=[];for(let i=0;i<links.length;i+=RESTORE_LINKS_PER_BATCH)linkBatches.push(links.slice(i,i+RESTORE_LINKS_PER_BATCH));
+ const {data:uploadId,error:beginError}=await supabase.rpc("modec_admin_restore_begin",{
+  p_mode:mode,p_scope:scope,p_disciplines:disciplines,p_base_chunks:baseChunks.length,p_link_batches:linkBatches.length,p_link_count:links.length
+ });if(beginError)throw beginError;if(!uploadId)throw Error("Supabase did not return a restore upload ID.");
+ let committed=false;
+ try{
+  for(let i=0;i<baseChunks.length;i++){
+   const hint=$("loadingHint");if(hint)hint.textContent=`Uploading compressed base · ${i+1}/${baseChunks.length}…`;
+   await restoreRpcWithRetry("modec_admin_restore_base_chunk",{p_upload_id:uploadId,p_sequence:i,p_chunk:baseChunks[i]},`Base chunk ${i+1}`);
+   await restoreDelay(120);
+  }
+  for(let i=0;i<linkBatches.length;i++){
+   const hint=$("loadingHint");if(hint)hint.textContent=`Uploading JOB × TAG links · ${i+1}/${linkBatches.length}…`;
+   await restoreRpcWithRetry("modec_admin_restore_links_batch",{p_upload_id:uploadId,p_sequence:i,p_links:linkBatches[i]},`Link batch ${i+1}`);
+   await restoreDelay(120);
+  }
+  const hint=$("loadingHint");if(hint)hint.textContent="Validating staged data and committing the restore atomically…";
+  await restoreRpcWithRetry("modec_admin_restore_finalize",{p_upload_id:uploadId},"Final commit");committed=true;
+ }finally{
+  if(!committed){try{await supabase.rpc("modec_admin_restore_abort",{p_upload_id:uploadId});}catch(cleanupError){console.warn("Could not clean up incomplete restore staging",cleanupError);}}
+ }
+}
 async function openProjectFile(file,mode="all"){
  if(!file)return;if(!IS_ADMIN){toast("Only the MODEC administrator can upload a JSON backup.","error");return;}if(file.size>150*1024*1024){toast("The project exceeds 150 MB.","error");return;}
  await task(mode==="all"?"Validating full project backup…":"Preparing discipline update…",async()=>{
@@ -590,7 +628,7 @@ async function openProjectFile(file,mode="all"){
   const ok=await confirmAction(mode==="all"?`This will replace the entire shared JOB/TAG base and all discipline links.\n\nJOBs: ${fmt(nextBase.jobs.rows.length)}\nTAGs: ${fmt(nextBase.tags.rows.length)}\nLinks: ${fmt(uploadLinks.length)}\nDisciplines: ${disciplines.length}\n\nContinue?`:`Incremental import for ${scope}. Existing JOBs and links are preserved; missing rows are never deleted.\n\nNew JOBs: ${fmt(mergeStats?.addedJobs||0)}\nNew links: ${fmt(mergeStats?.addedLinks||0)}\nExisting JOBs retained: ${fmt(mergeStats?.keptJobs||0)}\nExisting links retained: ${fmt(mergeStats?.keptLinks||0)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Confirm general upload":"Confirm discipline upload");
   if(!ok)return;
   const hint=$("loadingHint");if(hint)hint.textContent="Committing the update to the MODEC cloud…";
-  const {error}=await supabase.rpc("modec_admin_restore_upload",{p_mode:mode,p_scope:scope,p_base_compressed:packed,p_disciplines:disciplines,p_links:uploadLinks});if(error)throw error;
+  await uploadProjectRestoreInBatches({mode,scope,packed,disciplines,links:uploadLinks});
   const currentLinks=mode==="all"?uploadLinks.filter(link=>link.discipline===CURRENT_DISCIPLINE):CURRENT_DISCIPLINE===scope?uploadLinks: S.links.map(link=>({...link,discipline:CURRENT_DISCIPLINE}));
   const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
   selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];page=0;linkPage=0;indexBases();renderAll();scheduleSave();
