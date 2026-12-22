@@ -834,66 +834,29 @@ async function openProjectFile(file,mode="all"){
    disciplines=[...new Set([...current.jobs.rows.map(row=>restoreDisciplineOf(current.jobs,row)),scope].filter(Boolean))];
    var mergeStats={addedJobs:mergedJobs.length-current.jobs.rows.length,addedLinks,keptJobs:current.jobs.rows.filter(row=>restoreDisciplineOf(current.jobs,row)===scope).length,keptLinks:(cloudLinks||[]).length};
   }else{
-   // General upload keeps the existing JOB replacement behavior, but TAGs are merged
-   // into the current cloud TAG base. Matching TAGs are overwritten by Tag_Number;
-   // TAGs absent from the backup remain in the cloud base. No TAG deletion occurs.
-   const hint=$("loadingHint");if(hint)hint.textContent="Loading the current global TAG base and mapping backup links…";
-   const {data:cloudBaseRow,error:cloudBaseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).single();
-   if(cloudBaseError)throw cloudBaseError;
-   if(!cloudBaseRow?.base_compressed)throw Error("The current shared TAG base could not be found in Supabase.");
-   const cloudBase=await uncompressedJSON(cloudBaseRow.base_compressed);checkBase(cloudBase.tags,"tags");
-   const normalizeTagNumber=value=>String(value??"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
-   const currentByNumber=new Map();
-   for(const row of cloudBase.tags.rows){
-    const key=normalizeTagNumber(getField(cloudBase.tags,row,"Tag_Number"));
-    if(!key)continue;
-    if(currentByNumber.has(key))throw Error(`Duplicate Tag_Number in current Supabase base: ${getField(cloudBase.tags,row,"Tag_Number")}`);
-    currentByNumber.set(key,row);
-   }
-   const backupTagIdToCloudId=new Map(),seenIncoming=new Set(),usedIds=new Set(cloudBase.tags.rows.map(row=>String(row.id)));
-   const mergedTagRows=cloudBase.tags.rows.map(row=>({...row,v:[...row.v]}));
-   const mergedByNumber=new Map(mergedTagRows.map(row=>[normalizeTagNumber(getField(cloudBase.tags,row,"Tag_Number")),row]).filter(([key])=>key));
-   let overwrittenTags=0,addedTags=0,generatedTagId=1;
-   for(const sourceRow of incoming.tags.rows){
-    const tagNumber=getField(incoming.tags,sourceRow,"Tag_Number"),key=normalizeTagNumber(tagNumber);
-    if(!key)throw Error("The uploaded backup contains a TAG without Tag_Number.");
-    if(seenIncoming.has(key))throw Error(`Duplicate Tag_Number in uploaded backup: ${tagNumber}`);
-    seenIncoming.add(key);
-    let target=mergedByNumber.get(key);
-    if(target){
-     // Overwrite columns present in the incoming backup; keep cloud-only columns.
-     for(let i=0;i<cloudBase.tags.headers.length;i++){
-      const header=cloudBase.tags.headers[i],sourceIndex=incoming.tags.headers.indexOf(header);
-      if(sourceIndex>=0)target.v[i]=String(sourceRow.v[sourceIndex]??"");
-     }
-     overwrittenTags++;
-    }else{
-     let id=String(sourceRow.id||"");
-     if(!id||usedIds.has(id)){do{id="TIMP"+String(generatedTagId++).padStart(8,"0");}while(usedIds.has(id));}
-     usedIds.add(id);
-     const values=cloudBase.tags.headers.map(header=>{const ix=incoming.tags.headers.indexOf(header);return ix<0?"":String(sourceRow.v[ix]??"");});
-     target={id,r:sourceRow.r,v:values};mergedTagRows.push(target);mergedByNumber.set(key,target);addedTags++;
-    }
-    backupTagIdToCloudId.set(String(sourceRow.id),String(target.id));
-   }
-   const mergedTags={...cloudBase.tags,rows:mergedTagRows};checkBase(mergedTags,"tags");
-   nextBase={...incoming,tags:mergedTags};checkBase(nextBase.jobs,"jobs");
-   packed=await compressedJSON(nextBase);
-   uploadLinks=incomingState.links.map(link=>{
-    const mappedTag=backupTagIdToCloudId.get(String(link.tagId));
-    if(!mappedTag)throw Error(`Could not map backup TAG ID ${link.tagId} to a Tag_Number in the merged Supabase base.`);
-    return {discipline:jobDiscipline.get(link.jobId),jobId:link.jobId,tagId:mappedTag,createdAt:link.createdAt,reviewer:link.reviewer||USER_PROFILE?.displayName||"",reviewStatus:link.reviewStatus,reviewedAt:link.reviewedAt};
-   });
-   var mergeStats={overwrittenTags,addedTags,preservedTags:cloudBase.tags.rows.length-overwrittenTags};
+   // Full replacement: uploaded backup is the single source of truth.
+   // The server-side finalize replaces the shared base and all links atomically.
+   nextBase=incoming;
+   packed=backup.baseCompressed;
+   uploadLinks=incomingState.links.map(link=>({
+    discipline:jobDiscipline.get(link.jobId),jobId:link.jobId,tagId:link.tagId,
+    createdAt:link.createdAt||"",reviewer:link.reviewer||"",note:link.note||"",
+    reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""
+   }));
+   var mergeStats={replacedTags:incoming.tags.rows.length,replacedJobs:incoming.jobs.rows.length,replacedLinks:uploadLinks.length};
   }
-  const ok=await confirmAction(mode==="all"?`The JOB base will follow the existing general-upload behavior. TAGs will be merged by Tag_Number: matching TAGs overwritten from the backup, new TAGs added, and TAGs absent from the backup preserved.\n\nJOBs in backup: ${fmt(nextBase.jobs.rows.length)}\nTAGs overwritten: ${fmt(mergeStats?.overwrittenTags||0)}\nNew TAGs added: ${fmt(mergeStats?.addedTags||0)}\nExisting TAGs preserved: ${fmt(mergeStats?.preservedTags||0)}\nTotal TAGs after merge: ${fmt(nextBase.tags.rows.length)}\nBackup JOB × TAG links to migrate: ${fmt(uploadLinks.length)}\nDisciplines: ${disciplines.length}\n\nNo TAG records will be deleted. Continue?`:`Incremental import for ${scope}. Existing JOBs and links are preserved; missing rows are never deleted.\n\nNew JOBs: ${fmt(mergeStats?.addedJobs||0)}\nNew links: ${fmt(mergeStats?.addedLinks||0)}\nExisting JOBs retained: ${fmt(mergeStats?.keptJobs||0)}\nExisting links retained: ${fmt(mergeStats?.keptLinks||0)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Confirm general upload":"Confirm discipline upload");
+  const ok=await confirmAction(mode==="all"?`FULL DATABASE REPLACEMENT\n\nThe uploaded backup will completely replace the current Supabase workspace. Nothing from the current database will be preserved.\n\nJOBs to restore: ${fmt(nextBase.jobs.rows.length)}\nTAGs to restore: ${fmt(nextBase.tags.rows.length)}\nJOB × TAG links to restore: ${fmt(uploadLinks.length)}\nDisciplines to restore: ${disciplines.length}\n\nCurrent links and discipline catalogue will be cleared and rebuilt from this backup. Continue only if this is the intended full backup.`:`Incremental import for ${scope}. Existing JOBs and links are preserved; missing rows are never deleted.\n\nNew JOBs: ${fmt(mergeStats?.addedJobs||0)}\nNew links: ${fmt(mergeStats?.addedLinks||0)}\nExisting JOBs retained: ${fmt(mergeStats?.keptJobs||0)}\nExisting links retained: ${fmt(mergeStats?.keptLinks||0)}\nGlobal TAGs retained: ${fmt(nextBase.tags.rows.length)}\n\nContinue?`,mode==="all"?"Replace entire Supabase database":"Confirm discipline upload");
   if(!ok)return;
   const hint=$("loadingHint");if(hint)hint.textContent="Committing the update to the MODEC cloud…";
   await uploadProjectRestoreInBatches({mode,scope,packed,disciplines,links:uploadLinks});
+  if(mode==="all"){
+   const statusRows=Object.entries(incomingState.jobStatuses||{}).filter(([jobId])=>incomingJobById.has(jobId)).map(([jobId,cancelled])=>({discipline:jobDiscipline.get(jobId),job_id:jobId,cancelled:!!cancelled,updated_by:USER_PROFILE?.email||""}));
+   for(let i=0;i<statusRows.length;i+=200){const {error}=await supabase.from("modec_job_tag_job_status").upsert(statusRows.slice(i,i+200),{onConflict:"discipline,job_id"});if(error)throw error;}
+  }
   const currentLinks=mode==="all"?uploadLinks.filter(link=>link.discipline===CURRENT_DISCIPLINE):CURRENT_DISCIPLINE===scope?uploadLinks: S.links.map(link=>({...link,discipline:CURRENT_DISCIPLINE}));
-  const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
+  const oldState=S;B=nextBase;baseCompressed=packed;S={...oldState,projectName:String(incomingState.projectName||oldState.projectName),jobStatuses:mode==="all"?{...(incomingState.jobStatuses||{})}:oldState.jobStatuses,links:currentLinks.map(link=>({jobId:link.jobId,tagId:link.tagId,createdAt:link.createdAt||"",reviewer:link.reviewer||"",reviewStatus:link.reviewStatus||"Draft",reviewedAt:link.reviewedAt||""}))};
   selected.clear();linkSelected.clear();expandedJobs.clear();undoStack=[];page=0;linkPage=0;indexBases();renderAll();scheduleSave();
-  toast(mode==="all"?"General upload completed. All disciplines were replaced.":`Incremental import completed for ${scope}: ${fmt(mergeStats?.addedJobs||0)} new JOBs and ${fmt(mergeStats?.addedLinks||0)} new links. Existing data was preserved.`,"good");
+  toast(mode==="all"?"Full database replacement completed from backup.":`Incremental import completed for ${scope}: ${fmt(mergeStats?.addedJobs||0)} new JOBs and ${fmt(mergeStats?.addedLinks||0)} new links. Existing data was preserved.`,"good");
  });
 }
 async function restoreSession(){await task("Looking for a saved local session...",async()=>{const obj=await dbRead();if(!obj){toast("No complete local session was found in this browser.");return;}ready();if(!await confirmAction(`Restore the session saved at ${obj.savedAt||"an unknown date"}?\nThis replaces the current project.`,"Restore session"))return;busy("Restoring session...");await loadProjectObject(obj);toast("Local session restored.","good");});}
@@ -1281,7 +1244,8 @@ async function startCloudApp(){
   else throw Error("The administrator has not published the JOB/TAG source base yet.");
  }
  S={...S,links:[],reviewer:USER_PROFILE.displayName,selectedJob:""};
- if(IS_ADMIN){const cleanup=await permanentlyRemoveDeprecatedDisciplines();if(cleanup?.removedJobs)console.info("Removed deprecated disciplines and JOBs:",cleanup);} indexBases();
+ if(IS_ADMIN){const cleanup=await permanentlyRemoveDeprecatedDisciplines();if(cleanup?.removedJobs)console.info("Removed deprecated disciplines and JOBs:",cleanup);}
+ indexBases();
  const disciplines=[...new Set(J.map(j=>j.discipline).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(IS_ADMIN&&!disciplines.includes("Onshore"))disciplines.push("Onshore");
  if(!disciplines.length)throw Error("No values were found in the JOB workbook column Discipline.");
  let discipline=savedDiscipline(USER_PROFILE.email);
