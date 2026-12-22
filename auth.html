@@ -233,10 +233,7 @@
      * no sessionStorage para sobreviver ao redirecionamento da Microsoft.
      */
     const DEFAULT_RETURN_URL =
-        new URL(
-            "./CMMS-jobs.html",
-            MICROSOFT_REDIRECT_URI
-        ).href;
+        new URL("./", MICROSOFT_REDIRECT_URI).href;
 
     const RETURN_URL_STORAGE_KEY =
         "gdm_microsoft_return_url";
@@ -263,21 +260,39 @@
             new URLSearchParams(window.location.search)
                 .get("return_to");
 
-        if (requested && isSafeReturnUrl(requested)) {
-            sessionStorage.setItem(
-                RETURN_URL_STORAGE_KEY,
-                new URL(requested, window.location.href).href
-            );
-        }
-
         const stored =
             sessionStorage.getItem(
                 RETURN_URL_STORAGE_KEY
             );
 
-        return stored && isSafeReturnUrl(stored)
-            ? stored
+        /*
+         * Prioridade:
+         * 1. Endereco enviado pela pagina de origem.
+         * 2. Pagina anterior, se for do mesmo site.
+         * 3. Endereco salvo antes de ir para a Microsoft.
+         */
+        const candidate = [
+            requested,
+            document.referrer,
+            stored
+        ].find(value =>
+            value && isSafeReturnUrl(value)
+        );
+
+        const returnUrl = candidate
+            ? new URL(candidate, window.location.href).href
             : DEFAULT_RETURN_URL;
+
+        /*
+         * Mantem o destino durante o redirecionamento
+         * para a Microsoft.
+         */
+        sessionStorage.setItem(
+            RETURN_URL_STORAGE_KEY,
+            returnUrl
+        );
+
+        return returnUrl;
     }
 
     const INDEX_URL = resolveReturnUrl();
