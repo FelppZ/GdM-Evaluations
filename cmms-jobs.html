@@ -1233,7 +1233,7 @@ async function startCloudApp(){
   photo:entraProfile.photo||""
  };
  // Frontend administrator convenience only; this is not server-enforced authorization.
- IS_ADMIN=USER_PROFILE.email==="felippe.braga@modec.com";
+ IS_ADMIN = USER_PROFILE.email === "felippe.braga@modec.com" || USER_PROFILE.email === "vinicius.rasia@modec.com";
 
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();
  if(baseError)throw baseError;
