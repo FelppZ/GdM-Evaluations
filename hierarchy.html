@@ -99,18 +99,49 @@ const norm=v=>String(v??"").trim();
 const SUPABASE_URL="https://hchqqzojysffqbculxxc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_xAO9G8gFny8nZaEO_kJGmQ_L65OccX6";
 const CLOUD_PROJECT_ID="gdm-hierarchy-studio";
-const CLOUD_CHUNK_SIZE=180000;
+const CLOUD_CHUNK_SIZE=60000;
 const CLOUD_WRITER_ID=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());
 let cloudClient=null,cloudReady=false,cloudLoading=false,cloudSaving=false,cloudPending=false,cloudSaveTimer=null,cloudRevision=0,lastCloudWriter=null;
 function cloudStatus(message, bad=false){const el=$("status");if(el)el.textContent=message;}
-function scheduleCloudSave(){if(cloudLoading)return;scheduleLocalWorkspaceSave();if(!cloudReady)return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudState(),900)}
+const DIRTY_KEY='hs_unsynced_revision';
+let editSeq=0,cloudRetry=0;
+function getDirty(){try{return localStorage.getItem(DIRTY_KEY)}catch(e){return null}}
+function setDirty(v){try{v===null?localStorage.removeItem(DIRTY_KEY):localStorage.setItem(DIRTY_KEY,String(v))}catch(e){}}
+function queueCloudSave(ms){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudState(),ms)}
+window.addEventListener('online',()=>{if(getDirty()!==null)queueCloudSave(0)});
+window.addEventListener('beforeunload',e=>{if(getDirty()!==null){e.preventDefault();e.returnValue=''}});
+async function withRetry(run){for(let i=0;;i++){const {error}=await run();if(!error)return;if(i>=2)throw error;await new Promise(r=>setTimeout(r,1000*(i+1)))}}
+function scheduleCloudSave(){if(cloudLoading)return;editSeq++;if(getDirty()===null)setDirty(cloudRevision);scheduleLocalWorkspaceSave();if(!cloudReady)return;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudState(),900)}
 async function gzipText(text){const stream=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(stream).arrayBuffer())}
 async function gunzipText(bytes){const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(stream).text()}
 function bytesToB64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
 function b64ToBytes(b64){const bin=atob(b64),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
 function cloudSnapshot(){return {app:'HierarchyStudio',version:4,fileName,headers,levelCols,root,sourceRows,changeLog,updatedAt:new Date().toISOString()}}
-async function saveCloudState(){if(!cloudClient||!cloudReady||cloudLoading)return;if(cloudSaving){cloudPending=true;return}cloudSaving=true;cloudStatus('Syncing changes to Supabase…');try{const packed=bytesToB64(await gzipText(JSON.stringify(cloudSnapshot())));const chunks=[];for(let i=0;i<packed.length;i+=CLOUD_CHUNK_SIZE)chunks.push(packed.slice(i,i+CLOUD_CHUNK_SIZE));const nextRevision=cloudRevision+1;const records=chunks.map((payload,index)=>({project_id:CLOUD_PROJECT_ID,chunk_index:index,chunk_count:chunks.length,payload,revision:nextRevision,writer_id:CLOUD_WRITER_ID}));records.push({project_id:CLOUD_PROJECT_ID,chunk_index:-1,chunk_count:chunks.length,payload:'',revision:nextRevision,writer_id:CLOUD_WRITER_ID});const {error}=await cloudClient.from('hierarchy_studio_chunks').upsert(records,{onConflict:'project_id,chunk_index'});if(error)throw error;await cloudClient.from('hierarchy_studio_chunks').delete().eq('project_id',CLOUD_PROJECT_ID).gt('chunk_index',chunks.length-1);cloudRevision=nextRevision;lastCloudWriter=CLOUD_WRITER_ID;cloudStatus('Synced to Supabase · '+new Date().toLocaleTimeString())}catch(err){console.error('Supabase save failed',err);cloudStatus('Supabase sync error · check table/RLS setup',true);toast('Cloud save failed: '+(err.message||err),true)}finally{cloudSaving=false;if(cloudPending){cloudPending=false;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudState(),900)}}}
-async function pullCloudState(){const {data,error}=await cloudClient.from('hierarchy_studio_chunks').select('chunk_index,chunk_count,payload,revision,writer_id').eq('project_id',CLOUD_PROJECT_ID).order('chunk_index');if(error)throw error;if(!data?.length)return false;const meta=data.find(x=>x.chunk_index===-1);if(!meta)return false;const chunks=data.filter(x=>x.chunk_index>=0).sort((a,b)=>a.chunk_index-b.chunk_index);if(chunks.length!==meta.chunk_count)throw Error('Cloud data is incomplete; expected '+meta.chunk_count+' chunks, found '+chunks.length+'.');const packed=chunks.map(x=>x.payload).join('');const state=JSON.parse(await gunzipText(b64ToBytes(packed)));cloudLoading=true;try{fileName=state.fileName||'PP73 CMMS AH 22.12 9578';headers=state.headers||[];levelCols=state.levelCols||[];root=state.root||[];sourceRows=state.sourceRows||[];changeLog=state.changeLog||[];nodeSeq=allNodes().length;undoSnapshot=null;ensureOwnRows();selectedId=root[0]?.id||null;expandedNodes=new Set(root.map(n=>n.id));cloudRevision=meta.revision||0;lastCloudWriter=meta.writer_id;$('emptyState').hidden=true;$('app').hidden=false;$('fileInfo').textContent=fileName;$('status').textContent='Loaded shared Supabase hierarchy · '+sourceRows.length.toLocaleString()+' rows';buildLocalSearchIndex();render();scheduleLocalWorkspaceSave();syncUndoButton()}finally{cloudLoading=false}return true}
+async function saveCloudState(){
+ if(!cloudClient||!cloudReady||cloudLoading)return;
+ if(cloudSaving){cloudPending=true;return}
+ cloudSaving=true;cloudStatus('Syncing changes to Supabase…');
+ try{
+  const seq=editSeq,json=JSON.stringify(cloudSnapshot()),packed=bytesToB64(await gzipText(json));
+  const total=Math.ceil(packed.length/CLOUD_CHUNK_SIZE),revision=cloudRevision+1;
+  const send=(chunk_index,payload)=>withRetry(()=>cloudClient.from('hierarchy_studio_chunks').upsert({project_id:CLOUD_PROJECT_ID,chunk_index,chunk_count:total,payload,revision,writer_id:CLOUD_WRITER_ID},{onConflict:'project_id,chunk_index'}));
+  for(let i=0;i<total;i++)await send(i,packed.slice(i*CLOUD_CHUNK_SIZE,(i+1)*CLOUD_CHUNK_SIZE));
+  await withRetry(()=>cloudClient.from('hierarchy_studio_chunks').delete().eq('project_id',CLOUD_PROJECT_ID).gt('chunk_index',total-1));
+  await send(-1,'');
+  cloudRevision=revision;lastCloudWriter=CLOUD_WRITER_ID;cloudRetry=0;
+  if(seq===editSeq)setDirty(null);else{setDirty(revision);cloudPending=true}
+  cloudStatus('Synced to Supabase · '+new Date().toLocaleTimeString());
+ }catch(err){
+  console.error('Supabase save failed',err.code,err.message,err);
+  cloudStatus('Supabase sync failed · retrying automatically',true);
+  if(!cloudRetry)toast('Cloud save failed, retrying: '+(err.message||err),true);
+  cloudPending=false;queueCloudSave(Math.min(60000,5000*2**cloudRetry++));
+ }finally{
+  cloudSaving=false;
+  if(cloudPending){cloudPending=false;queueCloudSave(900)}
+ }
+}
+async function pullCloudState(){const {data,error}=await cloudClient.from('hierarchy_studio_chunks').select('chunk_index,chunk_count,payload,revision,writer_id').eq('project_id',CLOUD_PROJECT_ID).order('chunk_index');if(error)throw error;if(!data?.length)return false;const meta=data.find(x=>x.chunk_index===-1);if(!meta)return false;const chunks=data.filter(x=>x.chunk_index>=0).sort((a,b)=>a.chunk_index-b.chunk_index);if(chunks.length!==meta.chunk_count)throw Error('Cloud data is incomplete; expected '+meta.chunk_count+' chunks, found '+chunks.length+'.');if(chunks.some(x=>x.revision!==meta.revision))throw Error('Cloud data is mid-update; try again shortly.');const packed=chunks.map(x=>x.payload).join('');const state=JSON.parse(await gunzipText(b64ToBytes(packed)));cloudLoading=true;try{fileName=state.fileName||'PP73 CMMS AH 22.12 9578';headers=state.headers||[];levelCols=state.levelCols||[];root=state.root||[];sourceRows=state.sourceRows||[];changeLog=state.changeLog||[];nodeSeq=allNodes().length;undoSnapshot=null;ensureOwnRows();selectedId=root[0]?.id||null;expandedNodes=new Set(root.map(n=>n.id));cloudRevision=meta.revision||0;lastCloudWriter=meta.writer_id;$('emptyState').hidden=true;$('app').hidden=false;$('fileInfo').textContent=fileName;$('status').textContent='Loaded shared Supabase hierarchy · '+sourceRows.length.toLocaleString()+' rows';buildLocalSearchIndex();render();scheduleLocalWorkspaceSave();syncUndoButton()}finally{cloudLoading=false}return true}
 
 // CMMS Jobs-style local search: pre-index once, then filter the in-memory index synchronously.
 let localSearchRecords=[], localPathToNode=new Map(), localSearchReady=false, currentLocalSearchIds=null;
@@ -165,11 +196,19 @@ async function initializeCloud(){
  try{
   if(!window.supabase?.createClient)throw Error('Supabase JS library did not load.');
   cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);cloudStatus('Connecting to shared Supabase…');
-  const exists=await pullCloudState();cloudReady=true;
+  const dirty=localRestored?getDirty():null;
+  if(dirty!==null){
+   const {data,error}=await cloudClient.from('hierarchy_studio_chunks').select('revision').eq('project_id',CLOUD_PROJECT_ID).eq('chunk_index',-1);
+   if(error)throw error;
+   cloudRevision=data?.[0]?.revision||0;
+  }
+  const publishLocal=dirty!==null&&cloudRevision<=Number(dirty);
+  if(dirty!==null&&!publishLocal){setDirty(null);toast('The shared hierarchy is newer than your unsent changes. Shared version loaded.',true)}
+  const exists=publishLocal?false:await pullCloudState();cloudReady=true;
   if(exists){buildLocalSearchIndex();render();scheduleLocalWorkspaceSave();toast('Shared Supabase hierarchy loaded.');}
   else if(!localRestored){await loadPreloadedWorkbook({silent:true});await saveCloudState();}
   else {await saveCloudState();toast('Local hierarchy restored and published to shared workspace.');}
-  cloudClient.channel('hierarchy-studio-live').on('postgres_changes',{event:'*',schema:'public',table:'hierarchy_studio_chunks',filter:'project_id=eq.'+CLOUD_PROJECT_ID},async payload=>{const row=payload.new||payload.old;if(!row||row.chunk_index!==-1||row.writer_id===CLOUD_WRITER_ID||row.revision<=cloudRevision)return;try{if(cloudSaving)return;await pullCloudState();buildLocalSearchIndex();render();scheduleLocalWorkspaceSave();toast('A teammate updated the shared hierarchy. Latest version loaded.')}catch(err){console.error(err);toast('Could not refresh shared changes: '+err.message,true)}}).subscribe(status=>{if(status==='SUBSCRIBED')cloudStatus('Supabase connected · shared live workspace')});
+  cloudClient.channel('hierarchy-studio-live').on('postgres_changes',{event:'*',schema:'public',table:'hierarchy_studio_chunks',filter:'project_id=eq.'+CLOUD_PROJECT_ID},async payload=>{const row=payload.new||payload.old;if(!row||row.chunk_index!==-1||row.writer_id===CLOUD_WRITER_ID||row.revision<=cloudRevision)return;try{if(cloudSaving||getDirty()!==null)return;await pullCloudState();buildLocalSearchIndex();render();scheduleLocalWorkspaceSave();toast('A teammate updated the shared hierarchy. Latest version loaded.')}catch(err){console.error(err);toast('Could not refresh shared changes: '+err.message,true)}}).subscribe(status=>{if(status==='SUBSCRIBED')cloudStatus('Supabase connected · shared live workspace')});
  }catch(err){console.error('Supabase initialization failed',err);cloudReady=false;cloudStatus('Supabase unavailable · local mode',true);if(!localRestored)await loadPreloadedWorkbook({silent:true});toast('Using the locally saved hierarchy. Cloud connection is unavailable.',true);}
 }
 function toast(msg,error=false){let e=document.createElement("div");e.className="toast"+(error?" error":"");e.textContent=msg;$("toastHost").append(e);setTimeout(()=>e.remove(),2900)}
