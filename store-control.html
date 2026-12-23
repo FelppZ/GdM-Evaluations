@@ -941,6 +941,7 @@ body .mc-store-button.mc-store-busy{cursor:progress}
   .stock-bulk-toolbar .actions{margin:0}.stock-row{transition:background .22s ease,transform .22s ease}.stock-row.is-selected{background:rgba(0,153,184,.075)}
   .stock-actions-cell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.stock-actions-cell button{white-space:nowrap}.stock-assigned-label{font-size:11px;color:var(--muted,#657782)}
   .stock-position-select,#stockSelectAll{width:17px;height:17px;accent-color:#087e8b;cursor:pointer}
+  .stock-pr-details{border:1px solid #dce6ea;border-radius:10px;background:#fff;overflow:hidden}.stock-pr-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;background:#f3f7f9}.stock-pr-details>summary::-webkit-details-marker{display:none}.stock-pr-details>summary:before{content:"＋";font-weight:700;color:#087e8b}.stock-pr-details[open]>summary:before{content:"−"}.stock-pr-details>summary span{font-size:12px;color:#60727c}.stock-pr-details .table-wrap{margin:0;padding:8px;overflow-x:auto}.stock-pr-group>td{padding:5px 0;border:0}
   .mcAuthLoading{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;max-width:280px;margin:12px 0 20px;perspective:500px}
   .mcAuthLoading[hidden]{display:none}.mcAuthLoading span{height:9px;border-radius:20px;background:linear-gradient(100deg,#dbe8ed 15%,#f5fafb 40%,#c4dce4 65%,#dbe8ed 85%);background-size:260% 100%;animation:mcBlockShimmer 1.6s ease-in-out infinite,mcBlockPulse 2.4s ease-in-out infinite;transform-origin:center}
   .mcAuthLoading span:nth-child(2),.mcAuthLoading span:nth-child(5),.mcAuthLoading span:nth-child(8){animation-delay:.12s}.mcAuthLoading span:nth-child(3),.mcAuthLoading span:nth-child(6),.mcAuthLoading span:nth-child(9){animation-delay:.24s}
@@ -5683,31 +5684,43 @@ function renderStock(){
 
   const visibleKeys=list.map(materialStockKey);
   const body=$("stockList");
-  body.innerHTML=list.length?list.map(item=>{
-    const key=materialStockKey(item);
-    const encodedKey=encodeURIComponent(key);
-    return `
-      <tr class="stock-row ${selectedStockPositions.has(key)?"is-selected":""}">
-        <td><input class="stock-position-select" type="checkbox" data-stock-key="${esc(key)}" aria-label="Select ${esc(item.descricao||item.codigoSAP||item.codigoGenerico)}" ${selectedStockPositions.has(key)?"checked":""}/></td>
-        <td>${esc(item.codigoSAP||"Not assigned")}</td>
-        <td>${esc(item.codigoGenerico||"Not assigned")}</td>
-        <td>${esc(item.descricao||"")}</td>
-        <td>${esc(item.tipoPR||"")}</td>
-        <td>${esc(item.materialsGroup||"")}</td>
-        <td>${esc(item.descricaoMaterialsGroup||"")}</td>
-        <td>${esc(item.unidade||"")}</td>
-        <td>${esc(item.localizacao||"")}</td>
-        <td><strong>${fmt(item.estoqueAtual)}</strong></td>
-        <td>${fmt(item.estoqueMinimo)}</td>
-        <td>${statusTag(stockStatus(item))}</td>
-        <td><span class="status ${item.adicionadoNoSAP===true?"status-normal":"status-partial"}">${formatSAPAddedStatus(item.adicionadoNoSAP)}</span></td>
-        <td class="stock-actions-cell">
-          <button class="secondary stock-return-button" type="button" data-return-stock-key="${encodedKey}">Return</button>
-          ${item.codigoSAP?`<span class="stock-assigned-label">Assigned</span>`:`<button class="primary" type="button" onclick="addSAPCodeFromStock('${encodeURIComponent(item.codigoGenerico||"")}','${encodeURIComponent(item.tipoPR||"")}')">Add SAP Code</button>`}
-        </td>
-      </tr>`;
-  }).join(""):`<tr><td colspan="14" class="empty">No stock position found.</td></tr>`;
+  const groups=new Map();
+  list.forEach(item=>{
+    const code=materialMainCode(item), type=normalizePRType(item.tipoPR);
+    const sourceMovements=(Array.isArray(movements)?movements:[]).filter(m=>
+      normalizePRType(m.tipoPR)===type && materialMainCode(m)===code &&
+      ["ENTRADA","ENTRADA_INICIAL"].includes(String(m.tipo||"")) && m.pr
+    );
+    const prLabel=String(item.pr||item.numeroPR||item.documentoPR||
+      (sourceMovements.length?sourceMovements[sourceMovements.length-1].pr:"")||"PR not identified");
+    if(!groups.has(prLabel))groups.set(prLabel,[]);
+    groups.get(prLabel).push(item);
+  });
+  const renderRows=items=>items.map(item=>{
+    const key=materialStockKey(item), encodedKey=encodeURIComponent(key);
+    return `<tr class="stock-row ${selectedStockPositions.has(key)?"is-selected":""}">
+      <td><input class="stock-position-select" type="checkbox" data-stock-key="${esc(key)}" aria-label="Select ${esc(item.descricao||item.codigoSAP||item.codigoGenerico)}" ${selectedStockPositions.has(key)?"checked":""}/></td>
+      <td>${esc(item.codigoSAP||"Not assigned")}</td><td>${esc(item.codigoGenerico||"Not assigned")}</td>
+      <td>${esc(item.descricao||"")}</td><td>${esc(item.tipoPR||"")}</td><td>${esc(item.materialsGroup||"")}</td>
+      <td>${esc(item.descricaoMaterialsGroup||"")}</td><td>${esc(item.unidade||"")}</td><td>${esc(item.localizacao||"")}</td>
+      <td><strong>${fmt(item.estoqueAtual)}</strong></td><td>${fmt(item.estoqueMinimo)}</td><td>${statusTag(stockStatus(item))}</td>
+      <td><span class="status ${item.adicionadoNoSAP===true?"status-normal":"status-partial"}">${formatSAPAddedStatus(item.adicionadoNoSAP)}</span></td>
+      <td class="stock-actions-cell"><button class="secondary stock-return-button" type="button" data-return-stock-key="${encodedKey}">Return</button>
+      ${item.codigoSAP?`<span class="stock-assigned-label">Assigned</span>`:`<button class="primary" type="button" onclick="addSAPCodeFromStock('${encodeURIComponent(item.codigoGenerico||"")}','${encodeURIComponent(item.tipoPR||"")}')">Add SAP Code</button>`}</td>
+    </tr>`;
+  }).join("");
+  const tableHead='<table><thead><tr><th><input aria-label="Select all visible stock positions" class="stock-group-select-all" type="checkbox"/></th><th>SAP Code</th><th>Generic Code</th><th>Description</th><th>PR Type</th><th>Materials Group</th><th>Materials Group Description</th><th>Unit</th><th>Location</th><th>Current</th><th>Minimum</th><th>Status</th><th>Added in SAP</th><th>Action</th></tr></thead><tbody>';
+  body.innerHTML=list.length?[...groups.entries()].map(([pr,items])=>`<tr class="stock-pr-group"><td colspan="14"><details class="stock-pr-details"><summary><strong>PR ${esc(pr)}</strong><span>${items.length} material(s) · ${fmt(items.reduce((sum,item)=>sum+num(item.estoqueAtual),0))} total units</span></summary><div class="table-wrap">${tableHead}${renderRows(items)}</tbody></table></div></details></td></tr>`).join(""):`<tr><td colspan="14" class="empty">No stock position found.</td></tr>`;
 
+  body.querySelectorAll(".stock-group-select-all").forEach(selectAll=>selectAll.addEventListener("change",()=>{
+    const group=selectAll.closest("details");
+    group.querySelectorAll(".stock-position-select").forEach(input=>{
+      input.checked=selectAll.checked;
+      if(input.checked)selectedStockPositions.add(input.dataset.stockKey);else selectedStockPositions.delete(input.dataset.stockKey);
+      input.closest("tr")?.classList.toggle("is-selected",input.checked);
+    });
+    updateStockSelectionUI(visibleKeys);
+  }));
   body.querySelectorAll(".stock-position-select").forEach(input=>{
     input.addEventListener("change",()=>{
       const key=input.dataset.stockKey;
@@ -14896,12 +14909,25 @@ function renderReceiptReports() {
     }
 
     const typeRows = data.typeSummary.map(row => [row.type, row.count]);
-    const receiptStatuses = data.statusRows.map(row => [
-      row.prNumber, row.prType, row.itemCode, row.description,
-      quantityText(row.requested), quantityText(row.received),
-      quantityText(row.pending), row.unit, row.status,
-      row.latestReceipt, row.discrepancy
-    ]);
+    const prStatusMap = new Map();
+    data.statusRows.forEach(row=>{
+      const key=`${row.prNumber}\u0000${row.prType}`;
+      if(!prStatusMap.has(key))prStatusMap.set(key,{pr:row.prNumber,type:row.prType,rows:[]});
+      prStatusMap.get(key).rows.push(row);
+    });
+    const prStatusRows=[...prStatusMap.values()].map(group=>{
+      const rows=group.rows;
+      const hasDiscrepancy=rows.some(row=>row.status==="DISCREPANCY" || Boolean(row.discrepancy));
+      const allReceived=rows.length>0 && rows.every(row=>row.status==="FULLY RECEIVED");
+      const anyReceived=rows.some(row=>Number(row.received)>0);
+      const status=hasDiscrepancy?"DISCREPANCY":allReceived?"RECEIVED":anyReceived?"PARTIAL":"NOT RECEIVED";
+      const requested=rows.reduce((sum,row)=>sum+Number(row.requested||0),0);
+      const received=rows.reduce((sum,row)=>sum+Number(row.received||0),0);
+      const pending=rows.reduce((sum,row)=>sum+Number(row.pending||0),0);
+      const latest=rows.map(row=>row.latestReceipt).filter(Boolean).sort().pop()||"";
+      const discrepancies=rows.map(row=>row.discrepancy).filter(Boolean);
+      return [group.pr,group.type,rows.length,quantityText(requested),quantityText(received),quantityText(pending),status,latest,[...new Set(discrepancies)].join("; ")];
+    });
     const popupTitle = "PR and Receipt Evolution";
     popup.document.write(`
       <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${popupTitle}</title>
@@ -14934,9 +14960,9 @@ function renderReceiptReports() {
       ${monthlyBarChart(data.monthly,"prCount","PRs Created by Month","#087e8b")}
       ${monthlyGroupedBarChart(data.monthly)}
       ${monthlyBarChart(data.monthly,"receivedPRCount","PRs Received by Month","#5b68b3")}
-      <h2>Receipt Status and Discrepancies</h2>
-      <p class="note">The table includes received items (partial or fully received) and items with unresolved discrepancies. Fully received PRs are included. A discrepancy remains visible until its status is resolved. A receipt without a source date is included in current PR status only and is not assigned an invented month in the chart.</p>
-      ${createHTMLTable(["PR","PR Type","SAP / Generic Code","Description","Requested","Received","Pending","Unit","Status","Latest Receipt","Discrepancy"],receiptStatuses)}
+      <h2>PR Status and Discrepancies</h2>
+      <p class="note">Status is consolidated at PR level: RECEIVED, NOT RECEIVED, PARTIAL or DISCREPANCY. It does not classify individual materials. A discrepancy takes precedence when any unresolved discrepancy is registered against the PR or one of its items.</p>
+      ${createHTMLTable(["PR","PR Type","Materials","Requested","Received","Pending","PR Status","Latest Receipt","Discrepancy"],prStatusRows)}
       <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},450);});<\/script>
       </body></html>
     `);
