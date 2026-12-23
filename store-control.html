@@ -934,6 +934,29 @@ body .mc-store-button.mc-store-busy{cursor:progress}
 })();
 
 </script>
+
+<style id="mcAdvancedMotionStyles">
+  .stock-bulk-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px solid var(--border,#dce5eb);border-radius:14px;background:linear-gradient(135deg,rgba(0,153,184,.07),rgba(0,59,92,.025))}
+  .stock-bulk-toolbar>div:first-child{display:flex;flex-direction:column;gap:3px}.stock-bulk-toolbar small{color:var(--muted,#657782);font-size:11px}
+  .stock-bulk-toolbar .actions{margin:0}.stock-row{transition:background .22s ease,transform .22s ease}.stock-row.is-selected{background:rgba(0,153,184,.075)}
+  .stock-actions-cell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.stock-actions-cell button{white-space:nowrap}.stock-assigned-label{font-size:11px;color:var(--muted,#657782)}
+  .stock-position-select,#stockSelectAll{width:17px;height:17px;accent-color:#087e8b;cursor:pointer}
+  .mcAuthLoading{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;max-width:280px;margin:12px 0 20px;perspective:500px}
+  .mcAuthLoading[hidden]{display:none}.mcAuthLoading span{height:9px;border-radius:20px;background:linear-gradient(100deg,#dbe8ed 15%,#f5fafb 40%,#c4dce4 65%,#dbe8ed 85%);background-size:260% 100%;animation:mcBlockShimmer 1.6s ease-in-out infinite,mcBlockPulse 2.4s ease-in-out infinite;transform-origin:center}
+  .mcAuthLoading span:nth-child(2),.mcAuthLoading span:nth-child(5),.mcAuthLoading span:nth-child(8){animation-delay:.12s}.mcAuthLoading span:nth-child(3),.mcAuthLoading span:nth-child(6),.mcAuthLoading span:nth-child(9){animation-delay:.24s}
+  @keyframes mcBlockShimmer{0%{background-position:100% 0}100%{background-position:-160% 0}}
+  @keyframes mcBlockPulse{0%,100%{opacity:.58;transform:scaleX(.88) translateY(0)}50%{opacity:1;transform:scaleX(1) translateY(-1px)}}
+  #mcApp .card{transition:transform .26s cubic-bezier(.2,.7,.25,1),box-shadow .26s ease,border-color .26s ease}
+  #mcApp .card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(16,45,60,.075)}
+  #mcApp button{transition:transform .18s ease,box-shadow .22s ease,filter .2s ease}
+  #mcApp button:not(:disabled):hover{transform:translateY(-1px);filter:saturate(1.08)}
+  #mcApp button:not(:disabled):active{transform:translateY(0) scale(.985)}
+  #mcApp .table-wrap tbody tr{animation:mcRowIn .34s both;animation-timing-function:cubic-bezier(.2,.7,.25,1)}
+  #mcApp .table-wrap tbody tr:nth-child(2){animation-delay:.025s}#mcApp .table-wrap tbody tr:nth-child(3){animation-delay:.05s}#mcApp .table-wrap tbody tr:nth-child(4){animation-delay:.075s}#mcApp .table-wrap tbody tr:nth-child(5){animation-delay:.1s}
+  @keyframes mcRowIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  @media(prefers-reduced-motion:reduce){.mcAuthLoading span,#mcApp .table-wrap tbody tr{animation:none!important}#mcApp .card,#mcApp button,.stock-row{transition:none!important}#mcApp .card:hover,#mcApp button:not(:disabled):hover{transform:none}}
+</style>
+
 </head>
 <body>
 <header id="mcHeader">
@@ -1239,8 +1262,16 @@ Requests do not affect stock while they are <strong>Pending Approval</strong>, <
 </div>
 </div>
 <div class="card">
+<div class="stock-bulk-toolbar">
+  <div><strong id="stockSelectionCount">0 selected</strong><small>Select one or more stock positions to return them in one operation.</small></div>
+  <div class="actions">
+    <button class="primary" id="stockBulkReturn" type="button" disabled>Return selected materials</button>
+    <button class="secondary" id="stockClearSelection" type="button">Clear selection</button>
+  </div>
+</div>
 <div class="table-wrap">
 <table><thead><tr>
+<th><input aria-label="Select all visible stock positions" id="stockSelectAll" type="checkbox"/></th>
 <th>SAP Code</th>
 <th>Generic Code</th>
 <th>Description</th>
@@ -2205,7 +2236,8 @@ function translateInternalStatus(status){
     "ENTRADA":"RECEIPT",
     "ENTRADA_INICIAL":"OPENING RECEIPT",
     "SAIDA":"ISSUE",
-    "SAÍDA":"ISSUE"
+    "SAÍDA":"ISSUE",
+    "ESTORNO":"MATERIAL RETURN / STOCK REVERSAL"
   };
   return map[status]||status;
 }
@@ -5617,6 +5649,23 @@ location.href=
 
 /* STOCK */
 
+const selectedStockPositions = new Set();
+
+function updateStockSelectionUI(visibleKeys=[]){
+  const count=selectedStockPositions.size;
+  const countElement=$("stockSelectionCount");
+  const bulkButton=$("stockBulkReturn");
+  const selectAll=$("stockSelectAll");
+  if(countElement)countElement.textContent=`${count} selected`;
+  if(bulkButton)bulkButton.disabled=count===0;
+  if(selectAll){
+    const visible=visibleKeys.length;
+    const selectedVisible=visibleKeys.filter(key=>selectedStockPositions.has(key)).length;
+    selectAll.checked=visible>0&&selectedVisible===visible;
+    selectAll.indeterminate=selectedVisible>0&&selectedVisible<visible;
+  }
+}
+
 function renderStock(){
   const code=$("stockCodeFilter").value.toLowerCase();
   const description=$("stockDescriptionFilter").value.toLowerCase();
@@ -5624,96 +5673,240 @@ function renderStock(){
   const location=$("stockLocationFilter").value.toLowerCase();
   const status=$("stockStatusFilter").value;
 
-  const list=inventory().filter(item=>
-    (
-      !code||
-      String(item.codigoSAP||"")
-        .toLowerCase()
-        .includes(code)||
-      String(item.codigoGenerico||"")
-        .toLowerCase()
-        .includes(code)
-    )&&
-    (
-      !description||
-      String(item.descricao||"")
-        .toLowerCase()
-        .includes(description)
-    )&&
-    (
-      !type||
-      String(item.tipoPR||"")
-        .toLowerCase()
-        .includes(type)
-    )&&
-    (
-      !location||
-      String(item.localizacao||"")
-        .toLowerCase()
-        .includes(location)
-    )&&
-    (
-      !status||
-      stockStatus(item)===status
-    )
-  );
+  const list=inventory().filter(item=>(
+    (!code||String(item.codigoSAP||"").toLowerCase().includes(code)||String(item.codigoGenerico||"").toLowerCase().includes(code))&&
+    (!description||String(item.descricao||"").toLowerCase().includes(description))&&
+    (!type||String(item.tipoPR||"").toLowerCase().includes(type))&&
+    (!location||String(item.localizacao||"").toLowerCase().includes(location))&&
+    (!status||stockStatus(item)===status)
+  ));
 
-  $("stockList").innerHTML=list.length
-    ?list.map(item=>`
-      <tr>
+  const visibleKeys=list.map(materialStockKey);
+  const body=$("stockList");
+  body.innerHTML=list.length?list.map(item=>{
+    const key=materialStockKey(item);
+    const encodedKey=encodeURIComponent(key);
+    return `
+      <tr class="stock-row ${selectedStockPositions.has(key)?"is-selected":""}">
+        <td><input class="stock-position-select" type="checkbox" data-stock-key="${esc(key)}" aria-label="Select ${esc(item.descricao||item.codigoSAP||item.codigoGenerico)}" ${selectedStockPositions.has(key)?"checked":""}/></td>
         <td>${esc(item.codigoSAP||"Not assigned")}</td>
-<td>${esc(item.codigoGenerico||"Not assigned")}</td>
-<td>${esc(item.descricao||"")}</td>
-<td>${esc(item.tipoPR||"")}</td>
-<td>${esc(item.materialsGroup||"")}</td>
-<td>${esc(item.descricaoMaterialsGroup||"")}</td>
-<td>${esc(item.unidade||"")}</td>
-<td>${esc(item.localizacao||"")}</td>
-<td>${fmt(item.estoqueAtual)}</td>
-<td>${fmt(item.estoqueMinimo)}</td>
-<td>${statusTag(stockStatus(item))}</td>
+        <td>${esc(item.codigoGenerico||"Not assigned")}</td>
+        <td>${esc(item.descricao||"")}</td>
+        <td>${esc(item.tipoPR||"")}</td>
+        <td>${esc(item.materialsGroup||"")}</td>
+        <td>${esc(item.descricaoMaterialsGroup||"")}</td>
+        <td>${esc(item.unidade||"")}</td>
+        <td>${esc(item.localizacao||"")}</td>
+        <td><strong>${fmt(item.estoqueAtual)}</strong></td>
+        <td>${fmt(item.estoqueMinimo)}</td>
+        <td>${statusTag(stockStatus(item))}</td>
+        <td><span class="status ${item.adicionadoNoSAP===true?"status-normal":"status-partial"}">${formatSAPAddedStatus(item.adicionadoNoSAP)}</span></td>
+        <td class="stock-actions-cell">
+          <button class="secondary stock-return-button" type="button" data-return-stock-key="${encodedKey}">Return</button>
+          ${item.codigoSAP?`<span class="stock-assigned-label">Assigned</span>`:`<button class="primary" type="button" onclick="addSAPCodeFromStock('${encodeURIComponent(item.codigoGenerico||"")}','${encodeURIComponent(item.tipoPR||"")}')">Add SAP Code</button>`}
+        </td>
+      </tr>`;
+  }).join(""):`<tr><td colspan="14" class="empty">No stock position found.</td></tr>`;
 
-        <td>
-          <span class="status ${
-            item.adicionadoNoSAP===true
-              ?"status-normal"
-              :"status-partial"
-          }">
-            ${formatSAPAddedStatus(
-              item.adicionadoNoSAP
-            )}
-          </span>
-        </td>
-
-        <td>
-          ${
-            item.codigoSAP
-              ?`<span>Assigned</span>`
-              :`<button
-                  class="primary"
-                  type="button"
-                  onclick="addSAPCodeFromStock(
-                    '${encodeURIComponent(
-                      item.codigoGenerico||""
-                    )}',
-                    '${encodeURIComponent(
-                      item.tipoPR||""
-                    )}'
-                  )">
-                  Add SAP Code
-                </button>`
-          }
-        </td>
-      </tr>
-    `).join("")
-    :`
-      <tr>
-        <td colspan="13" class="empty">
-          No stock position found.
-        </td>
-      </tr>
-    `;
+  body.querySelectorAll(".stock-position-select").forEach(input=>{
+    input.addEventListener("change",()=>{
+      const key=input.dataset.stockKey;
+      if(input.checked)selectedStockPositions.add(key);
+      else selectedStockPositions.delete(key);
+      input.closest("tr")?.classList.toggle("is-selected",input.checked);
+      updateStockSelectionUI(visibleKeys);
+    });
+  });
+  body.querySelectorAll("[data-return-stock-key]").forEach(button=>{
+    button.addEventListener("click",()=>returnStockMaterial(button.dataset.returnStockKey));
+  });
+  updateStockSelectionUI(visibleKeys);
 }
+
+function consumeStockLots(lots,quantity){
+  let remaining=quantity;
+  for(const lot of lots){
+    if(remaining<=0)break;
+    const used=Math.min(lot.remaining,remaining);
+    lot.remaining-=used;
+    remaining-=used;
+  }
+  return remaining;
+}
+
+function availableStockLots(position){
+  const key=materialStockKey(position);
+  const history=movements.filter(movement=>movementStockKey(movement)===key);
+  const lots=[];
+  const byId=new Map();
+
+  history.forEach(movement=>{
+    const quantity=Math.max(0,num(movement.quantidade));
+    if(!quantity)return;
+    if(movement.tipo==="ENTRADA"||movement.tipo==="ENTRADA_INICIAL"){
+      const lot={movement,remaining:quantity};
+      lots.push(lot);
+      byId.set(String(movement.id),lot);
+      return;
+    }
+    if(movement.tipo==="ESTORNO"){
+      const original=byId.get(String(movement.estornoDe||""));
+      if(original){
+        original.remaining=Math.max(0,original.remaining-quantity);
+      }else{
+        consumeStockLots(lots,quantity);
+      }
+      return;
+    }
+    if(movement.tipo==="SAIDA"||movement.tipo==="SAÍDA"){
+      consumeStockLots(lots,quantity);
+      return;
+    }
+    // The inventory ledger treats other positive movement types as additions.
+    lots.push({movement,remaining:quantity});
+    byId.set(String(movement.id),lots[lots.length-1]);
+  });
+
+  return {history,lots:lots.filter(lot=>lot.remaining>0),available:lots.reduce((sum,lot)=>sum+lot.remaining,0)};
+}
+
+function buildStockReturnMovements(position,quantity,responsible,reason){
+  const ledger=availableStockLots(position);
+  let remaining=quantity;
+  const additions=[];
+  let lots=ledger.lots.slice().reverse();
+
+  if(!ledger.history.length&&num(position.estoqueAtual)>0){
+    const opening={
+      id:`OPENING-RETURN-${Date.now()}-${Math.random()}`,
+      tipo:"ENTRADA_INICIAL",
+      codigoSAP:position.codigoSAP||"",
+      codigoGenerico:position.codigoGenerico||"",
+      tipoPR:position.tipoPR,
+      descricao:position.descricao||"",
+      unidade:position.unidade||"",
+      quantidade:num(position.estoqueAtual),
+      data:today(),
+      localizacao:position.localizacao||"",
+      responsavel:position.responsavel||responsible,
+      documento:"LEGACY STOCK BASELINE",
+      pr:"",
+      g09:position.g09||"",
+      materialsGroup:groupOf(position),
+      descricaoMaterialsGroup:position.descricaoMaterialsGroup||"",
+      observacao:"Opening balance registered before stock return traceability was enabled.",
+      legacyBaseline:true
+    };
+    additions.push(opening);
+    lots=[{movement:opening,remaining:num(position.estoqueAtual)}];
+    ledger.available=num(position.estoqueAtual);
+  }
+
+  if(ledger.available+0.000001<num(position.estoqueAtual)){
+    throw new Error(`The movement ledger for ${position.codigoSAP||position.codigoGenerico||position.descricao} supports only ${fmt(ledger.available)} while inventory shows ${fmt(position.estoqueAtual)}. No return was recorded. Reconcile the movement history first.`);
+  }
+  if(quantity>ledger.available+0.000001){
+    throw new Error(`The available traceable quantity is ${fmt(ledger.available)} ${position.unidade||""}.`);
+  }
+
+  for(const lot of lots){
+    if(remaining<=0.000001)break;
+    const amount=Math.min(lot.remaining,remaining);
+    if(amount<=0)continue;
+    const original=lot.movement;
+    additions.push({
+      ...original,
+      id:`RETURN-${Date.now()}-${Math.random()}`,
+      tipo:"ESTORNO",
+      quantidade:amount,
+      data:today(),
+      responsavel:responsible,
+      documento:`MATERIAL RETURN ${today()}`,
+      observacao:`Material returned from Main Stock. Reason: ${reason}. Original movement: ${original.id}.`,
+      estornoDe:original.id,
+      devolucaoEstoque:true
+    });
+    remaining-=amount;
+    lot.remaining-=amount;
+  }
+  if(remaining>0.000001)throw new Error(`Could not allocate ${fmt(remaining)} ${position.unidade||""} to the original stock entries. No return was recorded.`);
+  return additions;
+}
+
+function executeStockReturns(entries,responsible,reason){
+  if(!ModecCloud.requireAccess())throw new Error("Access denied. No changes were made.");
+  const additions=[];
+  entries.forEach(({position,quantity})=>{
+    additions.push(...buildStockReturnMovements(position,quantity,responsible,reason));
+  });
+  const oldLength=movements.length;
+  movements.push(...additions);
+  if(!saveAll()){
+    movements.splice(oldLength,additions.length);
+    throw new Error("The return was not confirmed by the shared database. No local change was kept.");
+  }
+  refreshAll();
+  return additions.filter(item=>item.tipo==="ESTORNO").length;
+}
+
+function returnStockMaterial(encodedKey){
+  let key="";
+  try{key=decodeURIComponent(encodedKey||"");}catch(_){return alert("Invalid stock position.");}
+  const position=inventory().find(item=>materialStockKey(item)===key);
+  if(!position)return alert("This stock position no longer exists.");
+  const quantityInput=prompt(`Quantity to return (available: ${fmt(position.estoqueAtual)} ${position.unidade||""}):`,String(position.estoqueAtual));
+  if(quantityInput===null)return;
+  const quantity=Number(String(quantityInput).replace(",","."));
+  if(!Number.isFinite(quantity)||quantity<=0||quantity>num(position.estoqueAtual))return alert("Enter a quantity greater than zero and no greater than the current stock balance.");
+  const responsible=prompt("Responsible person recording the material return:");
+  if(!responsible||!responsible.trim())return alert("A responsible person is required. No return was recorded.");
+  const reason=prompt("Return reason / observation:","Material returned to supplier / warehouse");
+  if(reason===null)return;
+  if(!confirm(`Record material return?\n\n${position.codigoSAP||position.codigoGenerico} — ${position.descricao}\nQuantity: ${fmt(quantity)} ${position.unidade||""}\nBalance after return: ${fmt(num(position.estoqueAtual)-quantity)}\n\nAn ESTORNO movement will be registered in History.`))return;
+  try{
+    const count=executeStockReturns([{position,quantity}],responsible.trim(),reason.trim()||"Not informed");
+    selectedStockPositions.delete(key);
+    renderStock();
+    alert(`Material return recorded. ${count} history movement(s) created.`);
+  }catch(error){alert(error.message||String(error));}
+}
+
+function returnSelectedStockMaterials(){
+  const selected=[...selectedStockPositions];
+  if(!selected.length)return alert("Select at least one stock position.");
+  const current=inventory();
+  const entries=selected.map(key=>current.find(item=>materialStockKey(item)===key)).filter(Boolean).map(position=>({position,quantity:num(position.estoqueAtual)})).filter(entry=>entry.quantity>0);
+  if(!entries.length)return alert("The selected positions no longer have available stock.");
+  const totalPositions=entries.length;
+  const summary=entries.map(({position,quantity})=>`${position.codigoSAP||position.codigoGenerico} — ${position.descricao}: ${fmt(quantity)} ${position.unidade||""}`).join("\n");
+  const responsible=prompt("Responsible person recording this bulk return:");
+  if(!responsible||!responsible.trim())return alert("A responsible person is required. No return was recorded.");
+  const reason=prompt("Return reason / observation for this batch:","Bulk material return from Main Stock");
+  if(reason===null)return;
+  if(!confirm(`Return the full available balance of ${totalPositions} selected position(s)?\n\n${summary}\n\nThis will reduce inventory and create one or more linked ESTORNO entries per position in History.`))return;
+  try{
+    const count=executeStockReturns(entries,responsible.trim(),reason.trim()||"Not informed");
+    selectedStockPositions.clear();
+    renderStock();
+    alert(`Bulk return recorded for ${totalPositions} position(s). ${count} history movement(s) created.`);
+  }catch(error){alert(error.message||String(error));}
+}
+
+$("stockSelectAll").addEventListener("change",event=>{
+  document.querySelectorAll("#stockList .stock-position-select").forEach(input=>{
+    input.checked=event.target.checked;
+    if(input.checked)selectedStockPositions.add(input.dataset.stockKey);
+    else selectedStockPositions.delete(input.dataset.stockKey);
+    input.closest("tr")?.classList.toggle("is-selected",input.checked);
+  });
+  updateStockSelectionUI([...document.querySelectorAll("#stockList .stock-position-select")].map(input=>input.dataset.stockKey));
+});
+$("stockBulkReturn").addEventListener("click",returnSelectedStockMaterials);
+$("stockClearSelection").addEventListener("click",()=>{
+  selectedStockPositions.clear();
+  renderStock();
+});
+
 function addSAPCodeFromStock(genericCodeEncoded,prTypeEncoded){
   const genericCode=decodeURIComponent(genericCodeEncoded||"");
   const prType=decodeURIComponent(prTypeEncoded||"");
@@ -8089,11 +8282,14 @@ function renderDashboard(){
 
   $("dStock").textContent=stock.length;
   $("dReceipts").textContent=fmt(
-    movements.filter(item=>item.tipo==="ENTRADA"||item.tipo==="ENTRADA_INICIAL")
-    .reduce((sum,item)=>sum+num(item.quantidade),0)
+    movements.reduce((sum,item)=>{
+      if(item.tipo==="ENTRADA"||item.tipo==="ENTRADA_INICIAL")return sum+num(item.quantidade);
+      if(item.tipo==="ESTORNO")return sum-num(item.quantidade);
+      return sum;
+    },0)
   );
   $("dIssues").textContent=fmt(
-    movements.filter(item=>item.tipo==="SAIDA")
+    movements.filter(item=>item.tipo==="SAIDA"||item.tipo==="SAÍDA")
     .reduce((sum,item)=>sum+num(item.quantidade),0)
   );
   $("dLow").textContent=stock.filter(item=>
@@ -14363,188 +14559,266 @@ function renderReceiptReports() {
   }
 
   function collectData(period) {
-    const createdPRs = (prs || []).filter(pr =>
-      inPeriod(pr.data, period)
-    );
+    const allPRs = Array.isArray(prs) ? prs : [];
+    const createdPRs = allPRs.filter(pr => inPeriod(pr.data, period));
+    const allReceiptRows = [];
+    const receiptKeySet = new Set();
 
-    const receiptRows = [];
+    const pushReceipt = row => {
+      const receiptKey = row.receiptId
+        ? `RECEIPT:${row.receiptId}`
+        : row.movementId
+          ? `MOVEMENT:${row.movementId}`
+          : `FALLBACK:${row.prId}:${row.itemId}:${row.date}:${row.quantity}`;
+      if (receiptKeySet.has(receiptKey)) return;
+      receiptKeySet.add(receiptKey);
+      allReceiptRows.push(row);
+    };
 
-    /*
-      Receipt records are stored inside each PR item.
-      Bulk receipts also create item-level receipt records,
-      so reading item receipts avoids counting the same item twice.
-    */
-    (prs || []).forEach(pr => {
-      (pr.itens || []).forEach(item => {
-        const receipts = Array.isArray(item.receipts)
-          ? item.receipts
-          : [];
-
-        receipts.forEach(receipt => {
-          if (!receipt || !inPeriod(receipt.date, period)) {
-            return;
-          }
-
-          receiptRows.push({
-  prId: String(pr.id),
-  prNumber: cleanText(pr.numero),
-  prType: normalizedType(pr.tipoPR),
+    // Preferred source: receipt records stored on each PR item.
+    allPRs.forEach(pr => {
+      (Array.isArray(pr.itens) ? pr.itens : []).forEach(item => {
+        (Array.isArray(item.receipts) ? item.receipts : []).forEach(receipt => {
+          if (!receipt) return;
+          pushReceipt({
+            prId: String(pr.id ?? receipt.prId ?? ""),
+            prNumber: cleanText(pr.numero || receipt.prNumber),
+            prType: normalizedType(pr.tipoPR),
             date: datePart(receipt.date),
-            itemId: String(item.id ?? ""),
-            code: cleanText(
-              receipt.codigoSAP || item.codigoSAP
-            ),
-            description: cleanText(
-              receipt.descricao || item.descricao
-            ),
-            unit: normalizedUnit(
-              receipt.unidade || item.unidade
-            ),
+            itemId: String(item.id ?? receipt.itemId ?? ""),
+            code: cleanText(receipt.codigoSAP || item.codigoSAP || item.codigoGenerico),
+            description: cleanText(receipt.descricao || item.descricao),
+            unit: normalizedUnit(receipt.unidade || item.unidade),
             quantity: Number(receipt.quantity) || 0,
             responsible: cleanText(receipt.responsible),
             receiptId: cleanText(receipt.id),
-            batchId: cleanText(receipt.batchId)
+            batchId: cleanText(receipt.batchId),
+            movementId: ""
           });
         });
       });
     });
 
-    const typeMap = new Map();
+    // Reconcile legacy and bulk receipts against the actual ENTRADA ledger.
+    // Bulk ENTRADA movements sometimes contain only PR number + receiptId.
+    (Array.isArray(movements) ? movements : []).forEach(movement => {
+      if (!movement || movement.tipo !== "ENTRADA") return;
+      const idMatches = movement.prId != null
+        ? allPRs.filter(pr => String(pr.id) === String(movement.prId))
+        : [];
+      const matchingPRs = idMatches.length
+        ? idMatches
+        : allPRs.filter(pr =>
+            movement.pr &&
+            String(pr.numero || "") === String(movement.pr) &&
+            normalizedType(pr.tipoPR) === normalizedType(movement.tipoPR)
+          );
+      if (matchingPRs.length !== 1) return;
+      const pr = matchingPRs[0];
+      const items = Array.isArray(pr.itens) ? pr.itens : [];
+      let item = movement.prItemId != null
+        ? items.find(entry => String(entry.id) === String(movement.prItemId))
+        : null;
+      if (!item && movement.receiptId) {
+        item = items.find(entry => (entry.receipts || []).some(receipt =>
+          String(receipt.id || "") === String(movement.receiptId)
+        ));
+      }
+      if (!item) {
+        const sap = cleanText(movement.codigoSAP);
+        const generic = cleanText(movement.codigoGenerico);
+        const matches = items.filter(entry =>
+          (sap && cleanText(entry.codigoSAP) === sap) ||
+          (generic && cleanText(entry.codigoGenerico) === generic)
+        );
+        if (matches.length === 1) item = matches[0];
+      }
+      if (!item && items.length === 1) item = items[0];
+      if (!item) return;
 
+      // A nested receipt with the same receiptId is already represented.
+      if (movement.receiptId && receiptKeySet.has(`RECEIPT:${movement.receiptId}`)) return;
+      pushReceipt({
+        prId: String(pr.id),
+        prNumber: cleanText(pr.numero),
+        prType: normalizedType(pr.tipoPR),
+        date: datePart(movement.data),
+        itemId: String(item.id ?? ""),
+        code: cleanText(movement.codigoSAP || item.codigoSAP || movement.codigoGenerico || item.codigoGenerico),
+        description: cleanText(movement.descricao || item.descricao),
+        unit: normalizedUnit(movement.unidade || item.unidade),
+        quantity: Number(movement.quantidade) || 0,
+        responsible: cleanText(movement.responsavel),
+        receiptId: cleanText(movement.receiptId),
+        batchId: cleanText(movement.bulkReceiptId),
+        movementId: String(movement.id ?? "")
+      });
+    });
+
+    const receiptRows = allReceiptRows.filter(row => row.date && inPeriod(row.date, period));
+    const typeMap = new Map();
     createdPRs.forEach(pr => {
       const type = normalizedType(pr.tipoPR);
       typeMap.set(type, (typeMap.get(type) || 0) + 1);
     });
 
     const unitMap = new Map();
-
     receiptRows.forEach(row => {
       const key = `${row.prType}\u0000${row.unit}`;
-
-      if (!unitMap.has(key)) {
-        unitMap.set(key, {
-          type: row.prType,
-          unit: row.unit,
-          quantity: 0,
-          receiptRecords: 0
-        });
-      }
-
+      if (!unitMap.has(key)) unitMap.set(key, { type: row.prType, unit: row.unit, quantity: 0, receiptRecords: 0 });
       const entry = unitMap.get(key);
       entry.quantity += row.quantity;
       entry.receiptRecords += 1;
     });
 
-    /*
-      A distinct item is identified by PR + item ID.
-      A receipt for the same item in multiple months is
-      counted once in each month in which it was received.
-    */
-    const uniqueItems = new Set(
-      receiptRows.map(row =>
-        `${row.prNumber}\u0000${row.itemId}`
-      )
-    );
+    const uniqueItems = new Set(receiptRows.map(row => `${row.prId || row.prNumber}\u0000${row.itemId}`));
+    const receivedRowsByPR = new Map();
+    receiptRows.forEach(row => {
+      const key = row.prId || row.prNumber;
+      if (!receivedRowsByPR.has(key)) receivedRowsByPR.set(key, []);
+      receivedRowsByPR.get(key).push(row);
+    });
 
-    const monthMap = new Map();
+    const legacyPRsWithoutDates = allPRs.filter(pr => {
+      const hasRecordedReceipt = allReceiptRows.some(row => row.date && (
+        (row.prId && String(row.prId) === String(pr.id)) ||
+        (!row.prId && row.prNumber === cleanText(pr.numero))
+      ));
+      const hasReceivedQuantity = (pr.itens || []).some(item => num(item.quantidadeRecebida) > 0);
+      return !hasRecordedReceipt && hasReceivedQuantity && inPeriod(pr.data, period);
+    });
+    const eligibleReceivedPRs = allPRs.filter(pr => {
+      const key = String(pr.id ?? pr.numero ?? "");
+      if (receivedRowsByPR.has(key)) return true;
+      return legacyPRsWithoutDates.some(entry => String(entry.id ?? entry.numero ?? "") === key);
+    });
 
-    function getMonth(month) {
-      if (!monthMap.has(month)) {
-        monthMap.set(month, {
-          month,
-          prCount: 0,
-          itemKeys: new Set()
-        });
-      }
+    const fullyReceivedPRs = eligibleReceivedPRs.filter(pr => {
+      const items = Array.isArray(pr.itens) ? pr.itens : [];
+      return items.length > 0 &&
+        items.every(item => num(item.quantidadeSolicitada) > 0 && num(item.quantidadeRecebida) >= num(item.quantidadeSolicitada)) &&
+        !(typeof hasUnresolvedPRDiscrepancy === "function" && hasUnresolvedPRDiscrepancy(pr));
+    });
+    const partiallyReceivedPRs = eligibleReceivedPRs.filter(pr => {
+      const items = Array.isArray(pr.itens) ? pr.itens : [];
+      const hasReceived = items.some(item => num(item.quantidadeRecebida) > 0);
+      const allReceived = items.length > 0 && items.every(item =>
+        num(item.quantidadeSolicitada) > 0 && num(item.quantidadeRecebida) >= num(item.quantidadeSolicitada)
+      );
+      return hasReceived && (!allReceived || (typeof hasUnresolvedPRDiscrepancy === "function" && hasUnresolvedPRDiscrepancy(pr)));
+    });
 
-      return monthMap.get(month);
+    const datesForTimeline = [];
+    allPRs.forEach(pr => { const d = datePart(pr.data); if (d && (period.mode === "FULL" || inPeriod(d, period))) datesForTimeline.push(d); });
+    allReceiptRows.forEach(row => { if (row.date && (period.mode === "FULL" || inPeriod(row.date, period))) datesForTimeline.push(row.date); });
+    let startMonth, endMonth;
+    if (period.mode === "FULL") {
+      const years = datesForTimeline.map(date => Number(date.slice(0, 4))).filter(Number.isFinite);
+      const firstYear = years.length ? Math.min(...years) : new Date().getFullYear();
+      const lastYear = years.length ? Math.max(...years) : new Date().getFullYear();
+      startMonth = `${firstYear}-01`;
+      endMonth = `${lastYear}-12`;
+    } else {
+      startMonth = datePart(period.start).slice(0, 7);
+      endMonth = datePart(period.end).slice(0, 7);
     }
-
+    const monthKeys = [];
+    if (startMonth && endMonth) {
+      let cursor = new Date(`${startMonth}-01T00:00:00`);
+      const last = new Date(`${endMonth}-01T00:00:00`);
+      while (cursor <= last && monthKeys.length < 600) {
+        monthKeys.push(`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,"0")}`);
+        cursor.setMonth(cursor.getMonth()+1);
+      }
+    }
+    const monthMap = new Map(monthKeys.map(month => [month, { month, prCount: 0, itemKeys: new Set(), receivedPRs: new Set(), byType: { OSP: 0, ISP: 0, ISUP: 0 } }]));
     createdPRs.forEach(pr => {
       const month = datePart(pr.data).slice(0, 7);
-      if (month) getMonth(month).prCount += 1;
+      if (!monthMap.has(month)) return;
+      const entry = monthMap.get(month);
+      entry.prCount += 1;
+      const type = normalizedType(pr.tipoPR);
+      const seriesType = ["OSP","ISP","ISUP"].find(label => type.includes(label));
+      if (seriesType) entry.byType[seriesType] += 1;
     });
-
     receiptRows.forEach(row => {
       const month = row.date.slice(0, 7);
+      if (!monthMap.has(month)) return;
+      const entry = monthMap.get(month);
+      entry.itemKeys.add(`${row.prId || row.prNumber}\u0000${row.itemId}`);
+      entry.receivedPRs.add(row.prId || row.prNumber);
+    });
+    const monthly = [...monthMap.values()].map(entry => ({
+      month: entry.month,
+      prCount: entry.prCount,
+      itemCount: entry.itemKeys.size,
+      receivedPRCount: entry.receivedPRs.size,
+      byType: entry.byType
+    }));
 
-      if (month) {
-        getMonth(month).itemKeys.add(
-          `${row.prNumber}\u0000${row.itemId}`
+    const statusPRs = allPRs.filter(pr => {
+      const prCreatedInPeriod = inPeriod(pr.data, period);
+      const receivedInPeriod = (receivedRowsByPR.get(String(pr.id ?? pr.numero ?? "")) || []).length > 0;
+      const legacyReceived = legacyPRsWithoutDates.some(entry => String(entry.id ?? entry.numero ?? "") === String(pr.id ?? pr.numero ?? ""));
+      const hasDiscrepancy = typeof hasUnresolvedPRDiscrepancy === "function" && hasUnresolvedPRDiscrepancy(pr);
+      return prCreatedInPeriod || receivedInPeriod || (legacyReceived && prCreatedInPeriod) || (hasDiscrepancy && prCreatedInPeriod);
+    });
+    const statusRows = [];
+    statusPRs.forEach(pr => {
+      const items = Array.isArray(pr.itens) ? pr.itens : [];
+      items.forEach(item => {
+        const requested = num(item.quantidadeSolicitada);
+        const received = num(item.quantidadeRecebida);
+        const itemDiscrepancies = (Array.isArray(prDiscrepancies) ? prDiscrepancies : []).filter(discrepancy =>
+          String(discrepancy.prId) === String(pr.id) &&
+          discrepancy.status !== "Resolved" &&
+          (!discrepancy.itemId || String(discrepancy.itemId) === String(item.id))
         );
+        if (received <= 0 && !itemDiscrepancies.length) return;
+        const itemReceipts = allReceiptRows.filter(row =>
+          String(row.prId) === String(pr.id) && String(row.itemId) === String(item.id)
+        );
+        const latestReceipt = itemReceipts.map(row => row.date).filter(Boolean).sort().pop() || "";
+        const discrepancyText = itemDiscrepancies.map(discrepancy =>
+          [discrepancy.description, discrepancy.udrNumber ? `UDR ${discrepancy.udrNumber}` : "", discrepancy.status].filter(Boolean).join(" — ")
+        ).join("; ");
+        let itemStatus = "PENDING";
+        if (itemDiscrepancies.length) itemStatus = "DISCREPANCY";
+        else if (requested > 0 && received >= requested) itemStatus = "FULLY RECEIVED";
+        else if (received > 0) itemStatus = "PARTIALLY RECEIVED";
+        statusRows.push({
+          prNumber: cleanText(pr.numero),
+          prType: normalizedType(pr.tipoPR),
+          itemCode: cleanText(item.codigoSAP || item.codigoGenerico),
+          description: cleanText(item.descricao),
+          unit: normalizedUnit(item.unidade),
+          requested,
+          received,
+          pending: Math.max(0, requested - received),
+          status: itemStatus,
+          latestReceipt,
+          discrepancy: discrepancyText
+        });
+      });
+      const generalDiscrepancies = (Array.isArray(prDiscrepancies) ? prDiscrepancies : []).filter(discrepancy =>
+        String(discrepancy.prId) === String(pr.id) && !discrepancy.itemId && discrepancy.status !== "Resolved"
+      );
+      if (generalDiscrepancies.length && !items.length) {
+        statusRows.push({ prNumber: cleanText(pr.numero), prType: normalizedType(pr.tipoPR), itemCode: "—", description: "PR-level discrepancy", unit: "—", requested: 0, received: 0, pending: 0, status: "DISCREPANCY", latestReceipt: "", discrepancy: generalDiscrepancies.map(item => item.description || item.status).join("; ") });
       }
     });
 
-    const monthly = [...monthMap.values()]
-      .sort((a, b) => a.month.localeCompare(b.month))
-      .map(entry => ({
-        month: entry.month,
-        prCount: entry.prCount,
-        itemCount: entry.itemKeys.size
-      }));
-
     return {
-  createdPRs,
-  receiptRows,
-  uniqueItemCount: uniqueItems.size,
-
-  fullyReceivedPRCount: prs.filter(pr => {
-  const receivedInPeriod = (pr.itens || []).some(item =>
-    (item.receipts || []).some(receipt =>
-      receipt && inPeriod(receipt.date, period)
-    )
-  );
-
-  if (!receivedInPeriod) return false;
-
-  const items = Array.isArray(pr.itens) ? pr.itens : [];
-
-  return (
-    items.length > 0 &&
-    items.every(item =>
-      num(item.quantidadeSolicitada) > 0 &&
-      num(item.quantidadeRecebida) >=
-        num(item.quantidadeSolicitada)
-    ) &&
-    !hasUnresolvedPRDiscrepancy(pr)
-  );
-}).length,
-
-partiallyReceivedPRCount: prs.filter(pr => {
-  const receivedInPeriod = (pr.itens || []).some(item =>
-    (item.receipts || []).some(receipt =>
-      receipt && inPeriod(receipt.date, period)
-    )
-  );
-
-  if (!receivedInPeriod) return false;
-
-  const items = Array.isArray(pr.itens) ? pr.itens : [];
-
-  const hasReceipt = items.some(item =>
-    num(item.quantidadeRecebida) > 0
-  );
-
-  const isFullyReceived =
-    items.length > 0 &&
-    items.every(item =>
-      num(item.quantidadeSolicitada) > 0 &&
-      num(item.quantidadeRecebida) >=
-        num(item.quantidadeSolicitada)
-    ) &&
-    !hasUnresolvedPRDiscrepancy(pr);
-
-  return hasReceipt && !isFullyReceived;
-}).length,
-      typeSummary: [...typeMap.entries()]
-        .map(([type, count]) => ({ type, count }))
-        .sort((a, b) => a.type.localeCompare(b.type)),
-      unitSummary: [...unitMap.values()]
-        .sort((a, b) =>
-          a.type.localeCompare(b.type) ||
-          a.unit.localeCompare(b.unit)
-        ),
-      monthly
+      createdPRs,
+      receiptRows,
+      uniqueItemCount: uniqueItems.size,
+      receivedPRCount: eligibleReceivedPRs.length,
+      fullyReceivedPRCount: fullyReceivedPRs.length,
+      partiallyReceivedPRCount: partiallyReceivedPRs.length,
+      typeSummary: [...typeMap.entries()].map(([type, count]) => ({ type, count })).sort((a,b)=>a.type.localeCompare(b.type)),
+      unitSummary: [...unitMap.values()].sort((a,b)=>a.type.localeCompare(b.type)||a.unit.localeCompare(b.unit)),
+      monthly,
+      statusRows
     };
   }
 
@@ -14553,646 +14827,119 @@ partiallyReceivedPRCount: prs.filter(pr => {
       alert("Report period controls are not available.");
       return null;
     }
-
     return getReportPeriod();
   }
 
   function createHTMLTable(headers, rows) {
-    const head = headers
-      .map(header => `<th>${escapeHTML(header)}</th>`)
-      .join("");
-
-    const body = rows.length
-      ? rows.map(row => `
-          <tr>
-            ${row.map(value =>
-              `<td>${escapeHTML(value)}</td>`
-            ).join("")}
-          </tr>
-        `).join("")
-      : `<tr><td colspan="${headers.length}">
-          No records found for this period.
-        </td></tr>`;
-
-    return `
-      <table>
-        <thead><tr>${head}</tr></thead>
-        <tbody>${body}</tbody>
-      </table>
-    `;
+    const head = headers.map(header => `<th>${escapeHTML(header)}</th>`).join("");
+    const body = rows.length ? rows.map(row => `<tr>${row.map(value => `<td>${escapeHTML(value)}</td>`).join("")}</tr>`).join("") :
+      `<tr><td colspan="${headers.length}">No records found for this period.</td></tr>`;
+    return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
 
-  /*
-    The chart is generated as SVG, so the PDF does not
-    require an external chart library.
-  */
   function monthlyBarChart(monthly, field, title, color) {
-    if (!monthly.length) {
-      return `<p>No monthly data found for this period.</p>`;
-    }
-
-    const width = Math.max(680, monthly.length * 75);
-    const height = 260;
-    const left = 45;
-    const bottom = 50;
-    const top = 25;
+    const width = Math.max(700, monthly.length * 62);
+    const height = 245, left = 42, bottom = 48, top = 22;
     const plotHeight = height - top - bottom;
-    const plotWidth = width - left - 20;
-    const maxValue = Math.max(
-      1,
-      ...monthly.map(row => row[field])
-    );
-    const slot = plotWidth / monthly.length;
-    const barWidth = Math.min(40, slot * 0.6);
-
-    const bars = monthly.map((row, index) => {
-      const value = row[field];
+    const plotWidth = width - left - 15;
+    const maxValue = Math.max(1, ...monthly.map(row => Number(row[field]) || 0));
+    const slot = plotWidth / Math.max(1, monthly.length);
+    const barWidth = Math.min(34, slot * 0.58);
+    const bars = monthly.map((row,index) => {
+      const value = Number(row[field]) || 0;
       const barHeight = value / maxValue * plotHeight;
-      const x = left + index * slot + (slot - barWidth) / 2;
+      const x = left + index * slot + (slot-barWidth)/2;
       const y = top + plotHeight - barHeight;
-
-      return `
-        <rect
-          x="${x}"
-          y="${y}"
-          width="${barWidth}"
-          height="${barHeight}"
-          fill="${color}">
-        </rect>
-
-        <text
-          x="${x + barWidth / 2}"
-          y="${Math.max(12, y - 5)}"
-          text-anchor="middle"
-          font-size="11">
-          ${value}
-        </text>
-
-        <text
-          x="${x + barWidth / 2}"
-          y="${height - 25}"
-          text-anchor="middle"
-          font-size="10">
-          ${escapeHTML(monthLabel(row.month))}
-        </text>
-      `;
+      return `<rect x="${x}" y="${y}" width="${barWidth}" height="${Math.max(value?1:0,barHeight)}" rx="4" fill="${color}"/><text x="${x+barWidth/2}" y="${Math.max(12,y-5)}" text-anchor="middle" font-size="10">${value}</text><text x="${x+barWidth/2}" y="${height-22}" text-anchor="middle" font-size="9">${escapeHTML(monthLabel(row.month))}</text>`;
     }).join("");
+    return `<div class="chart"><h3>${escapeHTML(title)}</h3><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHTML(title)}"><line x1="${left}" y1="${top+plotHeight}" x2="${width-15}" y2="${top+plotHeight}" stroke="#aabac3"/>${bars}</svg></div>`;
+  }
 
-    return `
-      <div class="chart">
-        <h3>${escapeHTML(title)}</h3>
-
-        <svg
-          viewBox="0 0 ${width} ${height}"
-          role="img"
-          aria-label="${escapeHTML(title)}">
-
-          <line
-            x1="${left}"
-            y1="${top + plotHeight}"
-            x2="${width - 20}"
-            y2="${top + plotHeight}"
-            stroke="#526b76">
-          </line>
-
-          ${bars}
-        </svg>
-      </div>
-    `;
+  function monthlyGroupedBarChart(monthly) {
+    const series = [
+      { key: "OSP", label: "OSP", color: "#087e8b" },
+      { key: "ISP", label: "ISP", color: "#f28c28" },
+      { key: "ISUP", label: "ISUP", color: "#5b68b3" }
+    ];
+    const width = Math.max(760, monthly.length * 68);
+    const height = 270, left = 42, bottom = 54, top = 24;
+    const plotHeight = height - top - bottom;
+    const plotWidth = width - left - 18;
+    const maxValue = Math.max(1, ...monthly.flatMap(row => series.map(item => Number(row.byType?.[item.key]) || 0)));
+    const slot = plotWidth / Math.max(1, monthly.length);
+    const groupWidth = Math.min(48, slot * 0.78);
+    const barGap = 2;
+    const barWidth = (groupWidth - barGap*2) / 3;
+    const bars = monthly.map((row,index) => {
+      const startX = left + index*slot + (slot-groupWidth)/2;
+      const monthBars = series.map((item,seriesIndex) => {
+        const value = Number(row.byType?.[item.key]) || 0;
+        const barHeight = value/maxValue*plotHeight;
+        const x = startX + seriesIndex*(barWidth+barGap);
+        const y = top+plotHeight-barHeight;
+        return `<rect x="${x}" y="${y}" width="${barWidth}" height="${Math.max(value?1:0,barHeight)}" rx="2" fill="${item.color}"/><text x="${x+barWidth/2}" y="${Math.max(12,y-4)}" text-anchor="middle" font-size="8">${value||""}</text>`;
+      }).join("");
+      return monthBars+`<text x="${startX+groupWidth/2}" y="${height-25}" text-anchor="middle" font-size="9">${escapeHTML(monthLabel(row.month))}</text>`;
+    }).join("");
+    const legend = series.map(item => `<span><i style="background:${item.color}"></i>${item.label}</span>`).join("");
+    return `<div class="chart"><h3>Monthly PRs by Type — OSP / ISP / ISUP</h3><div class="chart-legend">${legend}</div><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Monthly OSP, ISP and ISUP PR comparison"><line x1="${left}" y1="${top+plotHeight}" x2="${width-18}" y2="${top+plotHeight}" stroke="#aabac3"/>${bars}</svg></div>`;
   }
 
   window.printPREvolutionPDF = function () {
-  const period = getPeriodOrStop();
-  if (!period) return;
-
-  const data = collectData(period);
-
-  const summaryByType = new Map();
-
-  data.receiptRows.forEach(row => {
-    const type = row.prType || "NOT INFORMED";
-
-    if (!summaryByType.has(type)) {
-      summaryByType.set(type, new Set());
-    }
-
-    summaryByType.get(type).add(
-      JSON.stringify([row.prNumber, row.itemId])
-    );
-  });
-
-  const typeSummaryText = [...summaryByType.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([type, items]) =>
-      `${type}: ${items.size} distinct item(s)`
-    )
-    .join("; ");
-
-/*
-  Group distinct received PR items by PR Type and month.
-*/
-const itemsByTypeAndMonth = new Map();
-
-data.receiptRows.forEach(row => {
-  const type = row.prType || "NOT INFORMED";
-  const month = row.date.slice(0, 7);
-
-  if (!month) return;
-
-  if (!itemsByTypeAndMonth.has(type)) {
-    itemsByTypeAndMonth.set(type, new Map());
-  }
-
-  const months = itemsByTypeAndMonth.get(type);
-
-  if (!months.has(month)) {
-    months.set(month, new Set());
-  }
-
-  months.get(month).add(
-    `${row.prNumber}\u0000${row.itemId}`
-  );
-});
-
-const receivedItemsByTypeCharts =
-  [...itemsByTypeAndMonth.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([type, months]) => {
-      const monthlyByType = [...months.entries()]
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([month, itemKeys]) => ({
-          month,
-          itemCount: itemKeys.size
-        }));
-
-      return monthlyBarChart(
-        monthlyByType,
-        "itemCount",
-        `Distinct PR Items Received by Month — ${type}`,
-        "#16835b"
-      );
-    })
-    .join("");
-
-const popup = window.open("", "_blank");
-
+    const period = getPeriodOrStop();
+    if (!period) return;
+    const data = collectData(period);
+    const popup = window.open("", "_blank");
     if (!popup) {
       alert("Please allow pop-ups in your browser.");
       return;
     }
 
-    const typeRows = data.typeSummary.map(row => [
-      row.type,
-      row.count
+    const typeRows = data.typeSummary.map(row => [row.type, row.count]);
+    const receiptStatuses = data.statusRows.map(row => [
+      row.prNumber, row.prType, row.itemCode, row.description,
+      quantityText(row.requested), quantityText(row.received),
+      quantityText(row.pending), row.unit, row.status,
+      row.latestReceipt, row.discrepancy
     ]);
-
-    const receivedItemsByPR = new Map();
-
-data.receiptRows.forEach(row => {
-  const key = JSON.stringify([
-    row.prType,
-    row.prNumber
-  ]);
-
-  if (!receivedItemsByPR.has(key)) {
-    receivedItemsByPR.set(key, {
-      type: row.prType,
-      prNumber: row.prNumber,
-      itemIds: new Set()
-    });
-  }
-
-  receivedItemsByPR.get(key).itemIds.add(row.itemId);
-});
-
-const receivedItemsByPRRows =
-  [...receivedItemsByPR.values()]
-    .sort((a, b) =>
-      a.type.localeCompare(b.type) ||
-      a.prNumber.localeCompare(b.prNumber)
-    )
-    .map(row => [
-      row.type,
-      row.prNumber,
-      row.itemIds.size
-    ]);
-
-    const monthlyRows = data.monthly.map(row => [
-      monthLabel(row.month),
-      row.prCount,
-      row.itemCount
-    ]);
-
-    const prRows = data.createdPRs.map(pr => {
-  const items = Array.isArray(pr.itens)
-    ? pr.itens
-    : [];
-
-  const allItemsReceived =
-    items.length > 0 &&
-    items.every(item =>
-      num(item.quantidadeSolicitada) > 0 &&
-      num(item.quantidadeRecebida) >=
-        num(item.quantidadeSolicitada)
-    );
-
-  const hasReceivedQuantity = items.some(item =>
-    num(item.quantidadeRecebida) > 0
-  );
-
-  const isFullyReceived =
-    allItemsReceived &&
-    !hasUnresolvedPRDiscrepancy(pr);
-
-  const status = isFullyReceived
-    ? "FULLY RECEIVED"
-    : hasReceivedQuantity
-      ? "PARTIALLY RECEIVED"
-      : "OPEN";
-
-  const fullyReceivedItems = items.filter(item =>
-    num(item.quantidadeSolicitada) > 0 &&
-    num(item.quantidadeRecebida) >=
-      num(item.quantidadeSolicitada)
-  ).length;
-
-  return [
-    pr.numero || "",
-    datePart(pr.data),
-    pr.po || "",
-    pr.g09 || "",
-    pr.tipoPR || "",
-    pr.materialsGroup || "",
-    pr.descricaoMaterialsGroup || "",
-    pr.responsavel || "",
-    items.length,
-    fullyReceivedItems,
-    status
-  ];
-});
-
-    const receiptRows = data.receiptRows.map(row => [
-      row.date,
-      row.prNumber,
-      row.prType,
-      row.code,
-      row.description,
-      row.unit,
-      quantityText(row.quantity),
-      row.responsible,
-      row.receiptId
-    ]);
-    
-    const receivedPRRows = prs
-  .filter(pr => {
-    const items = Array.isArray(pr.itens)
-      ? pr.itens
-      : [];
-
-    return items.some(item =>
-      (item.receipts || []).some(receipt =>
-        receipt && inPeriod(receipt.date, period)
-      )
-    );
-  })
-  .map(pr => {
-    const items = Array.isArray(pr.itens)
-      ? pr.itens
-      : [];
-
-    const allItemsReceived =
-      items.length > 0 &&
-      items.every(item =>
-        num(item.quantidadeSolicitada) > 0 &&
-        num(item.quantidadeRecebida) >=
-          num(item.quantidadeSolicitada)
-      );
-
-    const hasReceivedQuantity = items.some(item =>
-      num(item.quantidadeRecebida) > 0
-    );
-
-    const isFullyReceived =
-      allItemsReceived &&
-      !hasUnresolvedPRDiscrepancy(pr);
-
-    const status = isFullyReceived
-      ? "FULLY RECEIVED"
-      : hasReceivedQuantity
-        ? "PARTIALLY RECEIVED"
-        : "NO CURRENT RECEIVED QUANTITY";
-
-    const fullyReceivedItems = items.filter(item =>
-      num(item.quantidadeSolicitada) > 0 &&
-      num(item.quantidadeRecebida) >=
-        num(item.quantidadeSolicitada)
-    ).length;
-
-    return [
-      pr.numero || "",
-      datePart(pr.data),
-      pr.po || "",
-      pr.g09 || "",
-      pr.tipoPR || "",
-      pr.materialsGroup || "",
-      pr.descricaoMaterialsGroup || "",
-      pr.responsavel || "",
-      items.length,
-      fullyReceivedItems,
-      status
-    ];
-  });
-
+    const popupTitle = "PR and Receipt Evolution";
     popup.document.write(`
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <title>PR and Receipt Evolution</title>
-
-        <style>
-          * { box-sizing: border-box; }
-
-          body {
-            font: 11px Arial, sans-serif;
-            color: #243746;
-            margin: 18px;
-          }
-
-          h1 {
-            color: white;
-            background: #003b5c;
-            padding: 14px;
-            margin: 0 0 12px;
-          }
-
-          h2 {
-            color: #003b5c;
-            border-left: 5px solid #0099b8;
-            padding-left: 8px;
-            margin-top: 20px;
-          }
-
-          h3 { color: #003b5c; }
-
-          .cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin: 15px 0;
-}
-
-          .card {
-            background: #f4f8fa;
-            border-left: 4px solid #0099b8;
-            padding: 12px;
-          }
-
-          .card span {
-            display: block;
-            font-size: 10px;
-          }
-
-          .card strong {
-            display: block;
-            font-size: 22px;
-            margin-top: 5px;
-            color: #003b5c;
-          }
-
-          .chart {
-            page-break-inside: avoid;
-            margin: 12px 0;
-          }
-
-          svg {
-            width: 100%;
-            max-height: 240px;
-          }
-
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 10px 0 18px;
-          }
-
-          th, td {
-            border: 1px solid #d8e3e8;
-            padding: 6px;
-            text-align: left;
-            vertical-align: top;
-          }
-
-          th {
-            background: #003b5c;
-            color: white;
-          }
-
-          .note {
-            padding: 10px;
-            background: #fff4d6;
-          }
-
-          .page-break {
-            page-break-before: always;
-          }
-
-          @page {
-            size: A4 landscape;
-            margin: 10mm;
-          }
-
-          @media print {
-            body { margin: 0; }
-          }
-        </style>
-      </head>
-
-      <body>
-        ${window.ModecStoreEnhancements.reportLogoHTML()}
-<h1>PR AND RECEIPT EVOLUTION</h1>
-        
-        <h2>Executive Summary</h2>
-
-<p>
-  During the selected period,
-  <strong>${data.createdPRs.length}</strong>
-  PR(s) were created and
-  <strong>${data.uniqueItemCount}</strong>
-  distinct PR item(s) had a receipt recorded.
-</p>
-
-<p>
-  Among the PRs with receipts in the selected period,
-  <strong>${data.fullyReceivedPRCount}</strong>
-  are currently fully received and
-  <strong>${data.partiallyReceivedPRCount}</strong>
-  are currently partially received.
-</p>
-
-<p>
-  <strong>Received items by PR Type:</strong>
-  ${escapeHTML(
-    typeSummaryText ||
-    "No PR item receipts were recorded in this period."
-  )}
-</p>
-
-<p class="note">
-  PRs are counted by PR Date. Receipts are counted by
-  Receipt Date. PR statuses are current when this report
-  is generated.
-</p>
-
-        <p>
-          <strong>Report period:</strong>
-          ${escapeHTML(period.label)}
-        </p>
-
-        <div class="cards">
-  <div class="card">
-    <span>PRs Created</span>
-    <strong>${data.createdPRs.length}</strong>
-  </div>
-
-  <div class="card">
-    <span>Distinct PR Items Received</span>
-    <strong>${data.uniqueItemCount}</strong>
-  </div>
-
-  <div class="card">
-    <span>PRs Fully Received</span>
-    <strong>${data.fullyReceivedPRCount}</strong>
-  </div>
-
-  <div class="card">
-    <span>PRs Partially Received</span>
-    <strong>${data.partiallyReceivedPRCount}</strong>
-  </div>
-</div>
-
-        <p class="note">
-          PRs are filtered by PR Date. Receipts are filtered by
-          receipt date. Quantities are separated by unit.
-          Reversed receipts remain in the historical receipt records
-          and are not deducted from these indicators.
-        </p>
-
-        <h2>PRs Created by Type</h2>
-        ${createHTMLTable(
-          ["PR Type", "PRs Created"],
-          typeRows
-        )}
-
-        <h2>Received Items by PR Type and PR</h2>
-
-${createHTMLTable(
-  ["PR Type", "PR Number", "Distinct Items Received"],
-  receivedItemsByPRRows
-)}
-
-        <div class="page-break"></div>
-
-        <h2>Monthly Evolution</h2>
-
-        ${monthlyBarChart(
-          data.monthly,
-          "prCount",
-          "PRs Created by Month",
-          "#006b8f"
-        )}
-
-        ${
-  receivedItemsByTypeCharts ||
-  "<p>No received PR items found for the selected period.</p>"
-}
-
-              <div class="page-break"></div>
-        
-        <h2>PRs Received — Current Status</h2>
-
-<p class="note">
-  PRs listed here have at least one receipt recorded during
-  the selected period. Status and item counts are current
-  at the time this report is generated.
-</p>
-
-${createHTMLTable(
-  [
-    "PR Number",
-    "PR Date",
-    "PO Number",
-    "G09 / PR Form",
-    "PR Type",
-    "Materials Group",
-    "Materials Group Description",
-    "PR Responsible Person",
-    "Total Items",
-    "Fully Received Items",
-    "Current PR Status"
-  ],
-  receivedPRRows
-)}
-
-        <h2>Created PR Details — Current Status</h2>
-
-<p class="note">
-  PRs listed here were created during the selected period.
-  Status and item counts are current at the time this
-  report is generated.
-</p>
-
-${createHTMLTable(
-  [
-    "PR Number",
-    "PR Date",
-    "PO Number",
-    "G09 / PR Form",
-    "PR Type",
-    "Materials Group",
-    "Materials Group Description",
-    "PR Responsible Person",
-    "Total Items",
-    "Fully Received Items",
-    "Current PR Status"
-  ],
-  prRows
-)}
-
-        ${
-  document.getElementById("includeReceiptDetails")?.checked
-    ? `
-      <h2>Receipt Details</h2>
-
-      ${createHTMLTable(
-        [
-          "Receipt Date",
-          "PR",
-          "PR Type",
-          "SAP Code",
-          "Description",
-          "Unit",
-          "Quantity",
-          "Received By",
-          "Receipt Reference"
-        ],
-        receiptRows
-      )}
-    `
-    : ""
-}
-
-        <script>
-          window.addEventListener("load", function () {
-            setTimeout(function () {
-              window.print();
-            }, 500);
-          });
-        <\/script>
-      </body>
-      </html>
+      <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${popupTitle}</title>
+      <style>
+        *{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#243746;margin:18px}
+        h1{color:#fff;background:#003b5c;padding:13px;margin:0 0 10px;font-size:19px}
+        h2{color:#003b5c;border-left:4px solid #0099b8;padding-left:8px;margin:18px 0 8px;font-size:14px}
+        h3{color:#003b5c;margin:8px 0;font-size:12px}.meta{color:#526875;margin:8px 0 14px}
+        .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+        .card{background:#f2f6f8;border:1px solid #dce6ea;border-radius:5px;padding:9px}
+        .card span{display:block;font-size:9px;color:#536873}.card strong{display:block;font-size:20px;color:#003b5c;margin-top:4px}
+        table{width:100%;border-collapse:collapse;margin:8px 0 16px}th,td{border:1px solid #d8e3e8;padding:5px;text-align:left;vertical-align:top}
+        th{background:#003b5c;color:#fff}.chart{margin:12px 0 18px;page-break-inside:avoid}.chart svg{width:100%;max-height:245px;display:block}
+        .chart-legend{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 8px}.chart-legend span{display:inline-flex;align-items:center;gap:5px}.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+        .note{background:#f4f8fa;border-left:3px solid #0099b8;padding:8px;color:#526875}
+        @page{size:A4 landscape;margin:9mm}@media print{body{margin:0}.chart{break-inside:avoid}table{break-inside:auto}tr{break-inside:avoid;break-after:auto}}
+      </style></head><body>
+      ${window.ModecStoreEnhancements.reportLogoHTML()}
+      <h1>PR AND RECEIPT EVOLUTION</h1>
+      <p class="meta"><strong>Report period:</strong> ${escapeHTML(period.label)} · PR counts use PR Date; receipt counts use confirmed receipt dates where available. Status reflects current PR quantities.</p>
+      <div class="cards">
+        <div class="card"><span>PRs Created</span><strong>${data.createdPRs.length}</strong></div>
+        <div class="card"><span>PRs With Receipts</span><strong>${data.receivedPRCount}</strong></div>
+        <div class="card"><span>Fully Received PRs</span><strong>${data.fullyReceivedPRCount}</strong></div>
+        <div class="card"><span>Partial / Discrepancy PRs</span><strong>${data.partiallyReceivedPRCount}</strong></div>
+      </div>
+      <h2>PR Types</h2>
+      ${createHTMLTable(["PR Type","PRs Created"],typeRows)}
+      <h2>Monthly Evolution</h2>
+      ${monthlyBarChart(data.monthly,"prCount","PRs Created by Month","#087e8b")}
+      ${monthlyGroupedBarChart(data.monthly)}
+      ${monthlyBarChart(data.monthly,"receivedPRCount","PRs Received by Month","#5b68b3")}
+      <h2>Receipt Status and Discrepancies</h2>
+      <p class="note">The table includes received items (partial or fully received) and items with unresolved discrepancies. Fully received PRs are included. A discrepancy remains visible until its status is resolved. A receipt without a source date is included in current PR status only and is not assigned an invented month in the chart.</p>
+      ${createHTMLTable(["PR","PR Type","SAP / Generic Code","Description","Requested","Received","Pending","Unit","Status","Latest Receipt","Discrepancy"],receiptStatuses)}
+      <script>window.addEventListener("load",function(){setTimeout(function(){window.print();},450);});<\/script>
+      </body></html>
     `);
-
     popup.document.close();
   };
 
@@ -17895,79 +17642,141 @@ ${createHTMLTable(
 
   function collectPRData(report) {
     const allPRs = prList();
-
     const created = allPRs.filter(pr =>
       inPeriod(pr.data, report.start, report.end)
     );
+    const receiptRowsByPR = new Map();
 
-    const received = [];
+    const addReceiptRow = (pr, item, receipt) => {
+      const prKey = String(pr.id ?? pr.numero ?? "");
+      if (!receiptRowsByPR.has(prKey)) {
+        receiptRowsByPR.set(prKey, { pr, items: new Map(), receiptKeys: new Set(), quantitiesByUnit: new Map() });
+      }
+      const entry = receiptRowsByPR.get(prKey);
+      const itemKey = String(item.id ?? item.codigoSAP ?? item.codigoGenerico ?? "");
+      const receiptId = text(receipt.receiptId || receipt.id || "");
+      const dedupeKey = receiptId
+        ? `RECEIPT:${receiptId}`
+        : `FALLBACK:${itemKey}:${text(receipt.date).slice(0,10)}:${Number(receipt.quantity)||0}:${text(receipt.responsible)}`;
+      if (entry.receiptKeys.has(dedupeKey)) return;
+      entry.receiptKeys.add(dedupeKey);
+      entry.items.set(itemKey, item);
+      const unit = text(receipt.unit || receipt.unidade || item.unidade) || "NOT INFORMED";
+      const quantity = Number(receipt.quantity);
+      if (Number.isFinite(quantity) && quantity > 0) {
+        entry.quantitiesByUnit.set(unit, (entry.quantitiesByUnit.get(unit) || 0) + quantity);
+      }
+    };
 
+    // Read the receipt records attached to each PR item first.
     allPRs.forEach(pr => {
       const items = Array.isArray(pr.itens) ? pr.itens : [];
-      const receivedItems = [];
-      const quantitiesByUnit = new Map();
-
       items.forEach(item => {
-        const receipts = Array.isArray(item.receipts)
-          ? item.receipts
-          : [];
-
-        const periodReceipts = receipts.filter(receipt =>
-          receipt &&
-          inPeriod(receipt.date, report.start, report.end)
-        );
-
-        if (!periodReceipts.length) return;
-
-        receivedItems.push(item);
-
-        periodReceipts.forEach(receipt => {
-          const unit = text(
-            receipt.unidade || item.unidade
-          ) || "NOT INFORMED";
-
-          const quantity = Number(receipt.quantity);
-
-          if (!Number.isFinite(quantity)) return;
-
-          quantitiesByUnit.set(
-            unit,
-            (quantitiesByUnit.get(unit) || 0) + quantity
-          );
+        (Array.isArray(item.receipts) ? item.receipts : []).forEach(receipt => {
+          if (!receipt || !inPeriod(receipt.date, report.start, report.end)) return;
+          addReceiptRow(pr, item, {
+            id: receipt.id,
+            receiptId: receipt.id,
+            date: receipt.date,
+            quantity: receipt.quantity,
+            unit: receipt.unidade || item.unidade,
+            responsible: receipt.responsible
+          });
         });
       });
+    });
 
-      if (receivedItems.length) {
-        received.push({
-          pr,
-          distinctItems: receivedItems.length,
-          quantitiesByUnit: [...quantitiesByUnit.entries()]
-            .sort((a, b) => a[0].localeCompare(b[0]))
-            .map(([unit, quantity]) =>
-              `${formatNumber(quantity)} ${unit}`
-            )
-            .join("; "),
-          status: currentPRStatus(pr)
+    // Reconcile PR-linked stock entries. This covers normal and bulk receipts
+    // whose item receipt metadata was absent in older/imported records.
+    (Array.isArray(movements) ? movements : []).forEach(movement => {
+      if (!movement || movement.tipo !== "ENTRADA" || !inPeriod(movement.data, report.start, report.end)) return;
+      const idMatches = movement.prId != null
+        ? allPRs.filter(pr => String(pr.id) === String(movement.prId))
+        : [];
+      const matches = idMatches.length ? idMatches : allPRs.filter(pr =>
+        movement.pr && String(pr.numero || "") === String(movement.pr) &&
+        String(pr.tipoPR || "").trim().toUpperCase() === String(movement.tipoPR || "").trim().toUpperCase()
+      );
+      if (matches.length !== 1) return;
+      const pr = matches[0];
+      const items = Array.isArray(pr.itens) ? pr.itens : [];
+      let item = movement.prItemId != null
+        ? items.find(candidate => String(candidate.id) === String(movement.prItemId))
+        : null;
+      if (!item && movement.receiptId) {
+        item = items.find(candidate => (candidate.receipts || []).some(receipt =>
+          String(receipt.id || "") === String(movement.receiptId)
+        ));
+      }
+      if (!item) {
+        const sap = text(movement.codigoSAP);
+        const generic = text(movement.codigoGenerico);
+        const matchesByCode = items.filter(candidate =>
+          (sap && text(candidate.codigoSAP) === sap) ||
+          (generic && text(candidate.codigoGenerico) === generic)
+        );
+        if (matchesByCode.length === 1) item = matchesByCode[0];
+      }
+      if (!item && items.length === 1) item = items[0];
+      if (!item) return;
+      addReceiptRow(pr, item, {
+        id: movement.receiptId || movement.id,
+        receiptId: movement.receiptId || "",
+        date: movement.data,
+        quantity: movement.quantidade,
+        unit: movement.unidade || item.unidade,
+        responsible: movement.responsavel
+      });
+    });
+
+    // Older imported PRs may have only the accumulated received quantity.
+    // Include these in the PR count when the PR itself falls in this period,
+    // but do not invent a receipt date for the monthly chart or movement log.
+    allPRs.forEach(pr => {
+      const prKey = String(pr.id ?? pr.numero ?? "");
+      const items = Array.isArray(pr.itens) ? pr.itens : [];
+      const hasDatedReceiptHistory = items.some(item =>
+        (item.receipts || []).some(receipt => receipt && receipt.date)
+      ) || (Array.isArray(movements) ? movements : []).some(movement =>
+        movement.tipo === "ENTRADA" &&
+        ((movement.prId != null && String(movement.prId) === String(pr.id)) ||
+          (movement.pr && String(movement.pr) === String(pr.numero || "")))
+      );
+      const hasCurrentReceived = items.some(item => Number(item.quantidadeRecebida) > 0);
+      if (!hasDatedReceiptHistory && hasCurrentReceived && inPeriod(pr.data, report.start, report.end)) {
+        const entry = receiptRowsByPR.get(prKey) || { pr, items: new Map(), receiptKeys: new Set(), quantitiesByUnit: new Map() };
+        items.forEach(item => {
+          const quantity = Number(item.quantidadeRecebida) || 0;
+          if (quantity <= 0) return;
+          const itemKey = String(item.id ?? item.codigoSAP ?? item.codigoGenerico ?? "");
+          entry.items.set(itemKey, item);
+          const unit = text(item.unidade) || "NOT INFORMED";
+          entry.quantitiesByUnit.set(unit, (entry.quantitiesByUnit.get(unit) || 0) + quantity);
         });
+        receiptRowsByPR.set(prKey, entry);
       }
     });
+
+    const received = [...receiptRowsByPR.values()]
+      .filter(entry => entry.items.size > 0)
+      .map(entry => ({
+        pr: entry.pr,
+        distinctItems: entry.items.size,
+        quantitiesByUnit: [...entry.quantitiesByUnit.entries()]
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([unit, quantity]) => `${formatNumber(quantity)} ${unit}`)
+          .join("; "),
+        status: currentPRStatus(entry.pr)
+      }))
+      .sort((a, b) => String(a.pr.numero || "").localeCompare(String(b.pr.numero || "")));
 
     return {
       created,
       received,
-      distinctReceivedItems: received.reduce(
-        (total, entry) => total + entry.distinctItems,
-        0
-      ),
-      fullyReceived: received.filter(entry =>
-        entry.status === "FULLY RECEIVED"
-      ).length,
-      partiallyReceived: received.filter(entry =>
-        entry.status === "PARTIALLY RECEIVED"
-      ).length,
-      noCurrentQuantity: received.filter(entry =>
-        entry.status === "OPEN / NO CURRENT RECEIVED QUANTITY"
-      ).length
+      distinctReceivedItems: received.reduce((total, entry) => total + entry.distinctItems, 0),
+      fullyReceived: received.filter(entry => entry.status === "FULLY RECEIVED").length,
+      partiallyReceived: received.filter(entry => entry.status === "PARTIALLY RECEIVED").length,
+      noCurrentQuantity: received.filter(entry => entry.status === "OPEN / NO CURRENT RECEIVED QUANTITY").length
     };
   }
 
@@ -18408,13 +18217,11 @@ ${createHTMLTable(
           </p>
 
           <p class="note">
-            PRs are selected by PR Date. Receipts are selected
-            by Receipt Date. PR status is current at the time
-            the report is generated. Reversed receipts remain
-            in the historical receipt totals and are not deducted.
-            Direct Material Movement entries and
-            Already Received — No Stock Entry are not included
-            in the receipt counts.
+            PRs are selected by PR Date. Receipts are selected by Receipt Date.
+            Only PR-linked stock receipts (ENTRADA) and item-level receipt records
+            are counted. Unlinked manual movements, opening stock and Already
+            Received — No Stock Entry are excluded. Legacy PRs with accumulated
+            received quantities but no dated receipt records are included by PR Date.
           </p>
 
           <h2>Daily Activities</h2>
@@ -18522,6 +18329,9 @@ ${createHTMLTable(
 <span class="mcLoginEyebrow">MATERIAL CONTROL</span>
 <h1>Bem-vindo</h1>
 <p id="mcLoginSummary">Entre com sua conta Microsoft.</p>
+<div aria-hidden="true" class="mcAuthLoading" id="mcAuthLoading">
+  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+</div>
 <div class="mcLoginActions">
 <button hidden="" id="mcMicrosoftLogin" type="button"><svg aria-hidden="true" viewbox="0 0 21 21"><path d="M1 1h9v9H1z" fill="#f25022"></path><path d="M11 1h9v9h-9z" fill="#7fba00"></path><path d="M1 11h9v9H1z" fill="#00a4ef"></path><path d="M11 11h9v9h-9z" fill="#ffb900"></path></svg><span id="mcMicrosoftLoginText">Entrar com Microsoft</span></button>
 <button class="mcLoginSecondary" hidden="" id="mcMicrosoftSwitch" type="button">Trocar conta</button>
@@ -18594,15 +18404,9 @@ ${createHTMLTable(
 <details class="mcSettingsReportGroup"><summary>PR and Receipt Evolution</summary><div class="card">
 <p class="notice">
   Select the report period above before generating the report.
-  Receipt quantities are displayed separately by unit.
+  The PDF contains three monthly charts and a concise table of fully received,
+  partially received and discrepant items. The Excel export retains detailed data.
 </p>
-<div class="field" style="margin-top:12px">
-<label style="display:flex;align-items:center;gap:8px">
-<input checked="" id="includeReceiptDetails" style="width:auto" type="checkbox"/>
-
-    Include Receipt Details in PDF
-  </label>
-</div>
 <div class="actions">
 <button class="green" onclick="exportPREvolutionExcel()" type="button">
     PR and Receipt Evolution — Excel
@@ -19404,6 +19208,7 @@ ${createHTMLTable(
     el("mcGateMessage").textContent=message;
     const existing=readMicrosoftProfile(), hasProfile=validProfile(existing);
     const problem=allowLogin && /erro|falha|não foi|não disponibilizou|não autoriza|ausente|incompleto|não foi possível|permissão|RLS|Detalhe:|concluída|não encontrado|armazenamento|publique|portal retornou|biblioteca|SQL/i.test(String(message));
+    el("mcAuthLoading").hidden=allowLogin || problem;
     el("mcLoginSummary").textContent=problem
       ? "Não foi possível conectar. Tente novamente."
       : allowLogin ? (hasProfile ? "Continue com sua conta Microsoft." : "Entre com sua conta Microsoft.")
@@ -19430,6 +19235,7 @@ ${createHTMLTable(
     cache();
   }
   function showProfile() {
+    el("mcAuthLoading").hidden=true;
     el("mcUser").textContent = profile.displayName;
     el("mcUser").title = profile.displayName + " · " + profile.email;
     el("mcUserEmail").textContent = profile.email;
