@@ -29,6 +29,106 @@
         --radius: 16px;
     }
 
+    /* ---------- SECONDARY BUTTONS ---------- */
+.secondary-options {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+
+    width: 100%;
+    max-width: 760px;
+    justify-self: center;
+    margin-top: 4px;
+}
+
+.secondary-option {
+    --accent: var(--blue);
+    --accent-soft: var(--blue-soft);
+
+    display: flex;
+    min-height: 78px;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px 20px;
+
+    color: var(--text);
+    text-decoration: none;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease,
+                border-color 0.2s ease,
+                background 0.2s ease;
+}
+
+.secondary-option.hierarchy {
+    --accent: var(--purple);
+    --accent-soft: #f5f3ff;
+}
+
+.secondary-option:hover,
+.secondary-option:focus-visible {
+    transform: translateY(-3px);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.secondary-option:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.secondary-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    place-items: center;
+
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 10px;
+}
+
+.secondary-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.secondary-name {
+    font-family: var(--font-bold);
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+}
+
+@media (max-width: 720px) {
+    .secondary-options {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .secondary-option {
+        min-height: 70px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .secondary-option {
+        transition: none;
+    }
+
+    .secondary-option:hover,
+    .secondary-option:focus-visible {
+        transform: none;
+    }
+}
+
     * { box-sizing: border-box; }
 
     body {
@@ -360,7 +460,53 @@
                 <p class="option-desc">Track and record compliance checks.</p>
             </span>
         </a>
+<!-- Smaller buttons below the main cards -->
+<div class="secondary-options">
 
+    <a class="secondary-option store" href="store-control.html">
+        <span class="secondary-icon" aria-hidden="true">
+            <!-- Box icon -->
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="M12 3 21 8v8l-9 5-9-5V8z"/>
+                <path d="m3 8 9 5 9-5"/>
+                <path d="M12 13v8"/>
+                <path d="m7.5 5.5 9 5"/>
+            </svg>
+        </span>
+
+        <span class="secondary-name">STORE CONTROL</span>
+    </a>
+
+    <a class="secondary-option hierarchy" href="hierarchy.html">
+        <span class="secondary-icon" aria-hidden="true">
+            <!-- Hierarchy / organization chart icon -->
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <rect x="9" y="2" width="6" height="5" rx="1"/>
+                <path d="M12 7v5"/>
+                <path d="M5 17v-5h14v5"/>
+                <rect x="2" y="17" width="6" height="5" rx="1"/>
+                <rect x="16" y="17" width="6" height="5" rx="1"/>
+            </svg>
+        </span>
+
+        <span class="secondary-name">HIERARCHY STUDIO</span>
+    </a>
+
+</div>
     </nav>
 </main>
 
