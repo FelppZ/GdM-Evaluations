@@ -1425,7 +1425,6 @@ O nome de quem envia vem do perfil do navegador e não é verificado pelo servid
 </div>
 </div>
 <div class="actions">
-<button <="" button="" class="orange" discrepancy="" general="" onclick="openPRDiscrepancy('')" pr="" report="" type="button" view="">
 <button class="primary" onclick="printPRDiscrepancyReport()" type="button">
         Generate Discrepancy Report — PDF
       </button>
@@ -1444,7 +1443,7 @@ O nome de quem envia vem do perfil do navegador e não é verificado pelo servid
 
         <input accept=".xlsx,.xls,.csv" hidden="" id="prItemsExcelFile" type="file"/>
 </label>
-</button></div>
+</div>
 <div class="table-wrap">
 <table>
 <thead>
@@ -2255,7 +2254,7 @@ function statusTag(status){
   return `<span class="status ${className}">${esc(translateInternalStatus(status))}</span>`;
 }
 
-function inventory(){
+function inventory(includeNonPositive = false){
   const map = new Map();
 
   materials.forEach(item => {
@@ -2286,7 +2285,7 @@ function inventory(){
       tipoPR: normalizePRType(item.tipoPR),
       descricao: item.descricao || material?.descricao || "",
       unidade: item.unidade || material?.unidade || "",
-      localizacao: item.localizacao || material?.localizacao || "To be defined",
+      localizacao: material?.localizacao || item.localizacao || "To be defined",
       estoqueAtual: 0,
       estoqueMinimo: num(material?.estoqueMinimo)
     };
@@ -2325,8 +2324,13 @@ function inventory(){
   /*
    * Oculta do Main Stock posições zeradas ou negativas.
    * Os movimentos originais e os ESTORNO permanecem no History.
-   */
-  return [...map.values()].filter(item =>
+     const positions = [...map.values()];
+
+  if (includeNonPositive) {
+    return positions;
+  }
+
+  return positions.filter(item =>
     num(item.estoqueAtual) > 0
   );
 }
@@ -4231,10 +4235,19 @@ async function receiveAllItems(){
     item.quantidadeRecebida=
       num(item.quantidadeRecebida)+pending;
 
-    let material=findMaterial(
+        let material=findMaterial(
       item.codigoSAP,
       currentPR.tipoPR
     );
+
+    if(!material){
+      material=newMaterialsToAdd.find(candidate=>
+        String(candidate.codigoSAP||"")===
+          String(item.codigoSAP||"") &&
+        normalizePRType(candidate.tipoPR)===
+          normalizePRType(currentPR.tipoPR)
+      );
+    }
 
     if(!material){
       material={
@@ -4277,6 +4290,8 @@ async function receiveAllItems(){
       localizacao:material.localizacao||"To be defined",
       responsavel:responsible.trim(),
       pr:currentPR.numero,
+      prId:currentPR.id,
+      prItemId:item.id,
       g09:currentPR.g09,
       materialsGroup:groupOf(currentPR),
       documento:"",
@@ -4669,6 +4684,95 @@ function markItemAlreadyReceived(id){
   );
 }
 
+/*
+ * Verifica se o Main Stock tem saldo suficiente para todos os
+ * movimentos de estorno planejados.
+ *
+ * Usa a mesma chave de estoque utilizada por inventory().
+ * Retorna true quando o estorno pode continuar; caso contrário,
+ * exibe o erro e retorna false.
+ */
+function validatePRReversalStock(reversals) {
+  const stockByKey = new Map(
+    inventory().map(position => [
+      materialStockKey(position),
+      position
+    ])
+  );
+
+  const requiredByKey = new Map();
+
+  for (const reversal of reversals) {
+    const key = movementStockKey(reversal);
+    const quantity = num(reversal.quantidade);
+
+    if (
+      (!reversal.codigoSAP && !reversal.codigoGenerico) ||
+      quantity <= 0
+    ) {
+      alert(
+        "O estorno não pode ser realizado: há um movimento " +
+        "sem código de material ou com quantidade inválida.\n\n" +
+        "Nenhuma alteração foi feita. Verifique o History."
+      );
+      return false;
+    }
+
+    if (!requiredByKey.has(key)) {
+      requiredByKey.set(key, {
+        quantity: 0,
+        code:
+          reversal.codigoSAP ||
+          reversal.codigoGenerico ||
+          "Não identificado",
+        prType: normalizePRType(reversal.tipoPR),
+        unit: reversal.unidade || ""
+      });
+    }
+
+    requiredByKey.get(key).quantity += quantity;
+  }
+
+  const insufficient = [];
+
+  for (const [key, required] of requiredByKey) {
+    const position = stockByKey.get(key);
+
+    // Posições zeradas ou negativas não aparecem em inventory().
+    const available = position
+      ? num(position.estoqueAtual)
+      : 0;
+
+    // Margem apenas para pequenas imprecisões de ponto flutuante.
+    const tolerance =
+      Number.EPSILON *
+      Math.max(1, Math.abs(available), Math.abs(required.quantity)) *
+      16;
+
+    if (required.quantity - available > tolerance) {
+      insufficient.push(
+        `Material: ${required.code}\n` +
+        `PR Type: ${required.prType}\n` +
+        `Quantidade a estornar: ${fmt(required.quantity)} ${required.unit}\n` +
+        `Saldo disponível: ${fmt(available)} ${required.unit}`
+      );
+    }
+  }
+
+  if (insufficient.length) {
+    alert(
+      "Estorno bloqueado: saldo insuficiente no Main Stock.\n\n" +
+      insufficient.join("\n\n") +
+      "\n\nParte do saldo pode já ter sido utilizada. " +
+      "Verifique o History e regularize o estoque antes de tentar novamente." +
+      "\n\nNenhuma alteração foi feita."
+    );
+    return false;
+  }
+
+  return true;
+}
+
 function reversePRReceipt(prId, itemId) {
   const pr = prs.find(entry => String(entry.id) === String(prId));
   if (!pr) return alert("PR not found.");
@@ -4731,9 +4835,24 @@ function reversePRReceipt(prId, itemId) {
     normalizePRType(movement.tipoPR) === normalizePRType(pr.tipoPR)
   );
 
-  const originals = exactMovements.length
-    ? exactMovements
-    : fallbackMovements;
+    const sameCodeItems = (pr.itens || []).filter(entry =>
+    String(entry.codigoSAP || "").trim() ===
+    String(item.codigoSAP || "").trim()
+  );
+
+  if (fallbackMovements.length && sameCodeItems.length !== 1) {
+    return alert(
+      "Estorno bloqueado: existem itens com o mesmo código nesta PR " +
+      "e recebimentos antigos sem vínculo individual.\n\n" +
+      "Não é possível identificar com segurança a qual item " +
+      "cada movimento pertence. Verifique o History e concilie os registros."
+    );
+  }
+
+  const originals = [
+    ...exactMovements,
+    ...fallbackMovements
+  ];
 
   const reversedByOriginal = new Map();
 
@@ -4801,7 +4920,8 @@ function reversePRReceipt(prId, itemId) {
     );
   }
 
-  movements.push(...reversals);
+  if (!validatePRReversalStock(reversals)) return;
+movements.push(...reversals);
 
   /*
    * Keep the quantity marked "Already Received" without a stock movement.
@@ -4924,9 +5044,24 @@ function reverseAllPRReceipts(prId) {
       normalizePRType(movement.tipoPR) === normalizePRType(pr.tipoPR)
     );
 
-    const originals = exactMovements.length
-      ? exactMovements
-      : fallbackMovements;
+       const sameCodeItems = (pr.itens || []).filter(candidate =>
+      String(candidate.codigoSAP || "").trim() ===
+      String(item.codigoSAP || "").trim()
+    );
+
+    if (fallbackMovements.length && sameCodeItems.length !== 1) {
+      unmatched.push(
+        `${item.codigoSAP || item.descricao}: ` +
+        "recebimento antigo sem vínculo individual e código repetido na PR"
+      );
+
+      continue;
+    }
+
+    const originals = [
+      ...exactMovements,
+      ...fallbackMovements
+    ];
 
     let remaining = stockReceived;
 
@@ -4999,7 +5134,8 @@ function reverseAllPRReceipts(prId) {
     );
   }
 
-  movements.push(...reversals);
+ if (!validatePRReversalStock(reversals)) return;
+movements.push(...reversals);
 
   plannedItemUpdates.forEach(update => {
   update.item.quantidadeRecebida = update.receivedAfter;
@@ -7470,10 +7606,10 @@ function mainStockGrowth(){
         ){
           balance+=num(item.quantidade);
         }
-
         if(
           item.tipo==="SAIDA"||
-          item.tipo==="SAÍDA"
+          item.tipo==="SAÍDA"||
+          item.tipo==="ESTORNO"
         ){
           balance-=num(item.quantidade);
         }
@@ -8404,435 +8540,7 @@ ModecCloud.registerSnapshot("documents",()=>documents,value=>{documents=value;})
 ModecCloud.registerSnapshot("requests",()=>requests,value=>{requests=value;});
 ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDiscrepancies=value;});
 </script>
-<script type="text/modec-script">
-/* =========================================================
-   MAIN STOCK POSITION EDITOR
-   Edit PR Type, Location and Added in SAP from Main Stock
-   ========================================================= */
 
-(function(){
-
-  let editingStockPosition=null;
-
-  function sameMaterialCode(item,sapCode,genericCode){
-
-    const itemSAP=String(item?.codigoSAP||"").trim();
-    const itemGeneric=String(item?.codigoGenerico||"").trim();
-
-    const selectedSAP=String(sapCode||"").trim();
-    const selectedGeneric=String(genericCode||"").trim();
-
-    if(selectedSAP&&itemSAP){
-      return itemSAP===selectedSAP;
-    }
-
-    if(selectedGeneric&&itemGeneric){
-      return itemGeneric===selectedGeneric;
-    }
-
-    return false;
-  }
-
-  function sameStockPosition(
-    item,
-    sapCode,
-    genericCode,
-    prType,
-    prTypeField="tipoPR"
-  ){
-
-    return(
-      sameMaterialCode(item,sapCode,genericCode)&&
-      normalizePRType(item?.[prTypeField])===
-      normalizePRType(prType)
-    );
-  }
-
-  function createStockPositionEditorModal(){
-
-    if($("stockPositionEditModal")){
-      return;
-    }
-
-    const modal=document.createElement("div");
-
-    modal.id="stockPositionEditModal";
-    modal.className="modal-bg";
-
-    modal.innerHTML=`
-      <div class="modal" style="width:min(760px,100%)">
-
-        <div class="modal-header">
-          <h2>Edit Main Stock Position</h2>
-
-          <button
-            type="button"
-            class="red"
-            onclick="closeStockPositionEditor()">
-            Close
-          </button>
-        </div>
-
-        <div id="stockPositionEditInfo" class="info"></div>
-
-        <form id="stockPositionEditForm">
-
-          <div class="grid">
-
-            <div class="field">
-              <label>PR Type *</label>
-              <input
-                id="stockPositionNewPRType"
-                required>
-            </div>
-
-            <div class="field">
-              <label>Location *</label>
-              <input
-                id="stockPositionNewLocation"
-                required>
-            </div>
-
-            <div class="field">
-              <label>Already Added in SAP?</label>
-
-              <select id="stockPositionAddedInSAP">
-                <option value="NO">NO</option>
-                <option value="YES">YES</option>
-              </select>
-            </div>
-
-          </div>
-
-          <p class="notice">
-            <strong>PR Type:</strong> updates the related material movement
-            history, Commissioning Loan Requests and Commissioning Material
-            Issue documents to preserve the stock balance.
-            <br><br>
-            <strong>Location:</strong> updates only the current material
-            master location. Historical movement locations are preserved.
-          </p>
-
-          <div class="actions">
-            <button type="submit" class="green">
-              Save Changes
-            </button>
-
-            <button
-              type="button"
-              class="secondary"
-              onclick="closeStockPositionEditor()">
-              Cancel
-            </button>
-          </div>
-
-        </form>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
-
-    $("stockPositionEditForm").onsubmit=saveStockPositionChanges;
-  }
-
-  function openStockPositionEditor(sapCode,genericCode,prType){
-
-    const material=materials.find(item=>
-      sameStockPosition(
-        item,
-        sapCode,
-        genericCode,
-        prType,
-        "tipoPR"
-      )
-    );
-
-    if(!material){
-      return alert("Material master record not found.");
-    }
-
-    editingStockPosition={
-      material,
-      sapCode:String(sapCode||"").trim(),
-      genericCode:String(genericCode||"").trim(),
-      oldPRType:normalizePRType(prType)
-    };
-
-    createStockPositionEditorModal();
-
-    $("stockPositionEditInfo").innerHTML=`
-      <div>
-        <span>SAP Code</span>
-        <strong>${esc(material.codigoSAP||"Not assigned")}</strong>
-      </div>
-
-      <div>
-        <span>Generic Code</span>
-        <strong>${esc(material.codigoGenerico||"Not assigned")}</strong>
-      </div>
-
-      <div>
-        <span>Description</span>
-        <strong>${esc(material.descricao||"")}</strong>
-      </div>
-
-      <div>
-        <span>Current Balance</span>
-        <strong>
-          ${fmt(
-            inventory().find(item=>
-              sameStockPosition(
-                item,
-                material.codigoSAP,
-                material.codigoGenerico,
-                material.tipoPR,
-                "tipoPR"
-              )
-            )?.estoqueAtual
-          )}
-          ${esc(material.unidade||"")}
-        </strong>
-      </div>
-    `;
-
-    $("stockPositionNewPRType").value=
-      material.tipoPR||"Sem PR / Manual";
-
-    $("stockPositionNewLocation").value=
-      material.localizacao||"To be defined";
-
-    $("stockPositionAddedInSAP").value=
-      material.adicionadoNoSAP===true
-        ?"YES"
-        :"NO";
-
-    $("stockPositionEditModal").classList.add("visible");
-  }
-
-  function closeStockPositionEditor(){
-
-    if($("stockPositionEditModal")){
-      $("stockPositionEditModal").classList.remove("visible");
-    }
-
-    editingStockPosition=null;
-  }
-
-  function saveStockPositionChanges(event){
-
-    event.preventDefault();
-
-    if(!editingStockPosition){
-      return alert("No stock position was selected.");
-    }
-
-    const {
-      material,
-      sapCode,
-      genericCode,
-      oldPRType
-    }=editingStockPosition;
-
-    const newPRType=normalizePRType(
-      $("stockPositionNewPRType").value.trim()
-    );
-
-    const newLocation=
-      $("stockPositionNewLocation").value.trim();
-
-    const newAddedInSAP=
-      $("stockPositionAddedInSAP").value==="YES";
-
-    if(!newPRType){
-      return alert("Please enter the PR Type.");
-    }
-
-    if(!newLocation){
-      return alert("Please enter the Location.");
-    }
-
-    const prTypeChanged=oldPRType!==newPRType;
-
-    /*
-      Avoid merging two positions with the same material code
-      and same PR Type.
-    */
-    const duplicatePosition=materials.find(item=>
-      item!==material&&
-      sameStockPosition(
-        item,
-        sapCode,
-        genericCode,
-        newPRType,
-        "tipoPR"
-      )
-    );
-
-    if(duplicatePosition){
-      return alert(
-        "Another stock position already exists with the same " +
-        "SAP Code / Generic Code and PR Type.\n\n" +
-        "The change was not saved to avoid merging stock balances."
-      );
-    }
-
-    const relatedMovements=movements.filter(item=>
-      sameStockPosition(
-        item,
-        sapCode,
-        genericCode,
-        oldPRType,
-        "tipoPR"
-      )
-    );
-
-    const relatedRequests=requests.filter(item=>
-      sameStockPosition(
-        item,
-        sapCode,
-        genericCode,
-        oldPRType,
-        "tipoPROrigem"
-      )
-    );
-
-    const relatedDocuments=documents.filter(item=>
-      sameStockPosition(
-        item,
-        sapCode,
-        genericCode,
-        oldPRType,
-        "tipoPROrigem"
-      )
-    );
-
-    const confirmed=confirm(
-      "Confirm Main Stock changes?\n\n" +
-      "PR Type: " + newPRType + "\n" +
-      "Location: " + newLocation + "\n" +
-      "Added in SAP: " +
-      formatSAPAddedStatus(newAddedInSAP) + "\n\n" +
-      "Affected movements: " + relatedMovements.length + "\n" +
-      "Affected loan requests: " + relatedRequests.length + "\n" +
-      "Affected commissioning documents: " + relatedDocuments.length
-    );
-
-    if(!confirmed){
-      return;
-    }
-
-    /* Update material master record */
-    material.tipoPR=newPRType;
-    material.localizacao=newLocation;
-    material.adicionadoNoSAP=newAddedInSAP;
-
-    /*
-      PR Type is part of the inventory position key.
-      Related records must be updated to preserve calculated balance.
-    */
-    if(prTypeChanged){
-
-      relatedMovements.forEach(item=>{
-        item.tipoPR=newPRType;
-      });
-
-      relatedRequests.forEach(item=>{
-        item.tipoPROrigem=newPRType;
-      });
-
-      relatedDocuments.forEach(item=>{
-        item.tipoPROrigem=newPRType;
-      });
-    }
-
-    saveAll();
-    closeStockPositionEditor();
-    refreshAll();
-
-    alert("Main Stock position updated successfully.");
-  }
-
-  /*
-    Extend the original Main Stock renderer
-    and add an Edit button for every stock position.
-  */
-  const originalRenderStock=window.renderStock;
-
-  window.renderStock=function(){
-
-    originalRenderStock();
-
-    [...document.querySelectorAll("#stockList tr")].forEach(row=>{
-
-      const cells=row.querySelectorAll("td");
-
-      /*
-  Expected columns:
-  0 SAP Code
-  1 Generic Code
-  2 Description
-  3 PR Type
-  4 Materials Group
-  5 Materials Group Description
-  6 Unit
-  7 Location
-  8 Current
-  9 Minimum
-  10 Status
-  11 Added in SAP
-  12 Action
-*/
-      if(cells.length<13){
-        return;
-      }
-
-      const sapCode=
-        cells[0].textContent.trim()==="Not assigned"
-          ?""
-          :cells[0].textContent.trim();
-
-      const genericCode=
-        cells[1].textContent.trim()==="Not assigned"
-          ?""
-          :cells[1].textContent.trim();
-
-      const prType=cells[3].textContent.trim();
-
-      const actionCell=cells[12];
-
-      if(actionCell.querySelector(".edit-stock-position-button")){
-        return;
-      }
-
-      const editButton=document.createElement("button");
-
-      editButton.type="button";
-      editButton.className="secondary edit-stock-position-button";
-      editButton.textContent="Edit";
-      editButton.style.marginLeft="6px";
-
-      editButton.onclick=()=>{
-
-        openStockPositionEditor(
-          sapCode,
-          genericCode,
-          prType
-        );
-      };
-
-      actionCell.appendChild(editButton);
-    });
-  };
-
-  window.openStockPositionEditor=openStockPositionEditor;
-  window.closeStockPositionEditor=closeStockPositionEditor;
-
-  setTimeout(()=>{
-    renderStock();
-  },100);
-
-})();
-</script>
 <script type="text/modec-script">
 /* =========================================================
    WAREHOUSE VISIT REPORTS
@@ -13988,13 +13696,15 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDisc
       )
     );
 
-   addSheet(
+         addSheet(
   "Main Stock",
   [
     "SAP Code",
     "Generic Code",
     "Description",
     "PR Type",
+    "Materials Group",
+    "Materials Group Description",
     "Unit",
     "Location",
     "Current Stock",
@@ -14271,12 +13981,14 @@ ModecCloud.registerSnapshot("prDiscrepancies",()=>prDiscrepancies,value=>{prDisc
 
         <h2>4. Main Stock</h2>
 
-        ${pdfTable(
+                ${pdfTable(
   [
     "SAP Code",
     "Generic Code",
     "Description",
     "PR Type",
+    "Materials Group",
+    "Materials Group Description",
     "Unit",
     "Location",
     "Current Stock",
