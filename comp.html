@@ -433,10 +433,25 @@ const initializeSupabase=async()=>{
     setConnection(false);$('#st').textContent='CONFIGURE SUPABASE';return;
   }
   try{
-    const{data,error}=await supabase.from('rc_data').select('path,value');
-    if(error)throw error;
+    // Supabase/PostgREST applies a maximum row limit per request (commonly 1,000).
+    // Fetch every page in deterministic primary-key order before rebuilding S.
+    const pageSize=1000;
+    const allRows=[];
+    for(let from=0;;from+=pageSize){
+      const to=from+pageSize-1;
+      const{data,error}=await supabase
+        .from('rc_data')
+        .select('path,value')
+        .order('path',{ascending:true})
+        .range(from,to);
+      if(error)throw error;
+      const page=data||[];
+      allRows.push(...page);
+      if(page.length<pageSize)break;
+    }
+    console.info(`Supabase loaded ${allRows.length} rc_data records in ${Math.ceil(allRows.length/pageSize)} page(s).`);
     S={mods:{},monthly:{},monthlyGoals:{},guidelines:{},mapLayout:defaultMapLayout()};
-    (data||[]).forEach(applyRemoteRow);
+    allRows.forEach(applyRemoteRow);
     if(!S.mapLayout?.items)S.mapLayout=defaultMapLayout();
     syncMapModules();
     render(true);
