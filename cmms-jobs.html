@@ -331,11 +331,42 @@ async function permanentlyRemoveDeprecatedDisciplines(){
 function indexBases(){
 checkBase(B.jobs,"jobs");checkBase(B.tags,"tags");
 J=B.jobs.rows.map(r=>{const f=n=>getField(B.jobs,r,n);return {...r,description:f("Job Description"),code:jobCode(f("Job Description")),revision:f("Revision"),status:f("JD Document Status"),family:f("Family"),type:f("Type"),frequency:f("Frequency (0-1/2-3/4-5)"),discipline:String(f("Discipline")||"").trim(),template:f("History Template"),htRevision:f("HT Revision"),cancelled:norm(f("JD Document Status")).includes("cancel"),search:norm(r.v.join(" "))};});
-T=B.tags.rows.map(r=>{const f=n=>getField(B.tags,r,n),tag=f("Tag_Number"),sap=String(f("SAP_Function_No")||"").trim(),sapParts=sap?sap.split("-").map(x=>x.trim()).filter(Boolean):[],path=sapParts.length?canonicalPath([...sapParts,tag].join(" | ")):"["+tag+"]";return {...r,tag,sap,description:f("Tag_Description"),path,parent:parentPath(path),validation:f("Validation_Status"),ctr:f("CTR_Status"),location:f("Location_Code"),locationName:f("Location Name"),func:f("Function_Class"),level:f("AH Level"),system:f("System / Subsys"),isHeader:norm(f("Validation_Status")).includes("header"),search:norm(r.v.join(" "))};});
+T=B.tags.rows.map(r=>{const f=n=>getField(B.tags,r,n),tag=String(f("Tag_Number")||"").trim(),sap=String(f("SAP_Function_No")||"").trim(),rawPath=String(f("HierarchyPath")||"").trim(),isHeader=norm(f("Validation_Status")).includes("header"),path=rawPath?canonicalPath(rawPath):(sap?canonicalPath([...sap.split("-").map(x=>x.trim()).filter(Boolean),tag].join(" | ")):"["+tag+"]");return {...r,tag,sap,description:f("Tag_Description"),path,parent:parentPath(path),validation:f("Validation_Status"),ctr:f("CTR_Status"),location:f("Location_Code"),locationName:f("Location Name"),func:f("Function_Class"),level:f("AH Level"),system:f("System / Subsys"),hierarchyPos:Number(f("HierarchyPos"))||0,isHeader,search:norm(r.v.join(" "))};});
 JM=new Map(J.map(j=>[j.id,j]));TM=new Map(T.map(t=>[t.id,t]));PM=new Map();CH=new Map();
-// Rebuild expandable TAG groups from SAP_Function_No prefixes.
-// Example: MGDM-8-1-06 becomes MGDM > MGDM-8 > MGDM-8-1 > MGDM-8-1-06 > TAG.
-for(const t of T){const parts=String(t.sap||"").split("-").map(x=>x.trim()).filter(Boolean);let parent="",prefix=[];for(const part of parts){prefix.push(part);const groupPath=canonicalPath(prefix.join(" | "));if(!PM.has(groupPath)){const group={id:"__sap_group__"+groupPath,path:groupPath,parent,tag:prefix.join("-"),description:"SAP Function hierarchy",sap:prefix.join("-"),isGroup:true,isHeader:true,search:norm(prefix.join(" "))};PM.set(groupPath,group);if(!CH.has(parent))CH.set(parent,[]);CH.get(parent).push(group);}parent=groupPath;}t.parent=parent;if(!PM.has(t.path))PM.set(t.path,t);if(!CH.has(parent))CH.set(parent,[]);CH.get(parent).push(t);}
+// Build the TAG tree from the workbook's original HierarchyPath (PATH export).
+// Header rows become expandable folders; valid TAG rows remain selectable leaves.
+const addPathChild=(parent,node)=>{if(!CH.has(parent))CH.set(parent,[]);const list=CH.get(parent);if(!list.some(x=>x.path===node.path))list.push(node);};
+const pathParts=value=>canonicalPath(value).split(" | ").map(x=>x.trim()).filter(Boolean);
+for(const t of T){
+ const parts=pathParts(t.path);if(!parts.length)continue;
+ let parent="",prefix=[];
+ const last=parts.length-1;
+ for(let i=0;i<parts.length;i++){
+  prefix.push(parts[i]);const groupPath=canonicalPath(prefix.join(" | "));
+  const label=parts[i].replace(/^\[|\]$/g,"");
+  const isLastHeader=i===last&&t.isHeader;
+  if(i<last||isLastHeader){
+   let group=PM.get(groupPath);
+   if(!group){group={id:"__path_group__"+groupPath,path:groupPath,parent,tag:label,description:"",sap:label,isGroup:true,isHeader:true,search:norm(label)};PM.set(groupPath,group);addPathChild(parent,group);}
+   if(isLastHeader&&t.description){group.description=t.description;group.search=norm(label+" "+t.description);group.sourceRow=t.r;}
+   parent=groupPath;
+  }
+ }
+ if(!t.isHeader){
+  // A synthetic terminal key keeps the TAG leaf distinct from its parent folder.
+  const leafPath=canonicalPath(t.path+" | [#TAG:"+t.tag+"]");
+  t.sourcePath=t.path;t.path=leafPath;t.parent=parent;
+  PM.set(leafPath,t);addPathChild(parent,t);
+ }else{
+  t.parent=parentPath(t.path);
+ }
+}
+// Stable PATH order from the workbook; natural fallback for imported bases without HierarchyPos.
+for(const children of CH.values())children.sort((a,b)=>{
+ const ar=Number(a.r||a.sourceRow||0),br=Number(b.r||b.sourceRow||0);
+ if(ar&&br&&ar!==br)return ar-br;
+ return String(a.tag||"").localeCompare(String(b.tag||""),undefined,{numeric:true});
+});
 if(!JM.has(S.selectedJob))S.selectedJob=J[0]?.id||"";
 rebuildLinks();fingerprint=crc32(new TextEncoder().encode(baseCompressed)).toString(16);
 choices("tagLocation",T.map(t=>t.location),"All locations");choices("tagClass",T.map(t=>t.func),"All function classes");choices("tagLevel",T.map(t=>t.level),"All hierarchy levels");choices("tagSystem",T.map(t=>t.system),"All systems / subsystems");
