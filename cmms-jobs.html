@@ -343,8 +343,7 @@ function rebuildLinks(){LM=new Map();LC=new Map();for(const l of S.links){const 
 function currentJob(){return JM.get(S.selectedJob);}
 function isJobCancelled(j){return Object.prototype.hasOwnProperty.call(S.jobStatuses||{},j.id)?!!S.jobStatuses[j.id]:!!j.cancelled;}
 function progressValues(){const scoped=J.filter(j=>j.discipline===CURRENT_DISCIPLINE&&!isJobCancelled(j)),linked=scoped.filter(j=>(LC.get(j.id)||0)>0).length,total=scoped.length;return {linked,total,percent:total?linked/total*100:0};}
-function formatPercentPair(value){const actual=Number(value)||0;return `${actual.toFixed(1)}% / ${(actual*0.95).toFixed(1)}%`;}
-function refreshProgress(){const p=progressValues();$("progressPercent").textContent=formatPercentPair(p.percent);$("progressRatio").textContent=fmt(p.linked)+" / "+fmt(p.total);$("progressRing").style.strokeDashoffset=String(364.425*(1-p.percent/100));$("progressBar").style.width=p.percent+"%";$("undoBtn").disabled=!undoStack.length;}
+function refreshProgress(){const p=progressValues();$("progressPercent").textContent=(Number(p.percent)||0).toFixed(1)+"%";$("progressRatio").textContent=fmt(p.linked)+" / "+fmt(p.total);$("progressRing").style.strokeDashoffset=String(364.425*(1-p.percent/100));$("progressBar").style.width=p.percent+"%";$("undoBtn").disabled=!undoStack.length;}
 function trashIcon(){return '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';}
 function trashButton(jobId,t){return `<button class="trash-button" data-remove-job="${esc(jobId)}" data-remove-tag="${esc(t.id)}" aria-label="Remove ${esc(t.tag)} from this JOB" title="Remove TAG link">${trashIcon()}</button>`;}
 function linkedJobContent(j,links){
@@ -352,9 +351,8 @@ return `<div class="job-linked-title"><strong>Linked TAGs</strong><span class="s
 (links.length?`<div class="job-linked-scroll"><table class="job-linked-table"><thead><tr><th>TAG</th><th>Description</th><th class="trash-col"><span class="sr-only">Remove link</span></th></tr></thead><tbody>${links.map(l=>{const t=TM.get(l.tagId);return `<tr><td class="tag-code">${esc(t.tag)}</td><td>${esc(t.description)}</td><td class="trash-col">${trashButton(j.id,t)}</td></tr>`;}).join("")}</tbody></table></div>`:'<div class="job-linked-empty">No TAGs linked yet. Use <strong>Add TAGs</strong> to select items from any hierarchy level.</div>');
 }
 
-function isFelippeAdmin(){
-  return String(USER_PROFILE?.email||"").trim().toLowerCase()==="felippe.braga@modec.com";
-}
+const CMMS_ADMIN_EMAILS=["felippe.braga@modec.com","vinicius.rasia@modec.com"];
+function isFelippeAdmin(){ return CMMS_ADMIN_EMAILS.includes(String(USER_PROFILE?.email||"").trim().toLowerCase()); }
 function toggleLeftSidebar(){
   const panel=$("leftSidebar"),button=$("sidebarToggle");
   if(!panel||!button)return;
@@ -366,7 +364,7 @@ function toggleLeftSidebar(){
     :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 9l-3 3 3 3"/></svg>';
 }
 function openManualJobDialog(){
-  if(!isFelippeAdmin()||!IS_ADMIN){toast("Manual JOB creation is restricted to Felippe Braga.","error");return;}
+  if(!isFelippeAdmin()||!IS_ADMIN){toast("Manual JOB creation is restricted to authorized administrators.","error");return;}
   const dlg=document.createElement("dialog");
   dlg.className="simple-window";
   dlg.style.width="min(620px,94vw)";
@@ -436,7 +434,7 @@ function openManualJobDialog(){
 
 
 async function openEditJobDialog(jobId){
-  if(!IS_ADMIN||!isFelippeAdmin()){toast("Only Felippe Braga can edit JOB records.","error");return;}
+  if(!IS_ADMIN||!isFelippeAdmin()){toast("Only authorized administrators can edit JOB records.","error");return;}
   const job=JM.get(jobId);if(!job)return;
   const sourceRow=B.jobs.rows.find(r=>r.id===job.id);
   if(!sourceRow){toast("Source JOB row was not found.","error");return;}
@@ -610,6 +608,7 @@ function updateAllLinksCheck(){const rows=linkResults.slice(linkPage*pageSize,(l
 async function deleteLinks(){const removed=S.links.filter(l=>linkSelected.has(key(l.jobId,l.tagId)));if(!removed.length)return;if(!await confirmAction(`Remove ${fmt(removed.length)} selected JOB × TAG links?`,"Remove links"))return;S.links=S.links.filter(l=>!linkSelected.has(key(l.jobId,l.tagId)));remember({type:"remove",links:removed});linkSelected.clear();selected.clear();afterLinkChange();}
 
 function setMainView(view){const hierarchy=view==="hierarchy",onshore=view==="onshore";document.querySelector("aside").hidden=onshore;$("jobsView").hidden=hierarchy||onshore;$("hierarchyView").hidden=!hierarchy;$("onshoreView").hidden=!onshore;document.querySelectorAll("[data-main-view]").forEach(b=>b.classList.toggle("active",b.dataset.mainView===view));if(hierarchy)renderHierarchy();if(onshore)renderOnshoreDashboard();}
+function formatOnshorePercent(value){const actual=Number(value)||0;const adjusted=actual*0.95;return `<span class="onshore-percent-main">${actual.toFixed(1)}%</span><span class="onshore-percent-divider">/</span><span class="onshore-percent-adjusted">${adjusted.toFixed(1)}%</span>`;}
 function renderOnshoreDashboard(){
  const host=$("onshoreCharts");if(!host)return;if(!IS_ADMIN){host.innerHTML='<div class="notice">The consolidated Onshore dashboard is available to the administrator account.</div>';return;}
  const byJob=new Map();for(const l of hierarchyLinks){if(!byJob.has(l.jobId))byJob.set(l.jobId,0);byJob.set(l.jobId,byJob.get(l.jobId)+1);}
@@ -1233,7 +1232,7 @@ async function startCloudApp(){
   photo:entraProfile.photo||""
  };
  // Frontend administrator convenience only; this is not server-enforced authorization.
- IS_ADMIN=USER_PROFILE.email==="felippe.braga@modec.com";
+ IS_ADMIN=CMMS_ADMIN_EMAILS.includes(String(USER_PROFILE.email||"").trim().toLowerCase());
 
  const {data:baseRow,error:baseError}=await supabase.from("modec_job_tag_base").select("base_compressed").eq("id",1).maybeSingle();
  if(baseError)throw baseError;
